@@ -587,6 +587,13 @@ class AutopilotTest < Minitest::Test
     assert_equal 'up', other.disengage_choice(state: link, entities: [threat(70, 64)])[:choice][:params][:direction]
   end
 
+  # Run c860, B15 (225/0) at 34956: at (3,9) the disengage step went right across the screen edge into C15, and explore came straight back (4 times, then a loop).
+  def test_a_disengage_step_never_crosses_the_screen_edge
+    link = state(frame: 34_956, hp: 8, room_id: 225, map_id: 0, x: 148, y: 60)
+    step = primed.disengage_choice(state: link, entities: [threat(124, 72, type: 197)])
+    refute_equal 'right', step&.dig(:choice, :params, :direction)
+  end
+
   def test_no_disengage_above_one_heart_away_from_enemies_boxed_in_or_past_its_limit
     assert_nil primed.disengage_choice(state: state(frame: 200, hp: 9, x: 68, y: 60), entities: [threat(70, 64)])
     assert_nil primed.disengage_choice(state: state(frame: 200, hp: 8, x: 68, y: 60), entities: [threat(68, 100)])

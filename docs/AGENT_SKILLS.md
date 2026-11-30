@@ -1,6 +1,6 @@
 # Agent skills
 
-The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-117`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-118`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 
 - Learned capabilities (`data/capabilities.json`, `bin/koholint capability list`): an `operational` entry is a composite of the skills below, offered in the skill schema and listed under "Learned skills" only while its trigger item is held (flow-49) and its object is on screen (today `sword_on_object_92 row col direction`: stand next to object 92, face it, use the sword, step into its cell). `explore` and `goto` also run it themselves when blocked facing such a cell, and the planner routes through those cells as a last resort. `learn` and `capability publish|retire` are offline commands.
@@ -155,6 +155,9 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   context lists it as "hurt Link for N", and a model attack on it is refused at or below its hit. It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
+- flow-118: a disengage step never crosses the screen edge. On an edge cell the step out of the screen counts as walled, so Link no
+  longer bounces between two screens whose enemies stand near their shared edge (4fc2: 30 such steps between B15 and C15 at one heart;
+  c860: 4 of its 5 disengage steps), each bounce counting toward the loop detection that sent the run back into the pocket.
 - flow-117: the harness no longer makes an objective of a person whose recorded text names an item Link holds (flow-97: talk to them
   holding it, then `use_item`); no run, fork or gate ever fired it. Such a person stays a `person-` or `need-` candidate the model may pick,
   and a souvenir naming a held item is still taken up by the harness (flow-102).
@@ -248,7 +251,7 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   a neighbour, else after three waits at the same cell that changed nothing; once per cell until Link changes place or heals above
   one heart, so a way back out of reach too falls back to the waits. A disengage step takes Link farther from every enemy in
   touch, never into or beside another hostile's contact zone, and never in a direction the grid or a blocked walk from that cell shows
-  walled (kept across model calls; a danger stop is not a wall); with no such step, none is taken. An enemy an attack only could not
+  walled (kept across model calls; a danger stop is not a wall), and never across the screen edge; with no such step, none is taken. An enemy an attack only could not
   reach is fought on sight again once it comes within a cell, twice a visit at most.
 - flow-97: an item gained takes its name from its pickup text, the first text transcribed at its place after it shows as held (within
   600 frames, never an earlier text): the first run of capitalised words of its first sentence, past the first word (`Items.name_words`;

@@ -249,8 +249,8 @@ module Koholint
       farther = ->(dx, dy) { near.all? { |threat| Navigation::Threat.distance(threat, state.x + (dx * Geometry::CELL), state.y + (dy * Geometry::CELL)) > Navigation::Threat.distance(threat, state.x, state.y) } }
       walled = @walled[:spot] == [*state.place, *state.cell] ? @walled[:directions] : []
       wall = lambda do |name|
-        ahead = Geometry.step(state.cell, name)
-        walled.include?(name.to_s) || (ahead && grid.respond_to?(:passable) && grid.passable(*ahead, name) == :no)
+        ahead = Geometry.step(state.cell, name) or return true
+        walled.include?(name.to_s) || (grid.respond_to?(:passable) && grid.passable(*ahead, name) == :no)
       end
       direction = STEP.reject { |name, (dx, dy)| wall.(name) || (holes + beside).include?([state.cell[0] + dy, state.cell[1] + dx]) || !farther.(dx, dy) }
                       .max_by { |_, (dx, dy)| near.map { |threat| Navigation::Threat.distance(threat, state.x + (dx * Geometry::CELL), state.y + (dy * Geometry::CELL)) }.min }
