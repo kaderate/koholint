@@ -217,5 +217,81 @@
     ],
     "verdict": "Failed at the paired fork from 4fc2 at 45245, with Link in D15 (227/0) and the new text in the candidate's first prompt (absent on main). The criterion fixed before the run was: fewer paid calls pushing into the type-205 footprints than the baseline at the same dollars, and new places > 0 or Link leaves the pocket. Neither arm pushed a palm top even once. Both forks' first model call was an objective choice (the resume drops the open objective), both left D15 for C15 by 45303, and both then followed the zero cap's least-visited ping-pong between C15 and D15 at 8 hp: 14 calls and 0.42 USD for main, 11 calls and 0.37 USD for the candidate. Both forks stopped on the 15-minute wall guard or the host's disconnect, before their 0.70 USD caps. 0 new places, Link stayed in the pocket. The earlier pair at 43344 never reached D15 in either arm (0 of the candidate's 31 prompts carried the text); its candidate's 2 new places (B16 241/0, C16 242/0) are fork variance.",
     "evidence": "Target: in 4fc2 (KOHO-183), 24 of the 28 model calls in D15 were walk and step pushes into the type-205 palm tops at (5,0), (5,1) and (1,0), which the model took for the urchins of the shield tip; 27ab and its KOHO-182 fork did the same. data/entities.json has catalogued type 205 since 11-09 (verified) as a creature that never moved and does no contact damage, while the prompt showed it as \"type 205 at (1,0) (gives no dialogue)\". In the recorded run the pushes followed the model's own skill choices after a goto toward the door at (2,4); neither fork reproduced that state (KOHO-185)."
+  },
+  {
+    "id": "beach-disengage-inside-screen",
+    "kind": "rule",
+    "stall": {
+      "run": "20261127-224058-4fc2",
+      "from": 43344,
+      "to": 49367,
+      "class": "direction"
+    },
+    "status": "failed",
+    "change": "A disengage step never crosses the screen edge: from an edge cell the step out of the screen counts as walled, so with no other step that takes Link farther from the enemy none is taken and the model decides (flow-118, #141, 3bcf97b3).",
+    "trials": [
+      {
+        "run": "20261130-162950-c860",
+        "arm": "baseline",
+        "from": 34561,
+        "frames": 1226,
+        "usd": 0.5441,
+        "calls": 16,
+        "new_places": 0,
+        "longest_stall": 1226
+      },
+      {
+        "run": "20261130-193308-5a1c",
+        "arm": "baseline",
+        "from": 34561,
+        "frames": 1150,
+        "usd": 0.7124,
+        "calls": 20,
+        "new_places": 0,
+        "longest_stall": 1150
+      },
+      {
+        "run": "20261130-193308-77b1",
+        "arm": "candidate",
+        "from": 34561,
+        "frames": 2930,
+        "usd": 0.7339,
+        "calls": 21,
+        "new_places": 1,
+        "longest_stall": 2930
+      },
+      {
+        "run": "20261127-224058-4fc2",
+        "arm": "baseline",
+        "from": 43683,
+        "frames": 1509,
+        "usd": 0.708,
+        "calls": 21,
+        "new_places": 0,
+        "longest_stall": 1509
+      },
+      {
+        "run": "20261130-193927-a296",
+        "arm": "baseline",
+        "from": 43683,
+        "frames": 1556,
+        "usd": 0.7042,
+        "calls": 24,
+        "new_places": 0,
+        "longest_stall": 1556
+      },
+      {
+        "run": "20261130-193927-26c8",
+        "arm": "candidate",
+        "from": 43683,
+        "frames": 556,
+        "usd": 0.7057,
+        "calls": 20,
+        "new_places": 0,
+        "longest_stall": 556
+      }
+    ],
+    "verdict": "Failed at one of its two pre-registered fork points. The criterion fixed before the run was: at both points, fewer paid calls per 1000 frames at one heart than the main baseline at the same dollars, and more new places than the baseline or a place the run never visited. At c860 34561 it held: 7.2 calls per 1000 frames at one heart against 17.4 for main, and C16 (242/0), a place c860 never reached. At 4fc2 43683 it did not: 36.0 against 15.4, 0 new places, Link stayed in B15. In that fork both arms were identical up to 43793 (the same two disengage steps down, the second of which still crossed from B14 into B15 from the row above the edge row, which the cell test does not see). Then the candidate model spent 12 of its 20 calls on shielded step pushes toward the urchin in B15, each undone by an in-screen disengage, while the main model went to A15 and A16. That divergence is the model, not the change, so the c860 gain is not shown to come from the change either.",
+    "evidence": "From the first frame at one heart to the end of each flow-117 run (KOHO-188 step 1, cause = the decision before each place change, classed by Measure.family): 4fc2 43683-49367, 83 place changes, 35 zero cap (15 into D15, 16 into C15, no pocket marked at any of them), 31 disengage (30 across B15/C15, 1 B14 to B15), 14 model, 3 loop break; c860 34561-35787, 11 changes, 4 disengage across B15 to C15, each answered by an explore back, then the loop break at 35170; 3ee8 28855-34265, 27 changes, 13 autopilot explore chain bounces between A13, B13, B14 and A14, 8 model walks, 2 zero cap, 0 disengage across an edge. So the disengage bounce recurs in 2 of 3 runs and the zero-cap least-visited ping-pong into D15 in 1 of 3. Stub gates: sword-obtained 47/27/8/1 to 29/14/8/1 (12 of the 17 disengage steps of the flow-117 fork crossed the bottom edge of C15 from (7,2); the flow-118 fork took 3, none across), no-sword-225 19/2/24/1 to 18/2/24/1. Pairs: scoreboard pair --forks 1 --max-dollars 0.70 --variant 3bcf97b3 from a main 8fa4d261 checkout; the resume drops the open objective, so each fork starts with a model objective choice."
   }
 ]
