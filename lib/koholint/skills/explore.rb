@@ -67,9 +67,6 @@ module Koholint
         def initialize(direction:, context:, **rest)
           super(**rest)
           @aim = context[:aim] || {}
-          @ban = context[:ban]
-          @fragile = context[:fragile]
-          @retreat = context[:retreat]
           @hint = @aim[:direction]
           @toward = direction
           @place = @start.place
@@ -81,7 +78,7 @@ module Koholint
           @fresh = @log && !@log.surveyed?(@place)
           grid = context[:grid]
           @known = grid && Known.new(grid, @walked, stones - [@start.cell])
-          @planner = @known && Navigation::Planner.new(grid: @known, ledger: @ledger, place: @place, triggers: context[:triggers], mode: :free_only, danger: danger_of(context), pushable: pushable_of(context, stones: false), contact: contact_of(context), away: away_of(context))
+          @planner = @known && Navigation::Planner.new(grid: @known, ledger: @ledger, place: @place, triggers: context[:triggers], mode: :free_only, danger: danger_of(context), pushable: pushable_of(context, stones: false), away: away_of(context))
           @pushable = Array(pushable_of(context)&.call)
           @grid = grid
           @clearing = Clearing.of(context)
@@ -132,7 +129,6 @@ module Koholint
           held = Array(@backs) - Array(@routed_off)
           merged[:held] = held if held.any?
           merged[:dead_end] = true if @dead_end
-          merged[:held_back] = true if @held_back
           merged[:failed_push] = @failed_push if @failed_push
           merged[:too_heavy] = @too_heavy if @too_heavy
           merged[:dialogue_frontier] = @dialogue_frontier if @dialogue_frontier
@@ -429,11 +425,6 @@ module Koholint
           if @aim[:place] && @aim[:place] != @place
             aimed = routed(from, path_to)
             return order(aimed) if aimed.any?
-            # At or below the lineage hit, a route whose exit is out of reach here ends the walk rather than sending Link after local work.
-            if @fragile && @route
-              @held_back = true
-              return []
-            end
           end
           back, local = side.(untried(from, path_to)).partition { |candidate| way_back?(candidate) }
           return order(local) if local.any?
@@ -512,7 +503,7 @@ module Koholint
           avoid = []
           first = nil
           goal = @aim[:place] if @aim[:place] != @place
-          while (hop = @log&.route(@place, goal:, avoid:, ban: goal.nil? || @ban, toward: @toward))
+          while (hop = @log&.route(@place, goal:, avoid:, toward: @toward))
             first ||= hop
             via = hop[:via]
             way = ->(path) { via.is_a?(Array) ? doors(path, @doors | [via]) { |door| door == via } : gather(from, path) { |cell, direction| :exit if direction == via && Geometry.step(cell, direction).nil? } }
@@ -531,16 +522,9 @@ module Koholint
           end
           @route = { goal: first[:goal], next: first[:next] } if first
           @dead_end = true if first
-          side = !@toward && (@log&.pocket_side(@place, from) || retreat_side) or return []
-          return [] if @log.dangerous.include?(@log.ways(@place)[side])
+          side = !@toward && @log&.pocket_side(@place, from) or return []
 
           gather(from, path_to) { |cell, direction| :exit if direction == side && Geometry.step(cell, direction).nil? }
-        end
-
-        # Sent back by a deadlock (no route out at low health that waits changed), the side Link came in by is a way out like a pocket's.
-        def retreat_side
-          side = @retreat && @log&.entered(@place)
-          side if Geometry::OPPOSITE.key?(side)
         end
 
         # An exit or door that only pushes open: the first of the fewest pushes that open it, from a stand Link walks to without pushing.

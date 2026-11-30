@@ -475,8 +475,6 @@ class AutopilotTest < Minitest::Test
     assert_equal({ row: 4, col: 6 }, fought.fight_choice(state: state(frame: 200), entities: [corpse, foe(4, 6, slot: 7)])[:choice][:params])
   end
 
-  def threat(x, y, type: 27) = { slot: 3, type:, kind: 'enemy', x:, y:, contact: 11, cell: [((y - 8) / 16), x / 16] }
-
   def test_below_full_health_the_nearest_heart_outside_contact_zones_is_walked_to_once_per_slot
     pilot = primed
     near = { slot: 5, kind: :creature, type: 45, x: 40, y: 56, cell: [3, 2], heals: 8 }
@@ -488,13 +486,6 @@ class AutopilotTest < Minitest::Test
     assert_equal({ row: 7, col: 8, type: 45, safe: true, slot: 6 }, pilot.heart_choice(state: state(frame: 500, hp: 16), entities: [near, far], grid: FLOOR)[:choice][:params])
     assert_nil pilot.heart_choice(state: state(frame: 600, hp: 16), entities: [near, far], grid: FLOOR), 'each slot once'
     assert_equal({ row: 3, col: 2, type: 45, safe: true, slot: 5 }, pilot.heart_choice(state: state(frame: 700, hp: 16, room_id: 164), entities: [near], grid: FLOOR)[:choice][:params], 'a new visit')
-  end
-
-  def test_at_one_heart_a_heart_in_the_ring_the_planner_adds_to_every_zone_is_not_aimed_at
-    enemy = { slot: 1, kind: :enemy, type: 9, x: 40, y: 94, cell: [5, 2] }
-    heart = { slot: 5, kind: :creature, type: 45, x: 40, y: 56, cell: [3, 2], heals: 8 }
-    assert primed.heart_choice(state: state(frame: 400, hp: 16), entities: [enemy, heart], grid: FLOOR)
-    assert_nil primed.heart_choice(state: state(frame: 400, hp: 8), entities: [enemy, heart], grid: FLOOR)
   end
 
   def test_a_visit_at_full_health_elsewhere_still_starts_a_new_visit
@@ -518,84 +509,6 @@ class AutopilotTest < Minitest::Test
     hearts = (5..7).map { |slot| heart.merge(slot:) }
     2.times { assert pilot.heart_choice(state: state(frame: 400, hp: 16), entities: hearts, grid: FLOOR) }
     assert_nil pilot.heart_choice(state: state(frame: 500, hp: 16), entities: hearts, grid: FLOOR), 'two per visit'
-  end
-
-  def test_at_one_heart_with_an_enemy_in_touch_the_pilot_steps_away_before_the_model
-    pilot = primed
-    result = pilot.disengage_choice(state: state(frame: 200, hp: 8, x: 68, y: 60), entities: [threat(70, 64)])
-    assert_equal({ skill: 'walk', params: { direction: 'up', cells: 1 } }, result[:choice])
-    assert_equal [0.0, 'delegated', true], result.values_at(:cost_usd, :agent, :autopilot)
-    assert_equal 'left', pilot.disengage_choice(state: state(frame: 210, hp: 4, x: 68, y: 60), entities: [threat(74, 60)])[:choice][:params][:direction]
-  end
-
-  # Run f741, 172/10: up was walled, so the step went right, beside the type 155 below, and took a hit (8 -> 4 hp).
-  def test_a_disengage_step_that_takes_link_no_farther_from_the_enemy_is_not_taken
-    pilot = primed
-    link = state(frame: 200, hp: 8, x: 68, y: 60)
-    pilot.acted(skill: 'walk', outcome: { stopped_by: :blocked, params: { direction: :up, cells: 1 }, from: { room: 163, map: 16, row: 3, col: 4 } })
-    assert_nil pilot.disengage_choice(state: link, entities: [threat(66, 84, type: 155)])
-  end
-
-  def test_a_disengage_step_never_lands_in_or_beside_another_hostiles_contact_zone
-    link = state(frame: 200, hp: 8, x: 68, y: 60)
-    assert_equal 'up', primed.disengage_choice(state: link, entities: [threat(68, 72)])[:choice][:params][:direction]
-    step = primed.disengage_choice(state: link, entities: [threat(68, 72), threat(68, 20).merge(slot: 4)])[:choice][:params][:direction]
-    assert_includes %w[left right], step
-  end
-
-  # Run 5e81, 172/10: up was walled at (2,4), a model call in between forgot it, and the second walk up took a hit (8 -> 4 hp).
-  def test_a_disengage_step_into_a_wall_is_not_tried_again_from_that_cell_even_after_a_model_call
-    pilot = primed
-    link = state(frame: 200, hp: 8, x: 68, y: 60)
-    assert_equal 'up', pilot.disengage_choice(state: link, entities: [threat(70, 64)])[:choice][:params][:direction]
-    pilot.acted(skill: 'walk', outcome: { stopped_by: :blocked, params: { direction: :up, cells: 1 }, from: { room: 163, map: 16, row: 3, col: 4 } })
-    assert_equal 'left', pilot.disengage_choice(state: link, entities: [threat(70, 64)])[:choice][:params][:direction]
-    pilot.model_called(state: link, objective: objective)
-    assert_equal 'left', pilot.disengage_choice(state: link, entities: [threat(70, 64)])[:choice][:params][:direction]
-    pilot.acted(skill: 'walk', outcome: { stopped_by: :blocked, params: { direction: :right, cells: 3 }, from: { room: 163, map: 16, row: 3, col: 2 },
-                                          blocked_at: { row: 3, col: 4, direction: :right } })
-    assert_equal 'down', pilot.disengage_choice(state: link, entities: [threat(60, 64)])[:choice][:params][:direction], 'a longer walk is barred where it stopped'
-    moved = state(frame: 300, hp: 8, x: 52, y: 60)
-    assert_equal 'up', pilot.disengage_choice(state: moved, entities: [threat(54, 64)])[:choice][:params][:direction], 'from another cell up is tried'
-  end
-
-  def test_a_disengage_step_the_grid_shows_blocked_is_not_taken
-    grid = Struct.new(:none) { def passable(row, col, direction) = [row, col, direction] == [2, 4, :up] ? :no : :yes }.new
-    assert_equal 'left', primed.disengage_choice(state: state(frame: 200, hp: 8, x: 68, y: 60), entities: [threat(70, 64)], grid:)[:choice][:params][:direction]
-  end
-
-  class HoledGrid
-    def initialize(holes) = @holes = holes
-    def hole?(row, col) = @holes.include?([row, col])
-    def hole_margin = @holes.flat_map { |row, col| [[row - 1, col], [row + 1, col], [row, col - 1], [row, col + 1]] } - @holes
-  end
-
-  def test_a_disengage_step_never_lands_on_a_hole_or_beside_one
-    link = state(frame: 200, hp: 8, x: 68, y: 60)
-    assert_equal 'left', primed.disengage_choice(state: link, entities: [threat(70, 64)], grid: HoledGrid.new([[1, 4]]))[:choice][:params][:direction]
-    assert_equal 'left', primed.disengage_choice(state: link, entities: [threat(70, 64)], grid: HoledGrid.new([[2, 4]]))[:choice][:params][:direction]
-  end
-
-  def test_a_danger_stop_or_a_blocked_walk_without_its_cell_is_not_counted_as_walled
-    link = state(frame: 200, hp: 8, x: 68, y: 60)
-    here = { room: 163, map: 16, row: 3, col: 4 }
-    pilot = primed
-    pilot.acted(skill: 'walk', outcome: { stopped_by: :danger, frames: 0, params: { direction: :up, cells: 1 }, from: here })
-    assert_equal 'up', pilot.disengage_choice(state: link, entities: [threat(70, 64)])[:choice][:params][:direction]
-    other = primed
-    other.acted(skill: 'walk', outcome: { stopped_by: :blocked, params: { direction: :up, cells: 1 } })
-    assert_equal 'up', other.disengage_choice(state: link, entities: [threat(70, 64)])[:choice][:params][:direction]
-  end
-
-  def test_no_disengage_above_one_heart_away_from_enemies_boxed_in_or_past_its_limit
-    assert_nil primed.disengage_choice(state: state(frame: 200, hp: 9, x: 68, y: 60), entities: [threat(70, 64)])
-    assert_nil primed.disengage_choice(state: state(frame: 200, hp: 8, x: 68, y: 60), entities: [threat(68, 100)])
-    assert_nil primed.disengage_choice(state: state(frame: 200, hp: 8, x: 68, y: 60), entities: [threat(68, 64, type: 28).merge(kind: 'creature')])
-    boxed = [threat(76, 60), threat(60, 60), threat(68, 52), threat(68, 68)]
-    assert_nil primed.disengage_choice(state: state(frame: 200, hp: 8, x: 68, y: 60), entities: boxed)
-    pilot = primed
-    Koholint::Autopilot::DISENGAGE_LIMIT.times { refute_nil pilot.disengage_choice(state: state(frame: 200, hp: 8, x: 68, y: 60), entities: [threat(70, 64)]) }
-    assert_nil pilot.disengage_choice(state: state(frame: 200, hp: 8, x: 68, y: 60), entities: [threat(70, 64)])
   end
 
   def test_the_types_struck_are_forgotten_once_link_leaves_the_place

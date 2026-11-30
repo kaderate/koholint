@@ -261,22 +261,6 @@ class ExploreTest < Minitest::Test
     assert_includes result[:knocked_edges], { row: 3, col: 5, direction: :up }
   end
 
-  def test_sent_back_by_a_deadlock_explore_leaves_by_the_side_link_came_in_though_it_was_left_before
-    rows = with(CLOSED, [7, 5], '.', [4, 0], '.', *(1..6).flat_map { |row| [[row, 2], '#'] })
-    log = Koholint::ExploreLog.new
-    [[[1, 0], { row: 4, col: 0, direction: :left }, [3, 0]], [[3, 0], { row: 4, col: 9, direction: :right }, [1, 0]],
-     [[1, 0], { row: 7, col: 5, direction: :down }, [2, 0]], [[2, 0], { row: 0, col: 5, direction: :up }, [1, 0]]].each do |(room, map), exit, to|
-      log.note({ from: { room:, map: }, to: { room: to[0], map: to[1] } })
-      log.absorb({ from: { room:, map: }, exits: [exit.merge(outcome: :left, to:)] })
-    end
-    log.absorb({ from: { room: 2, map: 0 }, survey: { sides: { up: [{ row: 0, col: 5 }] }, doors: [] } })
-    assert_equal :down, log.entered([1, 0])
-    stay, = explore(rows, exits: [[[7, 5], :down]], explore_log: log, limit: 400)
-    assert_equal :no_frontier, stay[:stopped_by]
-    back, = explore(rows, exits: [[[7, 5], :down]], explore_log: log, retreat: true, limit: 400)
-    assert back[:place_changed], back.inspect
-  end
-
   def test_an_aim_at_a_place_no_known_route_reaches_explores_as_without_an_aim
     rows = with(CLOSED, [4, 9], '?', [0, 3], '?')
     plain, plain_inputs = explore(rows, explore_log: Koholint::ExploreLog.new, limit: 300)
@@ -474,49 +458,6 @@ class ExploreTest < Minitest::Test
     result, = explore(rows, exits: [[[0, 5], :up]], explore_log: log, aim: { place: [3, 0] })
     assert_equal({ goal: [3, 0], next: [3, 0] }, result[:route])
     assert_equal({ kind: :exit, row: 0, col: 5, direction: :up }, result[:target])
-  end
-
-  # Review of #111: a work route the harness picked was re-routed by explore through a place whose measured hit would take Link's health.
-  def test_a_harness_work_route_keeps_its_hops_out_of_dangerous_places_and_an_objective_route_may_cross_them
-    rows = with(CLOSED, [7, 5], '.', [0, 5], '.')
-    log = Koholint::ExploreLog.new
-    log.absorb({ from: { room: 1, map: 0 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [3, 0] }, { row: 7, col: 5, direction: :down, outcome: :left, to: [2, 0] }] })
-    log.absorb({ from: { room: 3, map: 0 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [4, 0] }] })
-    log.absorb({ from: { room: 2, map: 0 }, exits: [{ row: 3, col: 9, direction: :right, outcome: :left, to: [5, 0] }] })
-    log.absorb({ from: { room: 5, map: 0 }, exits: [{ row: 3, col: 9, direction: :right, outcome: :left, to: [4, 0] }] })
-    log.absorb({ from: { room: 4, map: 0 }, exits: [], survey: { sides: { up: [{ row: 0, col: 5 }] }, doors: [] } })
-    log.dangerous = [[3, 0]]
-    assert_equal [3, 0], log.route([1, 0], goal: [4, 0])[:next], 'an objective route may cross it'
-    assert_equal [2, 0], log.route([1, 0], goal: [4, 0], ban: true)[:next]
-    worked, = explore(rows, exits: [[[0, 5], :up], [[7, 5], :down]], explore_log: log, aim: { place: [4, 0] }, ban: true, limit: 1)
-    assert_equal({ goal: [4, 0], next: [2, 0] }, worked[:route])
-    aimed, = explore(rows, exits: [[[0, 5], :up], [[7, 5], :down]], explore_log: log, aim: { place: [4, 0] }, limit: 1)
-    assert_equal({ goal: [4, 0], next: [3, 0] }, aimed[:route])
-  end
-
-  # Stub fork 9f6f (0e98 @101300, flow-108 before this rule): in 66/0 at 8 hp the heal's down exit was out of reach behind enemies, explore went for the local
-  # frontier (3,6) beside them instead, and Link was hit to 4 hp at 102374.
-  def test_at_or_below_the_lineage_hit_an_aimed_explore_whose_exit_is_out_of_reach_stops_instead_of_taking_local_work
-    rows = with(CLOSED, [0, 5], '.', [1, 4], '#', [1, 5], '#', [1, 6], '#', [5, 2], '?')
-    log = Koholint::ExploreLog.new
-    log.absorb({ from: { room: 1, map: 0 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [3, 0] }] })
-    log.absorb({ from: { room: 3, map: 0 }, exits: [{ row: 7, col: 5, direction: :down, outcome: :left, to: [1, 0] }], survey: { sides: { down: [{ row: 7, col: 5 }] }, doors: [] } })
-    local, = explore(rows, exits: [[[0, 5], :up]], explore_log: log, aim: { place: [3, 0] }, limit: 1)
-    assert_equal :frontier, local[:target]&.dig(:kind)
-    held, = explore(rows, exits: [[[0, 5], :up]], explore_log: log, aim: { place: [3, 0] }, fragile: true, limit: 5)
-    assert_equal [:no_frontier, true], held.values_at(:stopped_by, :held_back)
-  end
-
-  # Review of #111: least_visited filtered its destinations but routed to them through a dangerous place (1 -> D -> X with D dangerous).
-  def test_the_least_visited_fallback_never_routes_through_a_dangerous_place
-    log = Koholint::ExploreLog.new
-    log.absorb({ from: { room: 1, map: 0 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [2, 0] }], survey: { sides: { up: [{ row: 0, col: 5 }] }, doors: [] } })
-    log.absorb({ from: { room: 2, map: 0 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [3, 0] }], survey: { sides: { up: [{ row: 0, col: 5 }] }, doors: [] } })
-    log.absorb({ from: { room: 3, map: 0 }, exits: [], survey: { sides: {}, doors: [] } })
-    assert_equal [2, 0], log.least_visited([1, 0])[:next]
-    log.dangerous = [[2, 0]]
-    assert_nil log.route([1, 0])
-    assert_nil log.least_visited([1, 0])
   end
 
   def test_a_clearable_object_here_comes_before_an_aimed_place_and_keeps_the_place_pending

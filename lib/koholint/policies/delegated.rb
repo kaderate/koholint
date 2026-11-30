@@ -70,12 +70,9 @@ module Koholint
       STUCK_STOPS = %w[no_frontier no_path blocked stalled nothing_toward].freeze
       STUCK_AT = 6
       ZERO_WAIT = { skill: 'wait', params: { frames: 120 } }.freeze
-      DEADLOCK_WAITS = 3
       DROPPED = %w[need- souvenir-].freeze
       REOFFERS = 2
       HEAL_DETOURS = 2
-      RETREAT_CAP = 2
-      RETREAT_WINDOW = 3000
       EXPLORE = { skill: 'explore', params: {} }.freeze
       AUTO_OBJECTIVE = { title: 'Explore the nearest untried exits (picked by the harness)', predicate: { kind: 'new_place' } }.freeze
 
@@ -85,7 +82,6 @@ module Koholint
         @cards = memory.cards.dup
         @healers = memory.healers
         @hurts = memory.hurts
-        @retreats = memory.retreats.dup
         @reoffers = Hash.new(0).merge(memory.reoffers)
         @souvenirs_taken = memory.souvenirs_taken.dup
         @loop_watch = memory.loop_watch
@@ -161,8 +157,6 @@ module Koholint
         end
         @screen_since = nil unless screen(state)
         note_gains(state)
-        @retreated = nil if @retreated && (@retreated[:spot][0] != state.place || state.health > @retreated[:hp])
-        @retreated[:hp] = [@retreated[:hp], state.health].min if @retreated
         @healers.saw(place: state.place, health: state.health) unless state.loading?
         @healers.heard(state.place) if state.dialog_open?
         @held = Dialogues.items(state.inventory, state.item_a, state.item_b)
@@ -184,8 +178,6 @@ module Koholint
         @hold = nil
         @leads.note_held(Items.held_ids(state))
         @explore_log.in_context(Exits.context(state))
-        @explore_log.dangerous = @healers.dangerous(state.health) if state.health
-        context[:fragile] = true if @healers.hit && state.health && state.health <= @healers.hit
         @zero_watch.in_context(Exits.context(state))
         @explore_log.use_bench(Exits.for_context(@exits, Exits.context(state))) if @exits
         @puzzles_offered = []
@@ -271,7 +263,6 @@ module Koholint
 
         output = decision_point.name == :choose_objective ? resolve_candidate(reply.output) : reply.output
         choice = decision_point.validate(output).slice(*decision_point.output_schema)
-        refuse_hurtful_attack(choice, state) if decision_point.name == :choose_skill
         aim_explore(choice, state, context) if decision_point.name == :choose_skill
         start_objective(choice, state, context, reply.output['because']) if decision_point.name == :choose_objective
         plan = remember_plan(reply.output)
@@ -303,7 +294,6 @@ module Koholint
         note_hurt(outcome, state)
         @autopilot&.acted(skill: choice[:skill], outcome:) unless @revisit_acting
         @healers.moved if outcome[:moved_cells].to_i.positive?
-        @objectives.abandon(frame:, reason: 'unreachable') if choice[:skill] == 'explore' && outcome[:held_back] && @objectives.current
         @zero_watch.note(place: Ledger.place_of(outcome[:from]) || state.place, skill: choice[:skill], stop: outcome[:stopped_by], frames: outcome[:frames],
                          cells: outcome[:cells_walked], to: Ledger.place_of(outcome[:to]))
         @frame = frame
@@ -347,7 +337,7 @@ module Koholint
       def update_objective(state, frame)
         current = @objectives.current
         named = current&.dig(:target, :place) || (current&.dig(:predicate, :place) if %w[reach_place reach_cell].include?(current&.dig(:predicate, :kind).to_s))
-        @distance = [state.place, named, named && @explore_log.path(state.place, goal: named, ban: false)&.size] unless @distance&.first(2) == [state.place, named]
+        @distance = [state.place, named, named && @explore_log.path(state.place, goal: named)&.size] unless @distance&.first(2) == [state.place, named]
         track { @objectives.update(state, frame:, distance: @distance.last, walked: (@explore_log.walked_count if current && !named)) }
       end
 
@@ -373,16 +363,6 @@ module Koholint
         @last_place = place
         @last_grid = context[:grid] if context[:grid]
         context[:grid] ||= @last_grid
-      end
-
-      def refuse_hurtful_attack(choice, state)
-        return unless choice[:skill] == 'attack'
-
-        params = choice[:params].transform_keys(&:to_sym)
-        target = Entities.near(@entities, [params[:row], params[:col]]) or return
-        return unless target[:hurt] && state.health <= target[:hurt]
-
-        raise Refusal, "type #{target[:type]} hurt Link for #{target[:hurt]} and Link has #{state.health} hp: no attack on it at #{target[:hurt]} hp or less"
       end
 
       def track
@@ -484,7 +464,7 @@ module Koholint
                                        locked_frames: (locked_frames(state) if Modes::HELD.include?(state.phase)), goal: goal_line, leads: @leads.with_status, stamp: stamp(state),
                                        place_name: @leads.name_of(state.place), candidates: (Candidates.lines(@candidates) if decision_point.name == :choose_objective),
                                        learned: (@learned if decision_point.name == :choose_skill),
-                                       resolve: @leads.method(:place_for), hp_lost: @hp_lost, died: @died, alerts: alerts(state, objective: decision_point.name == :choose_objective), route: route_line(state))
+                                       resolve: @leads.method(:place_for), hp_lost: @hp_lost, died: @died, alerts: alerts(state, objective: decision_point.name == :choose_objective), route: known_route(state))
         @hp_lost = 0
         @died = false
         if @reading

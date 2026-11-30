@@ -2,7 +2,6 @@ require 'set'
 require 'koholint/decision'
 require 'koholint/entities'
 require 'koholint/items'
-require 'koholint/navigation/threat'
 require 'koholint/perception'
 
 module Koholint
@@ -30,10 +29,8 @@ module Koholint
     FIGHT_ON = %w[done target_gone].freeze
     FIGHT_SIGHT = 2 * Geometry::CELL
     MISSED = %w[blocked no_path out_of_reach no_kill hole].freeze
-    DISENGAGE_LIMIT = 3
     HEART_LIMIT = 2
     HEART_ENDS = %w[done target_gone].freeze
-    STEP = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }.freeze
 
     attr_reader :chain, :chain_limit, :chain_frames, :last_hold
 
@@ -47,7 +44,6 @@ module Koholint
       @fight = 0
       @struck = { place: nil, types: [] }
       @missed = { place: nil, slots: [], far: Hash.new(0) }
-      @walled = { spot: nil, directions: [] }
       @untried = []
       @trying = false
       @aimed = Set.new
@@ -71,7 +67,6 @@ module Koholint
       @returns = Hash.new(0)
       @fight = 0
       @attack_stop = nil
-      @disengaged = 0
       @untried = []
       @tries = 0
       @goto_done = false
@@ -92,7 +87,6 @@ module Koholint
       note_missed(outcome) if skill.to_s == 'attack' && outcome.is_a?(Hash)
       note_struck(skill, outcome) if outcome.is_a?(Hash)
       note_offspring(skill, outcome) if outcome.is_a?(Hash)
-      note_walled(outcome) if skill.to_s == 'walk' && outcome.is_a?(Hash) && outcome[:params].is_a?(Hash) && walled?(outcome)
       explored = skill.to_s == 'explore' && outcome.is_a?(Hash)
       @stop = stop_after(skill.to_s, outcome.is_a?(Hash) ? outcome[:stopped_by].to_s : nil) unless @heart_touch && skill.to_s == 'touch' && outcome.is_a?(Hash) && HEART_ENDS.include?(outcome[:stopped_by].to_s)
       @heart_touch = false
@@ -236,29 +230,6 @@ module Koholint
                      .min_by { |entity| [distance.(entity), entity[:slot]] }
     end
 
-    # At one heart or less with an enemy within a cell of its touch, step away from every such enemy before the model decides.
-    def disengage_choice(state:, entities:, grid: nil)
-      return unless @since && state.phase == :playing && state.x && state.cell && state.health <= Perception::HP_PER_HEART && @disengaged < DISENGAGE_LIMIT
-
-      near = Navigation::Threat.of(Array(entities)).select { |threat| Navigation::Threat.distance(threat, state.x, state.y) <= threat[:reach] + Geometry::CELL }
-      return if near.empty?
-
-      holes = grid.respond_to?(:hole_margin) ? grid.hole_margin + Geometry::ROWS.times.to_a.product(Geometry::COLS.times.to_a).select { |cell| grid.hole?(*cell) } : []
-      zone = Navigation::Threat.zone(Navigation::Threat.of(Array(entities)) - near, margin: Entities::DANGER_MARGIN)
-      beside = zone.flat_map { |row, col| [[row, col], [row - 1, col], [row + 1, col], [row, col - 1], [row, col + 1]] }
-      farther = ->(dx, dy) { near.all? { |threat| Navigation::Threat.distance(threat, state.x + (dx * Geometry::CELL), state.y + (dy * Geometry::CELL)) > Navigation::Threat.distance(threat, state.x, state.y) } }
-      walled = @walled[:spot] == [*state.place, *state.cell] ? @walled[:directions] : []
-      wall = lambda do |name|
-        ahead = Geometry.step(state.cell, name)
-        walled.include?(name.to_s) || (ahead && grid.respond_to?(:passable) && grid.passable(*ahead, name) == :no)
-      end
-      direction = STEP.reject { |name, (dx, dy)| wall.(name) || (holes + beside).include?([state.cell[0] + dy, state.cell[1] + dx]) || !farther.(dx, dy) }
-                      .max_by { |_, (dx, dy)| near.map { |threat| Navigation::Threat.distance(threat, state.x + (dx * Geometry::CELL), state.y + (dy * Geometry::CELL)) }.min }
-                      &.first or return
-      @disengaged += 1
-      DecisionPoint.harness_choice({ skill: 'walk', params: { direction: direction.to_s, cells: 1 } }, "autopilot: disengage at #{state.health} hp, step #{direction} away from #{near.map { |threat| threat[:type] }.join(', ')} (#{@disengaged}/#{DISENGAGE_LIMIT})", autopilot: true)
-    end
-
     # Below full health, the nearest heart on screen outside every contact zone is walked to before any fight; the walk routes around the zones.
     # A heart counts only when visible, a still sprite on known floor, since one hidden under a pot or a bush has no sprite; touch walks beside it, never across a contact zone, and holds into it.
     # Each slot is aimed at once per visit and HEART_LIMIT bounds a visit, so a heart goto cannot reach is not chased.
@@ -268,7 +239,7 @@ module Koholint
 
       return if @hearts[:slots].size >= HEART_LIMIT
 
-      danger = Entities.danger_cells(Array(entities), margin: Entities::DANGER_MARGIN + (state.health <= Perception::HP_PER_HEART ? Geometry::CELL : 0))
+      danger = Entities.danger_cells(Array(entities))
       row, col = state.cell
       heart = Array(entities).select { |entity| entity[:heals] && entity[:cell] && grid&.static_sprite(*entity[:cell]) && grid.floor?(*entity[:cell]) && !danger.include?(entity[:cell]) && !@hearts[:slots].include?(entity[:slot]) }
                              .min_by { |entity| [(entity[:cell][0] - row).abs + (entity[:cell][1] - col).abs, entity[:slot]] } or return
@@ -387,19 +358,6 @@ module Koholint
 
       nil
     end
-
-    # A walk blocked from a cell stays blocked from it, across model calls, until Link stands somewhere else.
-    def note_walled(outcome)
-      from = outcome[:from]
-      return unless from.is_a?(Hash)
-
-      at = outcome[:blocked_at].is_a?(Hash) ? outcome[:blocked_at] : from
-      spot = [from[:room], from[:map], at[:row], at[:col]]
-      @walled = { spot:, directions: [] } unless @walled[:spot] == spot
-      @walled[:directions] |= [outcome[:params][:direction].to_s]
-    end
-
-    def walled?(outcome) = outcome[:stopped_by].to_s == 'blocked'
 
     def cap_hold(state)
       return 'chain cap' if @chain >= @chain_limit

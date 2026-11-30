@@ -9,10 +9,9 @@ module Koholint
         Geometry::DELTAS.find { |_, (dr, dc)| [from[0] + dr, from[1] + dc] == to }&.first
       end
 
-      def initialize(grid:, ledger:, place:, triggers: nil, mode: :explore, danger: nil, pushable: nil, contact: nil, away: nil, strict: false)
+      def initialize(grid:, ledger:, place:, triggers: nil, mode: :explore, danger: nil, pushable: nil, away: nil, strict: false)
         @danger = danger
         @strict = strict
-        @contact = contact
         @away = away
         @pushable = pushable
         @mode = mode
@@ -30,15 +29,14 @@ module Koholint
       def path(from:, to:, mode: @mode, doubt: true, forbid: true, cross_margin: true)
         margin = @grid.respond_to?(:hole_margin) ? @grid.hole_margin : []
         zones = Array(@danger&.call)
-        kept = Array(@contact&.call)
         pushable = Array(@pushable&.call)
-        return search(from:, to:, mode:, doubt:, forbid:, zones: zones | kept, margin:) if @strict
+        return search(from:, to:, mode:, doubt:, forbid:, zones:, margin:) if @strict
 
-        [([zones, margin] if zones.any?), [kept, margin], ([kept, []] if margin.any? && cross_margin)].compact.each do |danger, beside|
+        [([zones, margin] if zones.any?), [[], margin], ([[], []] if margin.any? && cross_margin)].compact.each do |danger, beside|
           route = search(from:, to:, mode:, doubt:, forbid:, zones: danger, margin: beside)
           return route if route
         end
-        search(from:, to:, mode:, doubt:, forbid:, zones: kept, margin: cross_margin ? [] : margin, push: pushable) if pushable.any?
+        search(from:, to:, mode:, doubt:, forbid:, zones: [], margin: cross_margin ? [] : margin, push: pushable) if pushable.any?
       end
 
       def step?(from, to, direction) = walkable?(from, to, direction, %i[yes], true, true)
@@ -81,12 +79,7 @@ module Koholint
         return 'target believed blocked' if Geometry::DELTAS.each_key.all? { |direction| @grid.passable(*to, direction) == :no }
 
         free = path(from:, to:, doubt: false) || path(from:, to:, doubt: false, forbid: false)
-        unless free
-          kept = Array(@contact&.call)
-          return 'no route over known cells' unless kept.any? && search(from:, to:, mode: @mode, doubt: false, forbid: false, zones: [])
-
-          return "no route outside the enemy contact zones at one heart or less: #{kept.map { |row, col| "(#{row},#{col})" }.join(' ')}"
-        end
+        return 'no route over known cells' unless free
 
         doubtful = []
         triggered = []
