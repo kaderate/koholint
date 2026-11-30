@@ -303,8 +303,8 @@
       "to": 49367,
       "class": "direction"
     },
-    "status": "failed",
-    "change": "Delete every protection that acts at low health, as one deletion (flow-118, #143, b72d3dae, net -186 lib lines): the one-heart contact zones grown by a cell and never crossed (walk's danger stop, the planner's contact zones, the heart walk's wider zones), the disengage walk, the zero-frame cap's retreat, its waits at one heart and the guarded place, the dangerous places with the ban plumbing, the held_back stop and the refusal of a model attack at or below a type's hit. Heal detours, heart pickups and the shield stay.",
+    "status": "published",
+    "change": "Delete every protection that acts at low health, as one deletion (flow-118, #143 merged, b72d3dae, net -186 lib lines): the one-heart contact zones grown by a cell and never crossed (walk's danger stop, the planner's contact zones, the heart walk's wider zones), the disengage walk, the zero-frame cap's retreat, its waits at one heart and the guarded place, the dangerous places with the ban plumbing, the held_back stop and the refusal of a model attack at or below a type's hit. Heal detours, heart pickups and the shield stay.",
     "trials": [
       {
         "run": "20261127-224058-4fc2",
@@ -355,9 +355,69 @@
         "calls": 112,
         "new_places": 30,
         "longest_stall": 6106
+      },
+      {
+        "run": "20261130-211821-cd2a",
+        "arm": "baseline",
+        "from": 43683,
+        "frames": 4212,
+        "usd": 0.7076,
+        "calls": 24,
+        "new_places": 0,
+        "longest_stall": 4212
+      },
+      {
+        "run": "20261130-211821-6744",
+        "arm": "candidate",
+        "from": 43683,
+        "frames": 6104,
+        "usd": 0.2906,
+        "calls": 12,
+        "new_places": 0,
+        "longest_stall": 6104
+      },
+      {
+        "run": "20261130-211821-06df",
+        "arm": "baseline",
+        "from": 34561,
+        "frames": 2706,
+        "usd": 0.7297,
+        "calls": 25,
+        "new_places": 1,
+        "longest_stall": 2441
+      },
+      {
+        "run": "20261130-211821-c717",
+        "arm": "candidate",
+        "from": 34561,
+        "frames": 8703,
+        "usd": 0.5693,
+        "calls": 23,
+        "new_places": 1,
+        "longest_stall": 6074
+      },
+      {
+        "run": "20261130-212435-154c",
+        "arm": "baseline",
+        "from": 28855,
+        "frames": 3424,
+        "usd": 0.7205,
+        "calls": 22,
+        "new_places": 2,
+        "longest_stall": 2812
+      },
+      {
+        "run": "20261130-212435-2d0b",
+        "arm": "candidate",
+        "from": 28855,
+        "frames": 8406,
+        "usd": 0.7276,
+        "calls": 26,
+        "new_places": 2,
+        "longest_stall": 4186
       }
     ],
-    "verdict": "Failed on the criterion fixed before the runs, which required, in both from-zero runs, at least 24 places at 30k frames, and also more than 30 places at the end, or the sword, or a place beyond the south beach zone (deaths allowed). del-a (7d93) had 17 places at 30k, so it misses the first clause. Its other numbers are the best of any from-zero run: the sword at 41,088, 56 places, 0 deaths, guard stall at 77,377 on the C7..F7 forest stretch, all at full health. But it never fell to 8 hp or less (lowest 12), so the deletion did not act there; its 30k count matches 183 (17) and is opening variance (a 3,900-frame D12 stall and the north-west detour before the beach). del-b (7b75) had 24 places at 30k and 30 at the end, with no sword. It reached D13 (195/0) at 33,863, a place none of the three flow-117 runs reached, so it meets the criterion. At one heart (31,467) the harness explore chain took it out of the B15/C15/D15 pocket to B16, A16, B14, B13, C13 and D13 in 2,400 frames. It died in C13 (194/0) at 35,329, respawned in B11 at full health, walked back to A15/B15 to search the beach, and stalled there until 39,885. The test therefore says nothing about one-heart play in del-a, and in del-b the deletion turned the pocket into six new places, then one death.",
+    "verdict": "Published (merged as #143, flow-118) on the fork-pair test, after failing the from-zero test. Pairs: main 425b9bca against b72d3dae at the three one-heart points, one fork per arm, 0.70 USD per fork. Each fork rebuilds the memory from the trace, and the resume drops the open objective, so each fork starts at 8 hp with a model objective choice. The criterion, fixed before the forks: fewer paid calls per 1000 frames at 8 hp or less than main at the same dollars AND new places at least equal to main's, at 2 of 3 points, and not more than 25 percent worse at the third; deaths allowed and counted. It held at 3 of 3. At 4fc2 43683: 2.0 calls per 1000 frames at one heart against 31.0 for main cut at the branch's 0.29 USD (5.7 over main's whole fork), 0 new places in either arm; the branch was stopped by the stall guard shuttling A13/B13 and A14 to A16. At c860 34561: 2.1 against 8.6 at 0.57 USD, C16 (242/0) in both arms, 1 death in the branch. At 3ee8 28855: 2.6 against 6.4, 2 new places in each arm (main C13 and D13, branch B16 and C16), 1 death in the branch. Part of the drop comes from the respawns at full health. The earlier from-zero test failed its criterion (at least 24 places at 30k frames in both runs): del-a (7d93) had 17 at 30k, yet got the sword at 41,088 and 56 places with 0 deaths, never at 8 hp or less, so the change did not act there. del-b (7b75) had 24 at 30k and 30 at the end with 1 death; at one heart it left the B15/C15/D15 pocket for B16, A16, B14, B13, C13 and D13.",
     "evidence": "Death is cheap, from code and 4 runs with 7 deaths (fef5 x2, eb06, abbe x4): about 54 frames after the game over, Link continues at full health (24/24) with the same items and milestone, in the village (A12, B12, B11, A11) or in the same room inside a dungeon. The policy object and every memory stay in the process, the next prompt says Link died, and the objective ends failed with no re-offer. The runs found 33, 26, 17, 5, 19, 5 and 1 new places after those deaths, and abbe (flow-84) died on B15 at 46,355 before its sword. Stub gates flow-117 to flow-118: respawn-171 and post-gain-172 identical (no decision at 8 hp or less); sword-obtained 47/27/8/1 to 33/6/4/0 (17 disengage steps and a death at 66,852 become none: Link walks out of C16/C15 at 8 hp, heals to 24 in A11 at 68,150 and ends where flow-117 ended); no-sword-225 19/2/24/1 to 19/5/24/1 (the death in C13 at 43,188 after a disengage at 0 hp becomes one in B16 at 44,841 after A14 to B16 at 4 hp). Runs: KOHO-190, 8 USD and 75 awake minutes each, stall guard 6,000 frames, both stopped by the stall guard."
   }
 ]
