@@ -96,7 +96,7 @@ module Koholint
     # Link's centre may sit anywhere in a cell (half a cell) and a walker drifts a few pixels before the next plan.
     DANGER_MARGIN = 4
 
-    def danger_cells(entities, margin: DANGER_MARGIN) = Navigation::Threat.zone(Navigation::Threat.of(entities), margin:)
+    def danger_cells(entities) = Navigation::Threat.zone(Navigation::Threat.of(entities), margin: DANGER_MARGIN)
 
     def creature?(entity) = NOT_PEOPLE.include?(entity[:kind].to_s)
 

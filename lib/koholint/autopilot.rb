@@ -102,7 +102,7 @@ module Koholint
       @returns[[to[:room], to[:map]]] += 1 if to.is_a?(Hash) && @returns
     end
 
-    def hold_reason(state:, objective:, follow: nil, danger: false, caps: true)
+    def hold_reason(state:, objective:, follow: nil, caps: true)
       return 'no model call yet' unless @since
 
       target = objective&.dig(:target)
@@ -173,8 +173,8 @@ module Koholint
                                    "autopilot: walk onto the still entity type #{trial[:type]} at (#{cell.join(',')}), whose try gave nothing", autopilot: true)
     end
 
-    def next_choice(state:, objective:, follow: nil, danger: false)
-      @last_hold = hold_reason(state:, objective:, follow:, danger:)
+    def next_choice(state:, objective:, follow: nil)
+      @last_hold = hold_reason(state:, objective:, follow:)
       return if @last_hold
 
       @chain += 1 unless @stop == 'known_place'

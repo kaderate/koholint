@@ -155,7 +155,7 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   Link continues about 54 frames later at full health with his items, in the village or in the same dungeon room, and every place,
   lead and memory of the run is kept (4 runs, 7 deaths). Removed: at one heart or less, the contact zones grown by a cell and never
   crossed (walk's `danger` stop, goto's contact-zone `no_path` cause, the heart walk's wider zones; flow-68), the disengage walk
-  (flow-68), the zero-frame cap's retreat by the side Link came in, its waits at one heart and the guarded place (flow-98, flow-100),
+  (flow-68), the zero-frame cap's retreat by the side Link came in (at any health when a hostile was in touch, flow-100), its waits at one heart and the guarded place (flow-98, flow-100),
   the dangerous places a route to work or a fallback never entered and the model's choice they handed back (flow-106, flow-108), the
   `held_back` stop of an aimed explore at or below the lineage hit (flow-108), and the refusal of a model attack on a type that hurt
   Link at or below its hit (flow-111). Kept: heal detours to a known healer and their re-offer, heart pickups, the raised shield, the
@@ -234,9 +234,9 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   heal detour or guard set aside is offered again once per drop, up to twice, while the menu still offers it. The heal
   detours, retreats and re-offers are read back from the trace on resume. A souvenir is retired once its item, used in
   its place, opened a dialogue and left both buttons. A frontier whose walk opened a dialogue twice, on any visits, is no work there.
-- flow-100: the harness never waits beside a hostile at any health: when explore finds no way out while a hostile's contact zone
-  reaches Link's cell or a neighbour, it sends explore back by the side Link came in at once (once per cell, until Link changes
-  place or heals). Fight on sight also takes an enemy whose two sword hits are verified, not only one-strike ones. A cell
+- flow-100: when explore found no way out while a hostile's contact zone reached Link's cell or a neighbour, the harness sent
+  explore back by the side Link came in at once, at any health (once per cell, until Link changed place or healed); flow-118 removed it,
+  so the zero-frame cap answers that case with its 120-frame wait. Fight on sight also takes an enemy whose two sword hits are verified, not only one-strike ones. A cell
   doubted on every side (two blocked attempts per side) forgets those doubts: Link stands on it, so it was a hold such as a healing scene, not four walls.
   Above half health one `damage` stop in a place no longer ends fights there: verified enemies are still fought until a second one or half health.
 - flow-99: souvenirs. A text a person said in another branch (`data/souvenirs.json`, the run's `souvenirs` cutoff) whose words hold the

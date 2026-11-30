@@ -353,7 +353,7 @@ class AutopilotTest < Minitest::Test
       assert_nil low.hold_reason(state: state(hp:), objective: objective), "hp #{hp}"
       refute_nil low.next_choice(state: state(hp:), objective: objective), "hp #{hp}"
     end
-    assert_nil primed.hold_reason(state: state, objective: objective, danger: true)
+    assert_nil primed.hold_reason(state: state, objective: objective)
   end
 
   def test_a_model_call_resets_the_last_stop
