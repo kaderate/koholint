@@ -568,106 +568,6 @@ class DelegatedAutopilotTest < Minitest::Test
     refute_match(/heal/, p.decide(p.decision_point_for(low), low, { grid: })[:justification].to_s)
   end
 
-  # Stub gate 7c9c (flow-106 at f03aac0), 68/0 at 101171 with 4 hp: the zero-frame redirect explored toward 84/0, the nearest place with untried work,
-  # where hits of 8 were measured; Link was hit there at 101406 and died.
-  def test_no_harness_route_enters_a_place_whose_measured_hit_would_take_links_health
-    log = Koholint::ExploreLog.new
-    log.absorb({ from: { room: 68, map: 0 }, exits: [{ row: 4, col: 0, direction: :left, outcome: :left, to: [67, 0] }, { row: 7, col: 5, direction: :down, outcome: :left, to: [84, 0] }],
-                 survey: { sides: { left: [{ row: 4, col: 0 }], down: [{ row: 7, col: 5 }] }, doors: [] } })
-    log.absorb({ from: { room: 84, map: 0 }, exits: [], survey: { sides: { up: [{ row: 0, col: 5 }], right: [{ row: 3, col: 9 }] }, doors: [] } })
-    log.absorb({ from: { room: 67, map: 0 }, exits: [{ row: 4, col: 9, direction: :right, outcome: :left, to: [68, 0] }], survey: { sides: { right: [{ row: 4, col: 9 }] }, doors: [] } })
-    healers = Koholint::Healers.new
-    [[67, 0], [68, 0]].each { |place| healers.saw(place:, health: 24) }
-    healers.saw(place: [84, 0], health: 20)
-    healers.saw(place: [84, 0], health: 12)
-    healers.saw(place: [68, 0], health: 4)
-    assert_equal [84, 0], log.route([68, 0])&.dig(:goal), 'untried work in 84/0'
-    @objectives = Koholint::Objectives.new(trace: trace)
-    p = Koholint::Policies::Delegated.new(client: ScriptedClient.new(objective: new_place, default: explore), registry: Koholint::Skills::Registry.default, objectives: @objectives, manual: '',
-                                          memory: Koholint::Policies::Memory.new(explore_log: log, healers:))
-    low = state(frame: 101171, room_id: 68, map_id: 0, hp: 4)
-    p.observe(low, frame: 101171)
-    p.decide(p.decision_point_for(low), low, { grid: })
-    assert_nil log.route([68, 0]), 'at 4 hp no route enters 84/0'
-    refute_equal [84, 0], log.least_visited([68, 0])&.dig(:goal)
-    assert_equal [84, 0], log.route([68, 0], goal: [84, 0])&.dig(:goal), 'an objective may still lead there'
-    assert_match(/which the harness never walks into: 84-0 \(8 hp\)/, p.send(:route_line, low))
-  end
-
-  # Run d871 at 99915: the way out of 162/14 to 83/0 crosses 84/0, which hit for 8 at 98204, so at 8 hp no heal is sent that way.
-  def test_no_heal_is_sent_by_a_way_through_a_place_whose_measured_hit_would_take_links_health
-    memory = lineage_with_a_healer_and_an_eight_hp_hit
-    memory.healers.saw(place: [84, 0], health: 20)
-    memory.healers.saw(place: [84, 0], health: 12)
-    @objectives = Koholint::Objectives.new(trace: trace)
-    p = Koholint::Policies::Delegated.new(client: ScriptedClient.new(objective: new_place, default: explore), registry: Koholint::Skills::Registry.default, objectives: @objectives, manual: '', memory:)
-    low = state(frame: 99915, room_id: 162, map_id: 14, hp: 8)
-    p.observe(low, frame: 99915)
-    refute_match(/heal/, p.decide(p.decision_point_for(low), low, { grid: })[:justification].to_s)
-  end
-
-  # Review of #113 (diamond): the heal picked its place by the safe way but explore routed unbanned, so its first hop could enter the shorter dangerous way.
-  def test_the_heal_walk_keeps_to_the_safe_way_it_was_picked_by
-    log = Koholint::ExploreLog.new
-    log.absorb({ from: { room: 1, map: 0 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [2, 0] }, { row: 7, col: 5, direction: :down, outcome: :left, to: [3, 0] }] })
-    log.absorb({ from: { room: 2, map: 0 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [83, 0] }] })
-    log.absorb({ from: { room: 3, map: 0 }, exits: [{ row: 3, col: 9, direction: :right, outcome: :left, to: [4, 0] }] })
-    log.absorb({ from: { room: 4, map: 0 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [83, 0] }] })
-    healers = Koholint::Healers.new
-    healers.saw(place: [83, 0], health: 4)
-    healers.heard([83, 0])
-    healers.saw(place: [83, 0], health: 24)
-    [[3, 0], [4, 0]].each { |place| healers.saw(place:, health: 24) }
-    healers.saw(place: [2, 0], health: 16)
-    healers.saw(place: [2, 0], health: 8)
-    @objectives = Koholint::Objectives.new(trace: trace)
-    p = Koholint::Policies::Delegated.new(client: ScriptedClient.new(objective: new_place, default: explore), registry: Koholint::Skills::Registry.default, objectives: @objectives, manual: '',
-                                          memory: Koholint::Policies::Memory.new(explore_log: log, healers:))
-    low = state(frame: 100, room_id: 1, map_id: 0, hp: 8)
-    p.observe(low, frame: 100)
-    context = { grid: }
-    assert_match(/heal in 83-0 first/, p.decide(p.decision_point_for(low), low, context)[:justification])
-    assert_equal [3, 0], log.route([1, 0], goal: context.dig(:aim, :place), ban: context[:ban])[:next]
-  end
-
-  # Stub fork 5b45 (0e98 @101300, flow-107): the heal set out at 8 hp in 66/0; at 4 hp the autopilot kept walking it through 66/0 toward 82/0,
-  # both measured at 4 hp hits, and Link died at 102771.
-  def test_an_objective_way_through_a_place_whose_measured_hit_would_take_links_health_is_left_to_the_model
-    log = Koholint::ExploreLog.new
-    log.absorb({ from: { room: 66, map: 0 }, exits: [{ row: 7, col: 5, direction: :down, outcome: :left, to: [82, 0] }], survey: { sides: { down: [{ row: 7, col: 5 }] }, doors: [] } })
-    log.absorb({ from: { room: 82, map: 0 }, exits: [{ row: 3, col: 9, direction: :right, outcome: :left, to: [83, 0] }], survey: { sides: { right: [{ row: 3, col: 9 }] }, doors: [] } })
-    healers = Koholint::Healers.new
-    healers.saw(place: [83, 0], health: 4)
-    healers.heard([83, 0])
-    healers.saw(place: [83, 0], health: 24)
-    healers.saw(place: [82, 0], health: 24)
-    healers.saw(place: [82, 0], health: 20)
-    healers.saw(place: [66, 0], health: 12)
-    healers.saw(place: [66, 0], health: 8)
-    @objectives = Koholint::Objectives.new(trace: trace)
-    @objectives.start(frame: 102310, title: 'Heal in 83-0, where a talk healed Link before', predicate: { kind: 'reach_place', place: [83, 0] },
-                      target: { kind: 'place', place: [83, 0], heal_below: 8 })
-    client = ScriptedClient.new(default: explore)
-    autopilot = Koholint::Autopilot.new
-    p = Koholint::Policies::Delegated.new(client:, registry: Koholint::Skills::Registry.default, objectives: @objectives, manual: '', autopilot:,
-                                          memory: Koholint::Policies::Memory.new(explore_log: log, healers:))
-    autopilot.model_called(state: state(frame: 102300, room_id: 66, map_id: 0, hp: 8), objective: @objectives.current)
-    walking = state(frame: 102320, room_id: 66, map_id: 0, hp: 8)
-    p.observe(walking, frame: 102320)
-    context = { grid: }
-    assert_equal 'delegated', p.decide(p.decision_point_for(walking), walking, context)[:agent], 'at 8 hp the way hits for less'
-    assert context[:fragile], 'at the lineage hit'
-    p.after_action(choice: { skill: 'explore', params: {} }, outcome: { stopped_by: 'no_frontier', held_back: true, from: { room: 66, map: 0, row: 3, col: 8 } }, state: walking, frame: 102374)
-    assert_equal [nil, 'unreachable'], [@objectives.current, @objectives.history.last[:reason]]
-    @objectives.start(frame: 102380, title: 'Heal in 83-0, where a talk healed Link before', predicate: { kind: 'reach_place', place: [83, 0] },
-                      target: { kind: 'place', place: [83, 0], heal_below: 8 })
-    autopilot.acted(skill: 'explore', outcome: { stopped_by: 'damage' })
-    hurt = state(frame: 102390, room_id: 66, map_id: 0, hp: 4)
-    p.observe(hurt, frame: 102390)
-    assert_equal 'claude', p.decide(p.decision_point_for(hurt), hurt, { grid: })[:agent]
-    assert_match(/which the harness never walks into: .*82-0 \(4 hp\)/, client.calls.last[:prompt])
-  end
-
   # Run 0e98, 84/0 at 4 hp from 101616: the objective was to talk to type 185, not a way through enemies, and Link stayed at 4 hp until the stop.
   def test_below_the_measured_hit_any_objective_gives_way_to_the_heal_at_the_skill_choice
     @objectives = Koholint::Objectives.new(trace: trace)
@@ -753,33 +653,6 @@ class DelegatedAutopilotTest < Minitest::Test
     p.observe(healed, frame: 101838)
     assert_match(/\Athe heal is over: souvenir-165-16-t64/, p.decide(p.decision_point_for(healed), healed, { grid: })[:justification])
     assert_equal 'souvenir-165-16-t64', @objectives.current[:candidate]
-  end
-
-  # Review of #115 (KOHO-146): a lead the guard sets aside goes back to the menu, never to a harness-alone take, as with a heal.
-  def test_a_lead_the_guard_sets_aside_is_never_taken_up_again_by_the_harness_alone
-    leads = Koholint::Leads.from_events([{ 'type' => 'lead', 'id' => 'lead-27', 'place' => [162, 14], 'where' => '164-16', 'quote' => "Tu m'apportes le Champignon",
-                                           'claim' => 'The witch wants the mushroom', 'importance' => 'high' }])
-    @objectives = Koholint::Objectives.new(trace: trace)
-    client = ScriptedClient.new(objective: new_place, default: explore)
-    p = Koholint::Policies::Delegated.new(client:, registry: Koholint::Skills::Registry.default, objectives: @objectives, manual: '', memory: Koholint::Policies::Memory.new(leads:))
-    p.instance_variable_set(:@entities_reader, -> { [{ slot: 2, type: 27, kind: 'enemy', x: 84, y: 60, contact: 11, cell: [3, 5] }] })
-    decide(p)
-    @objectives.abandon(frame: 200, reason: 'test') if @objectives.current
-    @objectives.start(frame: 250, title: 'Go to 164-16', predicate: { kind: 'reach_place', place: [164, 16] }, candidate: 'lead-27', target: { kind: 'lead', place: [164, 16], lead: 'lead-27' })
-    [300, 800, 1300].each do |frame|
-      here = state(frame:, hp: 24)
-      p.instance_variable_set(:@retreated, nil)
-      result = p.decide(p.decision_point_for(here), here, { grid: })
-      p.after_action(choice: result[:choice], outcome: outcome(:no_frontier, 0).merge(frames: 1, moved_cells: 0, cells_walked: 0), state: here, frame:)
-      result = p.decide(p.decision_point_for(here), here, { grid: })
-      p.after_action(choice: result[:choice], outcome: outcome(:known_place, 0).merge(frames: 40, moved_cells: 2, cells_walked: 2), state: here, frame: frame + 1)
-    end
-    assert_equal ['lead-27', 'guarded'], @objectives.history.last.values_at(:candidate, :reason)
-    @objectives.abandon(frame: 1400, reason: 'test')
-    later = state(frame: 1500, room_id: 165, hp: 24)
-    p.observe(later, frame: 1500)
-    refute_match(/lead-27/, p.decide(p.decision_point_for(later), later, { grid: })[:justification].to_s)
-    refute_equal 'lead-27', @objectives.current&.dig(:candidate)
   end
 
   # Review of #115 (KOHO-146): a delivery the menu no longer offers is not taken up again when the heal is over.
@@ -872,125 +745,11 @@ class DelegatedAutopilotTest < Minitest::Test
     assert_equal [{ kind: 'reach_place', place: [165, 16] }, { kind: 'place', place: [165, 16] }], [@objectives.current[:predicate], @objectives.current[:target]]
   end
 
-  # Run f741, 172/10 at 4 hp: every route out crossed a type 155's contact zone, and explore and a 120-frame wait alternated 94 times.
-  def test_at_one_heart_after_three_waits_that_changed_nothing_explore_leaves_by_the_side_link_came_in
-    answers = lambda do |hp|
-      client = ScriptedClient.new(objective: new_place, default: explore)
-      p = autopiloted(client, autopilot: nil)
-      low = state(hp:)
-      decide(p)
-      instant = outcome(:no_frontier, 0).merge(frames: 1, moved_cells: 0, cells_walked: 0)
-      (1..4).map do |n|
-        result = p.decide(p.decision_point_for(low), low, { grid: })
-        p.after_action(choice: result[:choice], outcome: instant, state: low, frame: 200 + (n * 300))
-        context = { grid: }
-        result = p.decide(p.decision_point_for(low), low, context)
-        p.after_action(choice: result[:choice], outcome: { skill: 'wait', params: { frames: 120 }, frames: 120, stopped_by: 'done' }, state: low, frame: 300 + (n * 300))
-        [result[:choice][:skill], context[:retreat]]
-      end
-    end
-    assert_equal [['wait', nil]] * 3 + [['explore', true]], answers.(8)
-    assert_equal [['wait', nil]] * 4, answers.(24), 'above one heart the waits go on'
-  end
-
-  # Run 5442, 66/0 at 24 hp: two 120-frame waits beside the type 27s took Link from 24 to 8 hp.
-  def test_at_full_health_with_a_hostile_in_touch_explore_leaves_by_the_side_link_came_in_without_waiting
-    client = ScriptedClient.new(objective: new_place, default: explore)
-    p = autopiloted(client, autopilot: nil)
-    p.instance_variable_set(:@entities_reader, -> { [{ slot: 2, type: 27, kind: 'enemy', x: 84, y: 60, contact: 11, cell: [3, 5] }] })
-    full = state(hp: 24)
-    decide(p)
-    result = p.decide(p.decision_point_for(full), full, { grid: })
-    p.after_action(choice: result[:choice], outcome: outcome(:no_frontier, 0).merge(frames: 1, moved_cells: 0, cells_walked: 0), state: full, frame: 300)
-    context = { grid: }
-    result = p.decide(p.decision_point_for(full), full, context)
-    assert_equal ['explore', true], [result[:choice][:skill], context[:retreat]]
-    p.observe(full, frame: 301)
-    refute_nil p.instance_variable_get(:@retreated), 'full health is no heal: the way back is not sent again from that cell'
-  end
-
-  # Gate run 15df: sent back from 66/0 to 65/0 about every 440 frames, Link came back each time and was sent back again.
-  def test_a_third_retreat_by_the_same_side_within_the_window_marks_the_place_guarded_and_sets_the_objective_aside
-    client = ScriptedClient.new(objective: new_place, default: explore)
-    p = autopiloted(client, autopilot: nil)
-    p.instance_variable_set(:@entities_reader, -> { [{ slot: 2, type: 27, kind: 'enemy', x: 84, y: 60, contact: 11, cell: [3, 5] }] })
-    decide(p)
-    events = []
-    answers = [300, 800, 1300].map do |frame|
-      here = state(frame:, hp: 24)
-      p.instance_variable_set(:@retreated, nil)
-      result = p.decide(p.decision_point_for(here), here, { grid: })
-      p.after_action(choice: result[:choice], outcome: outcome(:no_frontier, 0).merge(frames: 1, moved_cells: 0, cells_walked: 0), state: here, frame:)
-      context = { grid: }
-      result = p.decide(p.decision_point_for(here), here, context)
-      events << { 'type' => 'decision', 'frame' => frame, 'input' => { 'room_id' => here.room_id, 'map_id' => here.map_id }, 'justification' => result[:justification] }
-      p.after_action(choice: result[:choice], outcome: outcome(:known_place, 0).merge(frames: 40, moved_cells: 2, cells_walked: 2), state: here, frame: frame + 1)
-      [context[:retreat], result[:justification].to_s[/guarded/]]
-    end
-    assert_equal [[true, nil], [true, nil], [nil, 'guarded']], answers
-    assert_equal 'guarded', @objectives.history.last[:reason]
-    assert_equal p.instance_variable_get(:@retreats), Koholint::Policies::Memory.from_events(events).retreats, 'a resume reads the retreats back'
-  end
-
   def test_a_resume_reads_back_the_heal_detours_and_the_re_offers
     events = [{ 'type' => 'objective', 'frame' => 10, 'id' => 'obj-1', 'status' => 'started', 'target' => { 'kind' => 'place', 'place' => [83, 0], 'heal_below' => 8 } },
               { 'type' => 'decision', 'frame' => 20, 'input' => {}, 'justification' => 'the loop is cut: souvenir-162-14-t64, set aside, is taken up again (1/2)' }]
     memory = Koholint::Policies::Memory.from_events(events)
     assert_equal [1, { 'souvenir-162-14-t64' => 1 }], [memory.healers.detours, memory.reoffers]
-  end
-
-  # Run 5e81, 172/10 at 4 hp: the type 155 walked up to Link during the first 120-frame wait and killed him.
-  def test_at_one_heart_with_a_hostile_in_touch_explore_leaves_by_the_side_link_came_in_without_waiting
-    client = ScriptedClient.new(objective: new_place, default: explore)
-    p = autopiloted(client, autopilot: nil)
-    hostile = { slot: 3, type: 155, kind: 'enemy', x: 68, y: 84, contact: 11, cell: [4, 4] }
-    p.instance_variable_set(:@entities_reader, -> { [hostile] })
-    low = state(hp: 8)
-    decide(p)
-    result = p.decide(p.decision_point_for(low), low, { grid: })
-    p.after_action(choice: result[:choice], outcome: outcome(:no_frontier, 0).merge(frames: 1, moved_cells: 0, cells_walked: 0), state: low, frame: 300)
-    context = { grid: }
-    result = p.decide(p.decision_point_for(low), low, context)
-    assert_equal ['explore', true], [result[:choice][:skill], context[:retreat]]
-    assert_match(/hostile in touch/, result[:justification])
-    p.after_action(choice: result[:choice], outcome: outcome(:no_frontier, 0).merge(frames: 1, moved_cells: 0, cells_walked: 0), state: low, frame: 301)
-    result = p.decide(p.decision_point_for(low), low, { grid: })
-    p.after_action(choice: result[:choice], outcome: outcome(:no_frontier, 0).merge(frames: 1, moved_cells: 0, cells_walked: 0), state: low, frame: 302)
-    context = { grid: }
-    result = p.decide(p.decision_point_for(low), low, context)
-    assert_equal ['wait', nil], [result[:choice][:skill], context[:retreat]], 'a way back that is out of reach too is not sent again from that cell'
-    p.observe(state(hp: 24), frame: 400)
-    assert_nil p.instance_variable_get(:@retreated), 'a heal lifts it'
-    p.instance_variable_set(:@retreated, { spot: [low.place, low.cell], hp: 8 })
-    p.observe(state(hp: 8, room_id: 9), frame: 410)
-    assert_nil p.instance_variable_get(:@retreated), 'another place lifts it'
-    p.instance_variable_set(:@retreated, { spot: [low.place, low.cell], hp: 24 })
-    p.observe(state(hp: 20), frame: 420)
-    refute_nil p.instance_variable_get(:@retreated), 'damage does not lift it'
-    p.observe(state(hp: 24), frame: 430)
-    assert_nil p.instance_variable_get(:@retreated), 'a heal back to the health it was sent at lifts it'
-  end
-
-  # Review of #111: with the only way out leading into a place whose measured hit would take Link's health, the zero-frame cap waited 120 frames instead of asking.
-  def test_with_only_dangerous_ways_left_the_zero_frame_cap_hands_the_choice_to_the_model_with_the_danger_listed
-    log = Koholint::ExploreLog.new
-    log.absorb({ from: { room: 163, map: 16 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [147, 16] }] })
-    healers = Koholint::Healers.new
-    healers.saw(place: [147, 16], health: 24)
-    healers.saw(place: [147, 16], health: 0)
-    client = ScriptedClient.new(objective: new_place, default: explore)
-    @objectives = Koholint::Objectives.new(trace: trace)
-    p = Koholint::Policies::Delegated.new(client:, registry: Koholint::Skills::Registry.default, objectives: @objectives, manual: '', memory: Koholint::Policies::Memory.new(explore_log: log, healers:))
-    decide(p)
-    instant = outcome(:no_frontier, 0).merge(frames: 1, moved_cells: 0, cells_walked: 0)
-    3.times { |i| p.after_action(choice: { skill: 'explore', params: {} }, outcome: instant, state:, frame: 600 + i) }
-    calls = client.calls.size
-    result = p.decide(p.decision_point_for(state), state, { grid: })
-    assert_equal ['claude', calls + 1], [result[:agent], client.calls.size]
-    assert_match(/which the harness never walks into: 147-16 \(24 hp\)/, client.calls.last[:prompt])
-    p.after_action(choice: result[:choice], outcome: instant, state:, frame: 700)
-    result = p.decide(p.decision_point_for(state), state, { grid: })
-    assert_equal [{ skill: 'wait', params: { frames: 120 } }, 'delegated'], [result[:choice], result[:agent]], 'once per spot, then the bounded wait'
   end
 
   def test_repeated_zero_frame_results_in_one_place_are_answered_by_the_harness
@@ -1481,7 +1240,7 @@ class DelegatedAutopilotTest < Minitest::Test
 
   # Paid fork g8-3 (f78e, flow-110), E6 (84/0): autopilot explore lost 8 hp at 98402 with type 185 at (3,6) 1 px right and 9 px below Link (restored),
   # type 203 at (3,4) 29 px away; at 98418 the model struck the uncatalogued 185 (-8), and at 98506, at 8 hp, its explore up walked into (3,6) and Link died.
-  def test_the_thing_nearest_link_when_hp_drops_is_listed_as_hurting_him_and_never_attacked_at_its_hit
+  def test_the_thing_nearest_link_when_hp_drops_is_listed_as_hurting_him
     attack = ok('skill' => 'attack', 'params' => { 'row' => 3, 'col' => 6 })
     client = ScriptedClient.new(objective: new_place, default: attack)
     p = e6_hurt(client)
@@ -1490,11 +1249,7 @@ class DelegatedAutopilotTest < Minitest::Test
     result = p.decide(p.decision_point_for(now), now, { grid: })
     assert_equal [{ kind: 'hurt', detail: { type: 185, hit: 8, place: [84, 0], cell: [3, 6] } }], Array(result[:notables]).select { |note| note[:kind] == 'hurt' }
     assert_match(/type 203 at \(3,4\) \(not identified\), type 185 at \(3,6\) \(hurt Link for 8\)/, client.calls.last[:prompt])
-    assert_equal 'attack', result[:choice][:skill], 'above its hit the model may still strike it'
-    low = state(frame: 98506, room_id: 84, map_id: 0, x: 101, y: 38, hp: 8)
-    p.observe(low, frame: 98506)
-    refused = p.decide(p.decision_point_for(low), low, { grid: })
-    assert_equal ['wait', 'type 185 hurt Link for 8 and Link has 8 hp: no attack on it at 8 hp or less'], [refused[:choice][:skill], refused[:justification]]
+    assert_equal 'attack', result[:choice][:skill]
     assert_includes Koholint::Entities.danger_cells(p.send(:entities_now)), [3, 6], 'routes keep out of its reach'
   end
 

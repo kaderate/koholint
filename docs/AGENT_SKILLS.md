@@ -1,6 +1,6 @@
 # Agent skills
 
-The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-117`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-118`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 
 - Learned capabilities (`data/capabilities.json`, `bin/koholint capability list`): an `operational` entry is a composite of the skills below, offered in the skill schema and listed under "Learned skills" only while its trigger item is held (flow-49) and its object is on screen (today `sword_on_object_92 row col direction`: stand next to object 92, face it, use the sword, step into its cell). `explore` and `goto` also run it themselves when blocked facing such a cell, and the planner routes through those cells as a last resort. `learn` and `capability publish|retire` are offline commands.
@@ -20,11 +20,8 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   `new_place`, `known_place` (a return to a place already seen), `dialogue`, `untried_object` (once per thing never talked to within 3 cells), `blocked`, `stalled` (3
   attempts in a row walked no new cell), `no_frontier` (with the exits already tried), `locked`, `damage`, `budget` (600 frames),
   `enemy` (an enemy to fight on sight with the sword on A or B, flow-90 and flow-113), `nothing_toward` (flow-114) or `fell` (Link starts to fall, flow-90).
-  flow-68: at one heart or less walk, goto and explore keep out of every
-  enemy contact zone grown by a cell (the extra ring only as a last resort, the contact zone never, a goal inside one still
-  reached), and from inside one Link may take any step that does not head toward an enemy within a cell of its touch
-  (flow-73: judged from where he stands, not from his cell's centre); walk stops `danger`
-  otherwise, and goto's `no_path` cause names the contact zones. What it walked, the walls it found, the
+  From inside an enemy contact zone a route may take any step that does not head toward an enemy within a cell of its touch
+  (flow-73: judged from where he stands, not from his cell's centre). What it walked, the walls it found, the
   exits it tried and the things it offered are kept per place and rebuilt from the trace on resume. flow-56: a dialogue the game opens by
   itself while Link stands flush against his cell's edge during a leg or step (a rock too heavy to push) bars that edge for the rest of
   the call (in `blocked_edges`), so the place's `pending` work leaves out what lies only behind it; elsewhere it bars nothing.
@@ -104,9 +101,8 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   uncatalogued screen gets `press` and `wait` and a `notable` `unknown_mode` in the trace; 600 frames on it stop the
   run as `unknown_mode_stuck`. Options that quit to the title are refused. The game-over screen is answered by the harness, free: it
   continues with the first option that does not quit (`notable` `death`); a health drop emits a `notable` `damage` and
-  the next prompt's health line shows the hearts lost since the last model call. Low health has one rule (flow-68): at one heart or less (`health <= HP_PER_HEART`)
-  walk, goto and explore grow every enemy contact zone by a cell, crossed only as a last resort (the contact zone
-  never); the disengage walk below steps away from a near enemy. Six fruitless results in one
+  the next prompt's health line shows the hearts lost since the last model call. Since flow-118 low health changes
+  no route and replaces no choice of the model's: a death costs a respawn, not progress. Six fruitless results in one
   place without a new cell emit a `notable` `stuck` and a `STUCK` reset hint; a known place entered 4 times within 3600 frames
   with no new place emits a `notable` `stuck` (`loop: ...`) and a `LOOP` hint until a new place; the harness then explores toward
   the nearest place with untried work outside the loop (flow-66: the loop's places are not aimed at, only crossed) or, when none is left, toward the reachable place entered least outside the loop.
@@ -152,9 +148,18 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   otherwise only if Link is not within a cell of the reach of an enemy (catalogued, or a type that already hurt) and it is of kind
   `unknown` or `creature`, not a healer and not a type Link has talked with in the lineage (a wrong blame is never retired). Both
   make the type an enemy at its largest hit: routes and heal rules keep out of its reach, it is never a talk, try or examine target, the
-  context lists it as "hurt Link for N", and a model attack on it is refused at or below its hit. It replaces two rules: the
+  context lists it as "hurt Link for N" (flow-118 removed the refusal of a model attack on it at or below its hit). It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
+- flow-118: the low-health protections are gone, so the model's choice reaches the game at any health and a death costs a respawn:
+  Link continues about 54 frames later at full health with his items, in the village or in the same dungeon room, and every place,
+  lead and memory of the run is kept (4 runs, 7 deaths). Removed: at one heart or less, the contact zones grown by a cell and never
+  crossed (walk's `danger` stop, goto's contact-zone `no_path` cause, the heart walk's wider zones; flow-68), the disengage walk
+  (flow-68), the zero-frame cap's retreat by the side Link came in (at any health when a hostile was in touch, flow-100), its waits at one heart and the guarded place (flow-98, flow-100),
+  the dangerous places a route to work or a fallback never entered and the model's choice they handed back (flow-106, flow-108), the
+  `held_back` stop of an aimed explore at or below the lineage hit (flow-108), and the refusal of a model attack on a type that hurt
+  Link at or below its hit (flow-111). Kept: heal detours to a known healer and their re-offer, heart pickups, the raised shield, the
+  harness's own abstention from fights, tries and touches at one heart, and the zero-frame cap's routes and waits at any health.
 - flow-117: the harness no longer makes an objective of a person whose recorded text names an item Link holds (flow-97: talk to them
   holding it, then `use_item`); no run, fork or gate ever fired it. Such a person stays a `person-` or `need-` candidate the model may pick,
   and a souvenir naming a held item is still taken up by the harness (flow-102).
@@ -229,9 +234,9 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   heal detour or guard set aside is offered again once per drop, up to twice, while the menu still offers it. The heal
   detours, retreats and re-offers are read back from the trace on resume. A souvenir is retired once its item, used in
   its place, opened a dialogue and left both buttons. A frontier whose walk opened a dialogue twice, on any visits, is no work there.
-- flow-100: the harness never waits beside a hostile at any health: when explore finds no way out while a hostile's contact zone
-  reaches Link's cell or a neighbour, it sends explore back by the side Link came in at once (once per cell, until Link changes
-  place or heals). Fight on sight also takes an enemy whose two sword hits are verified, not only one-strike ones. A cell
+- flow-100: when explore found no way out while a hostile's contact zone reached Link's cell or a neighbour, the harness sent
+  explore back by the side Link came in at once, at any health (once per cell, until Link changed place or healed); flow-118 removed it,
+  so the zero-frame cap answers that case with its 120-frame wait. Fight on sight also takes an enemy whose two sword hits are verified, not only one-strike ones. A cell
   doubted on every side (two blocked attempts per side) forgets those doubts: Link stands on it, so it was a hold such as a healing scene, not four walls.
   Above half health one `damage` stop in a place no longer ends fights there: verified enemies are still fought until a second one or half health.
 - flow-99: souvenirs. A text a person said in another branch (`data/souvenirs.json`, the run's `souvenirs` cutoff) whose words hold the
@@ -374,9 +379,6 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   because its quote is not in the transcription is counted in a `notable` `lead_rejected`; duplicates are dropped by quote. A lead stops being
   a `lead-N` candidate once refuted or once an achieved objective reached the place it points to. `new_text` compares the stitched text
   whitespace-insensitively with the texts read before in the run.
-- flow-68 disengage: at one heart or less with an enemy within a cell of its touch, the harness walks one cell in the direction with no enemy
-  ahead that ends farthest from them, skipping directions a walk found blocked (or refused at once for danger) since the last model call and
-  cells on or beside a learned hole, up to 3 times per model call; the model decides after. There is no retreat and no shelter candidate.
 - Loop break (flow-44, flow-47): at the next skill or objective decision after a loop detection, once per detection, the harness abandons the
   current objective (reason `loop`) and starts its own new-place objective; when no known place has untried work, it starts a `reach_place`
   objective toward the reachable place entered least outside the loop, nearest first.

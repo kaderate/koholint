@@ -13,12 +13,12 @@ require 'koholint/zero_watch'
 module Koholint
   module Policies
     Memory = Data.define(:ledger, :triggers, :talk_log, :explore_log, :leads, :cards, :loop_watch, :zero_watch, :item_names, :stalled, :healers,
-                         :retreats, :reoffers, :souvenirs_taken, :hurts) do
+                         :reoffers, :souvenirs_taken, :hurts) do
       def initialize(ledger: nil, triggers: nil, talk_log: nil, explore_log: nil, leads: nil, cards: {}, loop_watch: nil, zero_watch: nil, item_names: {},
-                     stalled: [], healers: nil, retreats: [], reoffers: {}, souvenirs_taken: [], hurts: nil)
+                     stalled: [], healers: nil, reoffers: {}, souvenirs_taken: [], hurts: nil)
         super(ledger: ledger || Ledger.new, triggers: triggers || Triggers.new, talk_log: talk_log || TalkLog.new, explore_log: explore_log || ExploreLog.new,
               leads: leads || Leads.new, cards:, loop_watch: loop_watch || LoopWatch.new, zero_watch: zero_watch || ZeroWatch.new, item_names:, stalled:,
-              healers: healers || Healers.new, retreats:, reoffers:, souvenirs_taken:, hurts: hurts || Hurts.new)
+              healers: healers || Healers.new, reoffers:, souvenirs_taken:, hurts: hurts || Hurts.new)
       end
 
       def self.from_events(events)
@@ -26,19 +26,10 @@ module Koholint
             explore_log: ExploreLog.from_events(events), leads: Leads.from_events(events), cards: PlaceCard.latest(events),
             loop_watch: LoopWatch.from_events(events), zero_watch: ZeroWatch.from_events(events), item_names: Items.pickup_names(events), stalled: stalled(events),
             healers: Healers.from_events(events), hurts: Hurts.from_events(events),
-            retreats: retreats(events), reoffers: reoffers(events), souvenirs_taken: souvenirs_taken(events))
+            reoffers: reoffers(events), souvenirs_taken: souvenirs_taken(events))
       end
 
-      RETREAT = /\(retreat by the (\S*) side\)/
       REOFFER = /\Athe loop is cut: (.+), set aside, is taken up again \(/
-
-      # Each retreat the harness sent: [place, side Link had come in by, frame], read back from its justification.
-      def self.retreats(events)
-        events.filter_map do |event|
-          side = event['type'] == 'decision' && event['justification'].to_s[RETREAT, 1]
-          [[event.dig('input', 'room_id'), event.dig('input', 'map_id')], side, event['frame']] if side
-        end
-      end
 
       def self.souvenirs_taken(events)
         events.filter_map { |event| event['candidate'] if event['type'] == 'objective' && event['status'] == 'started' && event['candidate'].to_s.start_with?('souvenir-') }.uniq

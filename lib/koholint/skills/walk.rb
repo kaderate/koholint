@@ -13,8 +13,6 @@ module Koholint
           super(**rest)
           @direction = direction
           @cells = cells
-          @danger = low_health? ? danger_of(context) : nil
-          @away = away_of(context)
           @position = [@start.x, @start.y]
           @still = 0
           @room_objects = context[:room_objects]
@@ -34,20 +32,10 @@ module Koholint
           return finish(:damage) if state.health < @start.health
           return finish(:dialogue) if state.dialog_open? && !@start.dialog_open?
           return finish(:done) if moved_cells(state) >= @cells
-          return finish(:danger) if danger_ahead?(state)
           return finish(:blocked) if @still >= STILL_FRAMES && @still >= still_limit(state, @direction, STILL_FRAMES)
           return finish(:frame_cap) if @frames >= FRAMES_PER_CELL * @cells
 
           [@direction]
-        end
-
-        def danger_ahead?(state)
-          return false unless @danger && state.cell
-
-          dr, dc = Geometry::DELTAS.fetch(@direction)
-          ahead = [state.cell[0] + dr, state.cell[1] + dc]
-          zones = Array(@danger.call)
-          zones.include?(ahead) && !(zones.include?(state.cell) && @away.call(state.cell, ahead))
         end
 
         def track(state)

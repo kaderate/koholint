@@ -24,13 +24,6 @@ module Koholint
           predicate[:kind].to_s == 'reach_place' ? predicate[:place] : objective.dig(:target, :place)
         end
 
-        def route_line(state)
-          danger = @explore_log.dangerous.map { |place| "#{place.join('-')} (#{@healers.hits[place]} hp)" }
-          warned = danger.empty? ? nil : "Places where one measured hit would take Link's #{state.health} hp, which the harness never walks into: #{danger.join(', ')}."
-          known = known_route(state)
-          [known, warned].compact.join("\n").then { |line| line unless line.empty? }
-        end
-
         def known_route(state)
           goal = objective_place
           here = state.place
@@ -162,14 +155,11 @@ module Koholint
         def autopilot_choice(decision_point, state, context)
           return unless @autopilot && decision_point.name == :choose_skill && !@sequence && !@reading && !hemmed?(state)
 
-          disengage = @autopilot.disengage_choice(state:, entities: entities_now, grid: context[:grid])
-          return disengage.tap { @autopilot_acting = true } if disengage
-
           heart = @autopilot.heart_choice(state:, entities: entities_now, grid: context[:grid])
           return heart.merge(decision_point: @touch_point).tap { @autopilot_acting = true } if heart
 
-          # No strike on a thing not identified at or below the measured hit, overall or of this place.
-          safe = !(@healers.hit && state.health <= @healers.hit) && !@healers.dangerous(state.health).include?(state.place)
+          # No strike on a thing not identified at or below the measured hit.
+          safe = !(@healers.hit && state.health <= @healers.hit)
           fight = @autopilot.fight_choice(state:, entities: entities_now, objects: objects_now, safe:)
           return fight.tap { @autopilot_acting = true } if fight
 
@@ -184,13 +174,6 @@ module Koholint
           return trial.tap { @autopilot_acting = true } if trial
 
           follow = follow_choice(state)
-          aim = follow&.dig(:aim, :place)
-          # An objective's way through a place whose measured hit would take Link's health is walked only if a safe way exists; else the model chooses.
-          if aim && @explore_log.path(state.place, goal: aim)&.any? { |hop| @explore_log.dangerous.include?(hop[:to]) }
-            return unless @explore_log.path(state.place, goal: aim, ban: true)
-
-            context[:ban] = true
-          end
           result = @autopilot.next_choice(state:, objective: @objectives.current, follow: follow&.dig(:choice))
           @hold = @autopilot.last_hold
           return unless result
@@ -243,7 +226,7 @@ module Koholint
           @objectives.start(frame: state.frame, **objective, target: ({ kind: 'place', place: away[:goal] } if away), autopilot: true)
           @autopilot&.adopt(@objectives.current)
           goal = (route || away)&.dig(:goal)
-          context.merge!(aim: { place: goal }, ban: true) if goal && !route&.dig(:lifted)
+          context[:aim] = { place: goal } if goal && !route&.dig(:lifted)
           choice = decision_point.name == :choose_objective ? objective.dup : EXPLORE
           what = if away then "no place has untried work: explore toward #{goal.join('-')}, the reachable place entered least"
                  else "explore #{route ? "toward #{goal.join('-')}" : 'here'}, the nearest place with untried work outside the loop"
@@ -307,7 +290,7 @@ module Koholint
           crossing = state.health <= Perception::HP_PER_HEART && hops&.any? { |hop| Array(@cards.dig(hop[:to], :enemies)).any? }
           return unless crossing || (@healers.hit && state.health <= @healers.hit)
 
-          ways = @healers.places.filter_map { |at| [at, at == state.place ? [] : @explore_log.path(state.place, goal: at, ban: true)] }.select(&:last)
+          ways = @healers.places.filter_map { |at| [at, at == state.place ? [] : @explore_log.path(state.place, goal: at)] }.select(&:last)
           ways = ways.reject { |_, path| path.any? { |hop| Array(@cards.dig(hop[:to], :enemies)).any? } } unless crossing
           place, = ways.min_by { |_, path| path.size }
           return unless place
@@ -320,7 +303,7 @@ module Koholint
           @objectives.start(frame: state.frame, title: "Heal in #{place.join('-')}, where a talk healed Link before", predicate: { kind: 'reach_place', place: }, target:, autopilot: true)
           @objectives.current[:heal] = true
           @autopilot&.adopt(@objectives.current)
-          context.merge!(aim: { place: }, ban: true) unless place == state.place
+          context[:aim] = { place: } unless place == state.place
           why = crossing ? "the way to #{goal.join('-')} crosses enemies" : "the largest hit measured is #{@healers.hit} hp"
           choice = decision_point.name == :choose_objective ? @objectives.current.slice(:title, :predicate) : EXPLORE
           DecisionPoint.harness_choice(choice, "#{state.health} hp and #{why}: heal in #{place.join('-')} first (#{@healers.detours}/#{HEAL_DETOURS})", autopilot: true)
@@ -336,57 +319,14 @@ module Koholint
           route = @explore_log.route(place) if @zero_watch.explore?
           away = @explore_log.least_visited(place) if @zero_watch.explore? && !route
           goal = (route || away)&.dig(:goal)
-          context.merge!(aim: { place: goal }, ban: true) if goal && !route&.dig(:lifted)
-          spot = [place, state.cell]
-          low = !goal && state.health <= Perception::HP_PER_HEART
-          @deadlock = nil unless low && @deadlock&.dig(:spot) == spot
-          zone = !goal && state.cell ? Entities.danger_cells(entities_now) : []
-          pressed = ([state.cell] + Geometry::DELTAS.values.map { |dr, dc| [state.cell[0] + dr, state.cell[1] + dc] }).intersect?(zone) if zone.any?
-          retreat = @retreated&.dig(:spot) != spot && (pressed || (low && @deadlock && @deadlock[:waits] >= DEADLOCK_WAITS))
-          # With the dangerous places the only ways left, or the way back leading into one, the model chooses once per spot, its context listing them;
-          # after that the bounded wait answers, and never a retreat into one.
-          if @explore_log.dangerous.any? && (retreat ? @explore_log.dangerous.include?(@explore_log.ways(place)[@explore_log.entered(place)]) : !goal)
-            unless @handed_back == spot
-              @handed_back = spot
-              return
-            end
-            retreat = false
-          end
-          return guarded(state, context) if retreat && retreats(state) >= RETREAT_CAP
-          @retreated = { spot:, hp: state.health } if retreat
-          side = Array(@explore_log.entered(place)).flatten.join('-')
-          @retreats << [place, side, state.frame] if retreat
-          context[:retreat] = true if retreat
-          @deadlock = { spot:, waits: (@deadlock&.dig(:waits) || 0) + 1 } if low && !retreat
-          choice = goal || retreat ? EXPLORE : ZERO_WAIT
+          context[:aim] = { place: goal } if goal && !route&.dig(:lifted)
+          choice = goal ? EXPLORE : ZERO_WAIT
           @zero_watch.capping(choice[:skill])
           what = if route then "explore toward #{goal.join('-')}, the nearest place with untried work"
                  elsif away then "no place has untried work: explore toward #{goal.join('-')}, the reachable place entered least"
-                 elsif pressed then 'no way out with a hostile in touch: leave by the side Link came in'
-                 elsif retreat then "no way out at one heart after #{DEADLOCK_WAITS} waits: leave by the side Link came in"
                  else "wait #{ZERO_WAIT[:params][:frames]} frames before asking again"
                  end
-          what = "#{what} (retreat by the #{side} side)" if retreat
           DecisionPoint.harness_choice(choice, "#{skill} ended #{stop} #{mark} #{count} times here: #{what}", autopilot: true)
-        end
-
-        def retreats(state)
-          came = Array(@explore_log.entered(state.place)).flatten.join('-')
-          @retreats.count { |place, side, frame| place == state.place && side == came && state.frame - frame < RETREAT_WINDOW }
-        end
-
-        # Sent back by the same side of the same place RETREAT_CAP times within RETREAT_WINDOW frames, the way is guarded: the objective is set
-        # aside (taken up again later) and explore heads for work elsewhere instead of coming back to retreat again.
-        def guarded(state, context)
-          place = state.place
-          @notes << { kind: 'stuck', detail: "guarded: sent back by the #{@explore_log.entered(place)} side of #{place.join('-')} #{RETREAT_CAP} times in #{RETREAT_WINDOW} frames" }
-          note_dropped(@objectives.current, any: true)
-          @objectives.abandon(frame: state.frame, reason: 'guarded')
-          @objectives.start(frame: state.frame, **AUTO_OBJECTIVE, autopilot: true)
-          @autopilot&.adopt(@objectives.current)
-          route = @explore_log.route(place, skip: [place])
-          context.merge!(aim: { place: route[:goal] }, ban: true) if route && !route[:lifted]
-          DecisionPoint.harness_choice(EXPLORE, "#{place.join('-')} is guarded (#{RETREAT_CAP} retreats in #{RETREAT_WINDOW} frames): explore #{route ? "toward #{route[:goal].join('-')}" : 'elsewhere'}", autopilot: true)
         end
 
         # A reachable souvenir naming a held item by its pickup text is taken up like a lineage text, once; a drop is re-offered by the rules above.
