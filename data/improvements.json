@@ -293,5 +293,71 @@
     ],
     "verdict": "Failed at one of its two pre-registered fork points. The criterion fixed before the run was: at both points, fewer paid calls per 1000 frames at one heart than the main baseline at the same dollars, and more new places than the baseline or a place the run never visited. At c860 34561 it held: 7.2 calls per 1000 frames at one heart against 17.4 for main, and C16 (242/0), a place c860 never reached. At 4fc2 43683 it did not: 36.0 against 15.4, 0 new places, Link stayed in B15. In that fork both arms were identical up to 43793 (the same two disengage steps down, the second of which still crossed from B14 into B15 from the row above the edge row, which the cell test does not see). Then the candidate model spent 12 of its 20 calls on shielded step pushes toward the urchin in B15, each undone by an in-screen disengage, while the main model went to A15 and A16. That divergence is the model, not the change, so the c860 gain is not shown to come from the change either.",
     "evidence": "From the first frame at one heart to the end of each flow-117 run (KOHO-188 step 1, cause = the decision before each place change, classed by Measure.family): 4fc2 43683-49367, 83 place changes, 35 zero cap (15 into D15, 16 into C15, no pocket marked at any of them), 31 disengage (30 across B15/C15, 1 B14 to B15), 14 model, 3 loop break; c860 34561-35787, 11 changes, 4 disengage across B15 to C15, each answered by an explore back, then the loop break at 35170; 3ee8 28855-34265, 27 changes, 13 autopilot explore chain bounces between A13, B13, B14 and A14, 8 model walks, 2 zero cap, 0 disengage across an edge. So the disengage bounce recurs in 2 of 3 runs and the zero-cap least-visited ping-pong into D15 in 1 of 3. Stub gates: sword-obtained 47/27/8/1 to 29/14/8/1 (12 of the 17 disengage steps of the flow-117 fork crossed the bottom edge of C15 from (7,2); the flow-118 fork took 3, none across), no-sword-225 19/2/24/1 to 18/2/24/1. Pairs: scoreboard pair --forks 1 --max-dollars 0.70 --variant 3bcf97b3 from a main 8fa4d261 checkout; the resume drops the open objective, so each fork starts with a model objective choice."
+  },
+  {
+    "id": "delete-low-health-protections",
+    "kind": "rule",
+    "stall": {
+      "run": "20261127-224058-4fc2",
+      "from": 43344,
+      "to": 49367,
+      "class": "direction"
+    },
+    "status": "failed",
+    "change": "Delete every protection that acts at low health, as one deletion (flow-118, #143, b72d3dae, net -186 lib lines): the one-heart contact zones grown by a cell and never crossed (walk's danger stop, the planner's contact zones, the heart walk's wider zones), the disengage walk, the zero-frame cap's retreat, its waits at one heart and the guarded place, the dangerous places with the ban plumbing, the held_back stop and the refusal of a model attack at or below a type's hit. Heal detours, heart pickups and the shield stay.",
+    "trials": [
+      {
+        "run": "20261127-224058-4fc2",
+        "arm": "baseline",
+        "from": 0,
+        "frames": 49367,
+        "usd": 4.67,
+        "calls": 148,
+        "new_places": 30,
+        "longest_stall": 6023
+      },
+      {
+        "run": "20261130-162950-3ee8",
+        "arm": "baseline",
+        "from": 0,
+        "frames": 34265,
+        "usd": 2.59,
+        "calls": 89,
+        "new_places": 24,
+        "longest_stall": 5173
+      },
+      {
+        "run": "20261130-162950-c860",
+        "arm": "baseline",
+        "from": 0,
+        "frames": 35787,
+        "usd": 2.5,
+        "calls": 81,
+        "new_places": 27,
+        "longest_stall": 4784
+      },
+      {
+        "run": "20261130-202218-7d93",
+        "arm": "candidate",
+        "from": 0,
+        "frames": 77377,
+        "usd": 6.0876,
+        "calls": 222,
+        "new_places": 56,
+        "longest_stall": 6115
+      },
+      {
+        "run": "20261130-202220-7b75",
+        "arm": "candidate",
+        "from": 0,
+        "frames": 39969,
+        "usd": 3.4495,
+        "calls": 112,
+        "new_places": 30,
+        "longest_stall": 6106
+      }
+    ],
+    "verdict": "Failed on the criterion fixed before the runs, which required, in both from-zero runs, at least 24 places at 30k frames, and also more than 30 places at the end, or the sword, or a place beyond the south beach zone (deaths allowed). del-a (7d93) had 17 places at 30k, so it misses the first clause. Its other numbers are the best of any from-zero run: the sword at 41,088, 56 places, 0 deaths, guard stall at 77,377 on the C7..F7 forest stretch, all at full health. But it never fell to 8 hp or less (lowest 12), so the deletion did not act there; its 30k count matches 183 (17) and is opening variance (a 3,900-frame D12 stall and the north-west detour before the beach). del-b (7b75) had 24 places at 30k and 30 at the end, with no sword. It reached D13 (195/0) at 33,863, a place none of the three flow-117 runs reached, so it meets the criterion. At one heart (31,467) the harness explore chain took it out of the B15/C15/D15 pocket to B16, A16, B14, B13, C13 and D13 in 2,400 frames. It died in C13 (194/0) at 35,329, respawned in B11 at full health, walked back to A15/B15 to search the beach, and stalled there until 39,885. The test therefore says nothing about one-heart play in del-a, and in del-b the deletion turned the pocket into six new places, then one death.",
+    "evidence": "Death is cheap, from code and 4 runs with 7 deaths (fef5 x2, eb06, abbe x4): about 54 frames after the game over, Link continues at full health (24/24) with the same items and milestone, in the village (A12, B12, B11, A11) or in the same room inside a dungeon. The policy object and every memory stay in the process, the next prompt says Link died, and the objective ends failed with no re-offer. The runs found 33, 26, 17, 5, 19, 5 and 1 new places after those deaths, and abbe (flow-84) died on B15 at 46,355 before its sword. Stub gates flow-117 to flow-118: respawn-171 and post-gain-172 identical (no decision at 8 hp or less); sword-obtained 47/27/8/1 to 33/6/4/0 (17 disengage steps and a death at 66,852 become none: Link walks out of C16/C15 at 8 hp, heals to 24 in A11 at 68,150 and ends where flow-117 ended); no-sword-225 19/2/24/1 to 19/5/24/1 (the death in C13 at 43,188 after a disengage at 0 hp becomes one in B16 at 44,841 after A14 to B16 at 4 hp). Runs: KOHO-190, 8 USD and 75 awake minutes each, stall guard 6,000 frames, both stopped by the stall guard."
   }
 ]
