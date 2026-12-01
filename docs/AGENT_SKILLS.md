@@ -1,6 +1,6 @@
 # Agent skills
 
-The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-118`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-119`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 
 - Learned capabilities (`data/capabilities.json`, `bin/koholint capability list`): an `operational` entry is a composite of the skills below, offered in the skill schema and listed under "Learned skills" only while its trigger item is held (flow-49) and its object is on screen (today `sword_on_object_92 row col direction`: stand next to object 92, face it, use the sword, step into its cell). `explore` and `goto` also run it themselves when blocked facing such a cell, and the planner routes through those cells as a last resort. `learn` and `capability publish|retire` are offline commands.
@@ -102,8 +102,8 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   run as `unknown_mode_stuck`. Options that quit to the title are refused. The game-over screen is answered by the harness, free: it
   continues with the first option that does not quit (`notable` `death`); a health drop emits a `notable` `damage` and
   the next prompt's health line shows the hearts lost since the last model call. Since flow-118 low health changes
-  no route and replaces no choice of the model's: a death costs a respawn, not progress. Six fruitless results in one
-  place without a new cell emit a `notable` `stuck` and a `STUCK` reset hint; a known place entered 4 times within 3600 frames
+  no route and replaces no choice of the model's: a death costs a respawn, not progress. Moves that walk no cell and end
+  blocked count toward the zero cap (flow-119, below); a known place entered 4 times within 3600 frames
   with no new place emits a `notable` `stuck` (`loop: ...`) and a `LOOP` hint until a new place; the harness then explores toward
   the nearest place with untried work outside the loop (flow-66: the loop's places are not aimed at, only crossed) or, when none is left, toward the reachable place entered least outside the loop.
 - flow-74: the explore log keeps every destination seen through a way (a side or a door) and compares the first crossing of a way with
@@ -151,6 +151,11 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   context lists it as "hurt Link for N" (flow-118 removed the refusal of a model attack on it at or below its hit). It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
+- flow-119: a walk, step, goto, touch or explore that walks no cell and ends `blocked`, `no_path`, `nothing_toward`, `no_frontier` or
+  `stalled` counts in the zero cap's idle streak, not only an explore: the third on one visit of a place is answered by the harness (explore
+  toward the nearest place with untried work, else the place entered least, else a 120-frame wait). Moves that walk keep the count; an explore
+  that walks, leaving, a new item, lead or goal, a longer non-move skill or the hemmed-in latch start it over. It replaces the six-fruitless-results
+  `STUCK` prompt hint, which fired 5 times in conf-a's D15 left pocket while the model spent 125 calls pushing at 8 to 30 frames a call.
 - flow-118: the low-health protections are gone, so the model's choice reaches the game at any health and a death costs a respawn:
   Link continues about 54 frames later at full health with his items, in the village or in the same dungeon room, and every place,
   lead and memory of the run is kept (4 runs, 7 deaths). Removed: at one heart or less, the contact zones grown by a cell and never

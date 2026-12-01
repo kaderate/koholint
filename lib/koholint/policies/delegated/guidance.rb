@@ -59,10 +59,6 @@ module Koholint
             lines << "DIED HERE #{@deaths[place]} time(s): the planner already routes around the contact zones of the creatures on screen; " \
                      'keep clear of them or push them away with the shield, and do not cross holes.'
           end
-          if @stuck&.dig(:hint) && @stuck[:place] == place
-            lines << "STUCK: #{STUCK_AT} results in a row here found no frontier, no path or were blocked, without reaching a new cell. The grid may be wrong: " \
-                     'try the cells marked doubtful, step onto stairs or narrow gaps from the cell centre, and read the grid against the screen image.'
-          end
           lines.concat(fresh_puzzles(place).map { |puzzle| puzzle_line(puzzle) })
           lines.concat(puzzle_texts(place, objective:))
         end

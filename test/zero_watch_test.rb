@@ -27,6 +27,19 @@ class ZeroWatchTest < Minitest::Test
     assert Koholint::ZeroWatch.from_events([decision.(1), idle, action('talk_to', 'no_path', 2), decision.(1), idle, idle]).due?([164, 17]), 'a short skill and the same context keep the count'
   end
 
+  def test_blocked_walks_and_steps_that_move_no_cell_count_like_idle_explores
+    push = ->(skill) { action(skill, 'blocked', 8).tap { |event| event['result']['moved_cells'] = 0 } }
+    realign = action('step', 'done', 4).tap { |event| event['result']['moved_cells'] = 0 }
+    watch = Koholint::ZeroWatch.from_events([push.('step'), realign, push.('walk'), realign, push.('step')])
+    assert watch.due?([164, 17])
+    assert_equal({ skill: 'step', stop: 'blocked', count: 3, mark: Koholint::ZeroWatch::IDLE_MARK }, watch.streak)
+    moved = action('walk', 'blocked', 30).tap { |event| event['result']['moved_cells'] = 1 }
+    refute Koholint::ZeroWatch.from_events([push.('step'), push.('walk'), moved]).due?([164, 17]), 'a walk that moved a cell is not idle'
+    talk = action('talk_to', 'blocked', 8).tap { |event| event['result']['moved_cells'] = 0 }
+    refute Koholint::ZeroWatch.from_events([push.('step'), push.('walk'), talk]).due?([164, 17]), 'a blocked talk_to is not a move'
+    refute Koholint::ZeroWatch.from_events([push.('step'), push.('walk'), action('talk_to', 'done', 9), push.('step')]).due?([164, 17]), 'a skill longer than 8 frames starts over'
+  end
+
   def cap(skill) = { 'type' => 'decision', 'agent' => 'delegated', 'choice' => { 'skill' => skill }, 'justification' => "explore ended no_frontier #{Koholint::ZeroWatch::MARK} 3 times here: x" }
 
   def test_a_resume_rebuilds_the_streak_and_the_harness_answers
