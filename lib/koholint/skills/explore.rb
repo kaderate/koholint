@@ -503,7 +503,7 @@ module Koholint
           avoid = []
           first = nil
           goal = @aim[:place] if @aim[:place] != @place
-          while (hop = @log&.route(@place, goal:, avoid:, toward: @toward))
+          while (hop = @log&.route(@place, goal:, avoid:, toward: @toward, lift: goal && @aim[:lift]))
             first ||= hop
             via = hop[:via]
             way = ->(path) { via.is_a?(Array) ? doors(path, @doors | [via]) { |door| door == via } : gather(from, path) { |cell, direction| :exit if direction == via && Geometry.step(cell, direction).nil? } }

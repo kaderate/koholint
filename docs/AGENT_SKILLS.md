@@ -1,6 +1,6 @@
 # Agent skills
 
-The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-119`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-120`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 
 - Learned capabilities (`data/capabilities.json`, `bin/koholint capability list`): an `operational` entry is a composite of the skills below, offered in the skill schema and listed under "Learned skills" only while its trigger item is held (flow-49) and its object is on screen (today `sword_on_object_92 row col direction`: stand next to object 92, face it, use the sword, step into its cell). `explore` and `goto` also run it themselves when blocked facing such a cell, and the planner routes through those cells as a last resort. `learn` and `capability publish|retire` are offline commands.
@@ -105,7 +105,7 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   no route and replaces no choice of the model's: a death costs a respawn, not progress. Moves that walk no cell and end
   blocked count toward the zero cap (flow-119, below); a known place entered 4 times within 3600 frames
   with no new place emits a `notable` `stuck` (`loop: ...`) and a `LOOP` hint until a new place; the harness then explores toward
-  the nearest place with untried work outside the loop (flow-66: the loop's places are not aimed at, only crossed) or, when none is left, toward the reachable place entered least outside the loop.
+  the nearest place with untried work outside the loop (flow-66: the loop's places are not aimed at, only crossed); when none is left, the model chooses (flow-120).
 - flow-74: the explore log keeps every destination seen through a way (a side or a door) and compares the first crossing of a way with
   the way back it assumed, else the screen next to it on the overworld map (16 rooms wide, measured). A crossing that lands elsewhere is a
   `puzzle` event (`unexpected_arrival`, `refuted`) and assumes no way back; a second destination through the same way is a `contradiction`,
@@ -151,9 +151,26 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   context lists it as "hurt Link for N" (flow-118 removed the refusal of a model attack on it at or below its hit). It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
+- flow-120: when no reachable place has untried work, the harness no longer sends Link toward the reachable place entered least: the
+  zero cap waits 120 frames and the loop break leaves the choice to the model with its `LOOP` hint. With one other reachable place (the
+  common case) that fallback could only alternate between the two: 36 of 37 episodes of 4 or more such answers over 145 traces reached no
+  new place, and the model's attempts to leave were walked back (27ab: 181 answers and 388 paid calls on C15/D15). Lap 12's test of this
+  deletion alone failed its criterion at 1 of 2 counting points; it ships with the sheet below on that argument (the fallback never preceded
+  progress), not on a rollout. Instead the `choose_objective` context gets a "Whole island" block built from the memory only, the 12 places
+  nearest first (`Context::ISLAND_PLACES`, so a late run adds about 2-3 KB, not 8-10): each place with a side never crossed (a candidate
+  `side-R-M-D`) and the ways given up there (no path from a landing, a landing that led nowhere, a push that did not move, a frontier that
+  only opened a text, with the items held then when they differ; a push or text given up is forgotten once its cell is walked), the texts
+  read in that place and the items held now, with one how-to-play line: something held or read may open a way given up. A side picked from it
+  is followed by exploring toward place R-M with every cut lifted for that route, spent ones included, then toward that side; if no crossing
+  Link made leads there, explore works from where he stands until the objective's stall clock ends it. Route search for untried work, cuts
+  and pockets are otherwise unchanged. What the stall bank shows, at the 4 `choose_objective` states with no route (conf-b D14, 27ab D15
+  twice, conf-c D13; 3 root lineages, about 3 independent states): the model picks from the sheet, 11 of 12 sonnet answers aim at a side an
+  archived run crossed into a place the lineage had never entered, against about 5.9 of 12 for a uniform pick among the offered sides, and
+  none at a dead end (main's 0 of 12 is zero by construction: its menu offered no such way). It does not show that Link gets out: only 3 of
+  the 11 picks (conf-c D13, A11's up side) are routable from where he stands, after the cut lifting; at conf-b D14 no offered side is.
 - flow-119: a walk, step, goto, touch or explore that walks no cell and ends `blocked`, `no_path`, `nothing_toward`, `no_frontier` or
   `stalled` counts in the zero cap's idle streak, not only an explore: the third on one visit of a place is answered by the harness (explore
-  toward the nearest place with untried work, else the place entered least, else a 120-frame wait). Moves that walk keep the count; an explore
+  toward the nearest place with untried work, else a 120-frame wait). Moves that walk keep the count; an explore
   that walks, leaving, a new item, lead or goal, a longer non-move skill or the hemmed-in latch start it over. It replaces the six-fruitless-results
   `STUCK` prompt hint, which fired 5 times in conf-a's D15 left pocket while the model spent 125 calls pushing at 8 to 30 frames a call.
 - flow-118: the low-health protections are gone, so the model's choice reaches the game at any health and a death costs a respawn:
@@ -322,8 +339,7 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
 - flow-80: when every place with untried work is reachable only through cut ways, explore routes through the oldest cut not yet tried
   instead of stopping `no_frontier`; each cut is tried once until a new item or milestone. Three explores that find no frontier and walk
   no cell on one visit of a place (moves between them do not count; a new item, lead or goal, or a longer non-move skill starts over)
-  are answered by the harness: it explores toward the nearest place with untried work, else toward the reachable place entered least,
-  else waits. The autopilot also goes on exploring after a dialogue that brought no new lead or goal, after an arrival while
+  are answered by the harness: it explores toward the nearest place with untried work, else waits. The autopilot also goes on exploring after a dialogue that brought no new lead or goal, after an arrival while
   the objective's target cannot be followed from here, and steps up through a door when your `goto` ended on the cell right below it.
 - flow-86: a place reached without a crossing from where Link was (a continue after a game over, a jump) is entered by a landing of its own
   (`:landed`), never by the stale entry of an earlier visit. A way explore finds unreachable from a landing is cut from that landing when it is
@@ -385,8 +401,7 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   a `lead-N` candidate once refuted or once an achieved objective reached the place it points to. `new_text` compares the stitched text
   whitespace-insensitively with the texts read before in the run.
 - Loop break (flow-44, flow-47): at the next skill or objective decision after a loop detection, once per detection, the harness abandons the
-  current objective (reason `loop`) and starts its own new-place objective; when no known place has untried work, it starts a `reach_place`
-  objective toward the reachable place entered least outside the loop, nearest first.
+  current objective (reason `loop`) and starts its own new-place objective; when no known place has untried work, it does not act (flow-120).
 - Zero cap (flow-45): after 3 identical results of at most one frame in one place (same skill and stop), the harness answers the next skill
   decision itself with a `notable` `stuck`: it explores toward the nearest place with untried work, unless its own explore already came back
   instantly in this streak, else it waits 120 frames; its own answers keep the count until a result takes more than a frame or the place changes.

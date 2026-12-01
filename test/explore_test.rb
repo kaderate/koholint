@@ -436,18 +436,6 @@ class ExploreTest < Minitest::Test
     assert_equal({ kind: :door, row: 3, col: 5, direction: :up }, result[:target])
   end
 
-  def test_least_visited_is_the_reachable_place_entered_least_nearest_first_outside_the_loop
-    log = Koholint::ExploreLog.new
-    log.absorb({ from: { room: 1, map: 0 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [2, 0] }, { row: 7, col: 5, direction: :down, outcome: :left, to: [4, 0] }] })
-    log.absorb({ from: { room: 2, map: 0 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [3, 0] }] })
-    log.absorb({ from: { room: 3, map: 0 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [5, 0] }] })
-    [[1, 2], [2, 1], [1, 4], [4, 1], [1, 2], [2, 1]].each { |from, to| log.note({ from: { room: from, map: 0 }, to: { room: to, map: 0 } }) }
-    assert_equal({ goal: [3, 0], next: [2, 0], via: :up }, log.least_visited([1, 0]), 'nearest among the least entered')
-    assert_equal [5, 0], log.least_visited([1, 0], avoid: [[3, 0]])[:goal]
-    assert_equal [4, 0], log.least_visited([1, 0], avoid: [[3, 0], [5, 0]])[:goal]
-    assert_nil log.least_visited([1, 0], avoid: [[2, 0], [3, 0], [4, 0], [5, 0]])
-  end
-
   def test_an_aimed_place_is_routed_to_before_local_untried_exits
     rows = with(CLOSED, [7, 5], '.', [0, 5], '.')
     log = Koholint::ExploreLog.new
@@ -564,18 +552,6 @@ class ExploreTest < Minitest::Test
     open = with(pocket, [7, 1], '.')
     aimed, = explore(open, start: Koholint::Geometry.center_of(3, 0), exits: [[[3, 0], :left]], explore_log: log, aim: { place: [2, 0] })
     assert_nil aimed[:dead_end], 'an aimed route is taken before the work here is weighed, so it proves no dead end'
-  end
-
-  def test_least_visited_skips_a_place_whose_landing_from_here_is_a_pocket
-    log = Koholint::ExploreLog.new
-    log.absorb({ from: { room: 2, map: 1 }, exits: [{ row: 0, col: 9, direction: :up, outcome: :left, to: [1, 0] }, { row: 3, col: 9, direction: :right, outcome: :left, to: [3, 1] }], survey: { sides: {}, doors: [] } })
-    others = [[3, 1]]
-    assert_equal [1, 0], log.least_visited([2, 1], avoid: others)[:goal]
-    stuck = { skill: 'explore', from: { room: 1, map: 0, row: 7, col: 9 }, stopped_by: 'no_frontier', cells_walked: 0, route: { goal: [3, 1], next: [2, 1] }, dead_end: true }
-    2.times { log.absorb(stuck) }
-    assert log.pocket_side([1, 0], [7, 9])
-    log.note({ skill: 'walk', params: { direction: :up }, from: { room: 2, map: 1, row: 0, col: 9 }, to: { room: 1, map: 0, row: 7, col: 9 } })
-    assert_nil log.least_visited([2, 1], avoid: others)
   end
 
   def test_a_way_back_never_crossed_is_dropped_when_an_explore_finds_no_exit_for_it

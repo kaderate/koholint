@@ -198,11 +198,12 @@ module Koholint
 
             { choice: { skill: 'talk_to', params: { row: cell[0], col: cell[1] } } }
           when 'place', 'lead' then { choice: EXPLORE, aim: { place: target[:place] } } unless here
+          when 'side' then here ? { choice: { skill: 'explore', params: { direction: target[:direction] } } } : { choice: EXPLORE, aim: { place: target[:place], lift: true } }
           end
         end
 
-        # A detected loop drops the current objective, once per detection, and explores toward the nearest place with untried work outside the loop,
-        # or, when no place has any, goes to the reachable place entered least outside the loop. A heal is never replaced before hp rises above what it set out at.
+        # A detected loop drops the current objective, once per detection, and explores toward the nearest place with untried work outside the loop;
+        # when no place has any, the model chooses. A heal is never replaced before hp rises above what it set out at.
         def loop_break(decision_point, state, context)
           hint = @loop_watch.pending_hint
           return if hint.nil? || @sequence || !%i[choose_skill choose_objective].include?(decision_point.name) || @puzzle_ask || model_hold?(state)
@@ -211,22 +212,17 @@ module Koholint
           place = state.place
           looped = hint[:places].map { |at| at.split('-').map(&:to_i) }
           route = @explore_log.route(place, skip: looped)
-          unless route || @explore_log.untried?(place)
-            away = @explore_log.least_visited(place, avoid: looped) or return
-          end
+          return unless route || @explore_log.untried?(place)
 
           @loop_watch.act!
           note_dropped(@objectives.current)
           @objectives.abandon(frame: state.frame, reason: 'loop')
-          objective = away ? { title: "Leave the loop for #{away[:goal].join('-')}, the reachable place entered least", predicate: { kind: 'reach_place', place: away[:goal] } } : AUTO_OBJECTIVE
-          @objectives.start(frame: state.frame, **objective, target: ({ kind: 'place', place: away[:goal] } if away), autopilot: true)
+          @objectives.start(frame: state.frame, **AUTO_OBJECTIVE, autopilot: true)
           @autopilot&.adopt(@objectives.current)
-          goal = (route || away)&.dig(:goal)
-          context[:aim] = { place: goal } if goal && !route&.dig(:lifted)
-          choice = decision_point.name == :choose_objective ? objective.dup : EXPLORE
-          what = if away then "no place has untried work: explore toward #{goal.join('-')}, the reachable place entered least"
-                 else "explore #{route ? "toward #{goal.join('-')}" : 'here'}, the nearest place with untried work outside the loop"
-                 end
+          goal = route&.dig(:goal)
+          context[:aim] = { place: goal } if goal && !route[:lifted]
+          choice = decision_point.name == :choose_objective ? AUTO_OBJECTIVE.dup : EXPLORE
+          what = "explore #{route ? "toward #{goal.join('-')}" : 'here'}, the nearest place with untried work outside the loop"
           DecisionPoint.harness_choice(choice, "#{LoopWatch::BREAK} #{hint[:places].join(', ')}: #{what}", autopilot: true)
         end
 
@@ -313,15 +309,11 @@ module Koholint
           detail = mark == ZeroWatch::MARK ? "zero-frame: #{skill} #{stop} #{count} times in a row" : "no cell walked: #{skill} #{stop} #{count} times on this visit"
           @notes << { kind: 'stuck', detail: "#{detail} in #{place.join('-')}" }
           route = @explore_log.route(place) if @zero_watch.explore?
-          away = @explore_log.least_visited(place) if @zero_watch.explore? && !route
-          goal = (route || away)&.dig(:goal)
-          context[:aim] = { place: goal } if goal && !route&.dig(:lifted)
+          goal = route&.dig(:goal)
+          context[:aim] = { place: goal } if goal && !route[:lifted]
           choice = goal ? EXPLORE : ZERO_WAIT
           @zero_watch.capping(choice[:skill])
-          what = if route then "explore toward #{goal.join('-')}, the nearest place with untried work"
-                 elsif away then "no place has untried work: explore toward #{goal.join('-')}, the reachable place entered least"
-                 else "wait #{ZERO_WAIT[:params][:frames]} frames before asking again"
-                 end
+          what = goal ? "explore toward #{goal.join('-')}, the nearest place with untried work" : "wait #{ZERO_WAIT[:params][:frames]} frames before asking again"
           DecisionPoint.harness_choice(choice, "#{skill} ended #{stop} #{mark} #{count} times here: #{what}", autopilot: true)
         end
 
