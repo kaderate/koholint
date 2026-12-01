@@ -1,0 +1,267 @@
+require 'fileutils'
+require 'json'
+require 'time'
+require 'koholint'
+require 'koholint/agents/claude_cli'
+require 'koholint/atlas'
+require 'koholint/autopilot'
+require 'koholint/config'
+require 'koholint/objectives'
+require 'koholint/policies/delegated'
+require 'koholint/skills/registry'
+require 'koholint/trace'
+require_relative 'diagnose'
+require_relative 'measure'
+require_relative 'run'
+require_relative 'runs'
+
+module Scoreboard
+  # Decision states frozen in stalls (data/stall_states.json): the memory rebuilt at each, and the model asked again from its recorded prompt.
+  module Bank
+    DATA = File.expand_path('../../data/stall_states.json', __dir__)
+    FIELDS = %w[id run lineage frame point place screen class stall source].freeze
+    POINTS = %w[choose_objective choose_skill].freeze
+    SCORES = { 'toward' => 1, 'neutral' => 0, 'dead' => -1 }.freeze
+    NullTrace = Struct.new(:events) { def emit(*, **) = nil }
+    Invalid = Class.new(StandardError)
+    Asked = Class.new(Exception)
+
+    module_function
+
+    def load(path = DATA)
+      states = JSON.parse(File.read(path)).fetch('states')
+      errors = states.flat_map { |entry| entry_errors(entry) }
+      dup = states.map { |entry| entry['id'] }.tally.select { |_, count| count > 1 }.keys
+      errors << "duplicate ids #{dup.join(', ')}" unless dup.empty?
+      raise Invalid, errors.join('; ') unless errors.empty?
+
+      states
+    end
+
+    def entry_errors(entry)
+      id = entry['id']
+      return ["#{id}: fields #{(FIELDS - entry.keys) | (entry.keys - FIELDS)}"] unless entry.keys.sort == FIELDS.sort
+      return ["#{id}: point #{entry['point']}"] unless POINTS.include?(entry['point'])
+
+      errors = []
+      errors << "#{id}: class #{entry['class']}" unless Diagnose::CLASSES.include?(entry['class'])
+      errors << "#{id}: screen #{entry['screen']} is not the label of #{entry['place']}" unless entry['screen'] == Koholint::Atlas.label(entry['place'])
+      errors << "#{id}: frame outside its stall" unless entry['frame'].between?(*entry['stall'].values_at('from', 'to'))
+      errors
+    end
+
+    def dir_for(entry, roots = Runs::ROOTS) = Runs.dirs(roots).find { |dir| File.basename(dir) == entry['run'] }
+
+    # The trace line a state names: the decision of its point at its frame, in its place, with the prompt the run recorded for it.
+    def resolve_errors(entry, dir)
+      return ["#{entry['id']}: run #{entry['run']} not found"] unless dir
+
+      decision = decision_of(entry, Koholint::Trace.read(File.join(dir, 'trace.jsonl')))
+      return ["#{entry['id']}: no #{entry['point']} decision at frame #{entry['frame']}"] unless decision
+
+      errors = []
+      errors << "#{entry['id']}: decision in #{place_of(decision)}" unless place_of(decision) == entry['place']
+      errors << "#{entry['id']}: no recorded prompt" unless File.file?(prompt_path(entry, dir))
+      errors
+    end
+
+    def decision_of(entry, events)
+      events.find { |event| event['type'] == 'decision' && event['frame'] == entry['frame'] && event['decision_point'] == entry['point'] && event['agent'] == 'claude' }
+    end
+
+    def place_of(decision) = decision['input'].values_at('room_id', 'map_id')
+
+    def prompt_path(entry, dir) = File.join(dir, 'prompts', "#{entry['frame']}-#{entry['point']}.txt")
+
+    # What the policy knew when it asked: every event before the decision, less the objective start and goal its answer wrote at that frame.
+    def prefix(entry, events)
+      index = events.index { |event| event['type'] == 'decision' && event['frame'] == entry['frame'] && event['decision_point'] == entry['point'] }
+      events.first(index).reject { |event| event['frame'] == entry['frame'] && (event['type'] == 'goal' || (event['type'] == 'objective' && event['status'] == 'started')) }
+    end
+
+    # The policy at the decision with its open objective, which resume would drop, adopted by a fresh autopilot.
+    def policy(events, frame, memory: Koholint::Policies::Memory.from_events(events))
+      objectives = Koholint::Objectives.resume(trace: NullTrace.new, events:, frame:)
+      closed = events.select { |event| event['type'] == 'objective' && event['status'] != 'started' }.map { |event| event['id'] }
+      open = events.select { |event| event['type'] == 'objective' && event['status'] == 'started' && !closed.include?(event['id']) }.last
+      if open
+        fields = open.slice('title', 'candidate', 'autopilot').transform_keys(&:to_sym)
+        objectives.start(frame: open['frame'], predicate: symbols(open['predicate']), target: symbols(open['target']), **fields)
+      end
+      autopilot = Koholint::Autopilot.new
+      autopilot.adopt(objectives.current)
+      Koholint::Policies::Delegated.new(client: nil, registry: Koholint::Skills::Registry.default, objectives:, memory:, autopilot:)
+    end
+
+    def symbols(hash) = hash&.to_h { |key, value| [key.to_sym, value] }
+
+    # The policy's own decision chain at the state, stopped where it would call the model.
+    def harness(entry, events, state)
+      agent = policy(events, entry['frame'])
+      agent.define_singleton_method(:ask) { |*| raise Asked }
+      point = entry['point'] == 'choose_objective' ? Koholint::DecisionPoint.choose_objective : agent.instance_variable_get(:@skill_point)
+      "harness: #{agent.decide(point, state, {})[:justification]}"
+    rescue Asked
+      'model'
+    end
+
+    def game_state(decision) = Koholint::GameState.new(**decision['input'].transform_keys(&:to_sym).slice(*Koholint::GameState.members))
+
+    def name(place) = place && Koholint::Atlas.label(place)
+
+    # The memory at the state under this checkout, a route probe, the policy's own chain up to the model, and the menu without the screen's grid.
+    def replay(entry, dir)
+      events = Koholint::Trace.read(File.join(dir, 'trace.jsonl'))
+      before = prefix(entry, events)
+      state = game_state(decision_of(entry, events))
+      memory = Koholint::Policies::Memory.from_events(before)
+      log = memory.explore_log
+      place = state.place
+      reachable = log.hops(place).keys - [place]
+      untried = [place, *reachable].select { |at| log.work?(at) }
+      looped = Array(memory.loop_watch.pending_hint&.dig(:places)).map { |at| at.split('-').map(&:to_i) }
+      route = log.route(place, skip: looped)
+      fallback = log.least_visited(place, avoid: looped) unless route
+      candidates = begin
+        policy(before, entry['frame'], memory:).send(:build_candidates, state, {}).map { |candidate| candidate[:id] }
+      rescue StandardError => e
+        ["error: #{e.class}"]
+      end
+      { id: entry['id'], screen: entry['screen'], class: entry['class'], reachable: reachable.map { |at| name(at) }, untried: untried.map { |at| name(at) },
+        probe: probe_line(route, fallback), harness: harness(entry, before, state), candidates:, recorded: recorded_candidates(File.read(prompt_path(entry, dir))) }
+    end
+
+    def table(rows)
+      lines = rows.map do |row|
+        "| #{row[:id]} | #{row[:screen]} | #{row[:class]} | #{row[:reachable].size} | #{row[:untried].join(' ')} | #{row[:probe]} | #{row[:harness]} | #{row[:candidates].join(' ')} |"
+      end
+      ['| state | screen | class | reachable | untried work | route probe | chain | candidates (rebuilt, no grid) |', '|---|---|---|---|---|---|---|---|', *lines].join("\n")
+    end
+
+    def probe_line(route, fallback)
+      return "untried work in #{name(route[:goal])}" if route
+      return "none; least entered #{name(fallback[:goal])}" if fallback
+
+      'none'
+    end
+
+    def recorded_candidates(prompt)
+      block = prompt[/^Candidate objectives.*?\n(.*?)(?:\n\n|\z)/m, 1].to_s
+      block.lines.filter_map { |line| line[/\A- ([^:]+):/, 1] }
+    end
+
+    # The way out (from the last stand on the state's place to the first new place) and the dead ends entered before it, or all after if none.
+    def outcome(entry, events)
+      sequence = events.filter_map { |event| [event['frame'].to_i, Measure.place_of(event)] if event['frame'].to_i >= entry['frame'] && Measure.place_of(event) }
+      seen = events.filter_map { |event| Measure.place_of(event) if event['frame'].to_i < entry['frame'] }.uniq
+      visits = sequence.map(&:last).chunk_while { |a, b| a == b }.map(&:first)
+      first_new = visits.index { |place| !seen.include?(place) }
+      return { escape: nil, after: visits.uniq - [entry['place']] } unless first_new
+
+      last_here = visits.first(first_new).rindex(entry['place']) || -1
+      escape = visits[(last_here + 1)..first_new].uniq
+      { escape:, after: visits.first(first_new).uniq - escape - [entry['place']] }
+    end
+
+    # A place, a side of the state's place resolved over all the run's crossings, or the state's place.
+    def target(entry, choice, later_log)
+      place = entry['place']
+      return side(place, choice.dig('params', 'direction'), later_log) || place if choice['skill'] == 'explore' && choice.dig('params', 'direction')
+      return later_log.route(place)&.dig(:goal) || place if choice['skill'] == 'explore'
+      return place if choice['skill']
+
+      id = choice['candidate'].to_s
+      return [Integer(::Regexp.last_match(1)), Integer(::Regexp.last_match(2))] if id =~ /\Aplace-(\d+)-(\d+)\z/
+      return side(place, id.delete_prefix('exit-'), later_log) || :unknown if id.start_with?('exit-')
+      return later_log.ways(place)[[Integer(::Regexp.last_match(1)) - 1, Integer(::Regexp.last_match(2))]] || :unknown if id =~ /\Adoor-(\d+)-(\d+)\z/
+
+      predicate = choice['predicate'].to_h
+      return predicate['place'] if predicate['place'] && id.empty?
+      return :unknown if id.empty? && %w[new_place leave_place].include?(predicate['kind'])
+
+      place
+    end
+
+    def side(place, direction, log) = Koholint::Geometry::OPPOSITE.key?(direction.to_s.to_sym) ? log.ways(place)[direction.to_s.to_sym] : nil
+
+    # toward: on the way out; dead: a dead end; neutral: anything else.
+    def score(entry, aim, outcome)
+      return 'neutral' if aim == :unknown || aim == entry['place']
+      return 'toward' if outcome[:escape]&.include?(aim)
+      return 'dead' if outcome[:after].include?(aim)
+
+      'neutral'
+    end
+
+    def schema(entry)
+      point = entry['point'] == 'choose_objective' ? Koholint::DecisionPoint.choose_objective : policy([], 0, memory: Koholint::Policies::Memory.new).instance_variable_get(:@skill_point)
+      [point, Koholint::Agents::Prompts.system_for(point)]
+    end
+
+    def client(model)
+      command = Koholint::Config.get('CLAUDE_COMMAND').to_s.strip
+      Koholint::Agents::ClaudeCli.new(model:, command: command.empty? ? 'claude' : command, lenient: %w[plan])
+    end
+
+    # No call starts once max_dollars is spent, so the calls in flight can pass it; the spend goes to the history the daily cap counts.
+    def choose(states, roots:, samples:, model:, max_dollars:, history:, daily_cap: Run::DEFAULTS[:daily_cap], parallel: 6, day: Time.now.strftime('%Y%m%d'),
+               client: nil, out: $stdout)
+      Run.daily_cap!(history, day, max_dollars, daily_cap)
+      out.puts "bank choose: #{states.size} state(s) x #{samples} sample(s), #{max_dollars} USD at most (soft: up to #{parallel} calls in flight can pass it)"
+      jobs = states.flat_map { |entry| Array.new(samples) { |k| [entry, k] } }
+      spent = 0.0
+      lock = Mutex.new
+      results = []
+      prepared = states.to_h do |entry|
+        dir = dir_for(entry, roots)
+        events = Koholint::Trace.read(File.join(dir, 'trace.jsonl'))
+        [entry['id'], { prompt: File.read(prompt_path(entry, dir)), outcome: outcome(entry, events), log: Koholint::ExploreLog.from_events(events), schema: schema(entry) }]
+      end
+      Array.new(parallel) do
+        Thread.new do
+          while (job = lock.synchronize { jobs.shift if spent < max_dollars })
+            entry, k = job
+            ready = prepared[entry['id']]
+            point, system = ready[:schema]
+            reply = (client || client(model)).call(system:, prompt: ready[:prompt], schema: point.json_schema)
+            row = scored(entry, k, reply, ready)
+            lock.synchronize do
+              spent += reply.cost_usd.to_f
+              results << row
+              out.puts JSON.generate(row)
+            end
+          end
+        end
+      end.each(&:join)
+      results
+    ensure
+      record(history, results) if results&.any?
+    end
+
+    def record(history, rows)
+      FileUtils.mkdir_p(File.dirname(history))
+      File.open(history, 'a') { |file| file.puts(JSON.generate(date: Time.now.utc.iso8601, kind: 'bank', answers: rows.size, usd: rows.sum { |row| row['usd'] }.round(4))) }
+    end
+
+    def scored(entry, sample, reply, ready)
+      choice = reply.output.is_a?(Hash) ? reply.output.transform_keys(&:to_s) : nil
+      row = { 'id' => entry['id'], 'sample' => sample, 'usd' => reply.cost_usd.to_f.round(4), 'error' => reply.error }
+      return row.merge('score' => nil) unless choice
+
+      aim = target(entry, choice, ready[:log])
+      row.merge('choice' => choice.slice('candidate', 'title', 'predicate', 'skill', 'params'), 'aim' => aim.is_a?(Array) ? name(aim) : aim.to_s,
+                'score' => score(entry, aim, ready[:outcome]), 'justification' => choice['justification'].to_s[0, 200])
+    end
+
+    def summary(states, rows)
+      by_class = states.group_by { |entry| entry['class'] }
+      by_class.map do |klass, group|
+        ids = group.map { |entry| entry['id'] }
+        scored = rows.select { |row| ids.include?(row['id']) && row['score'] }
+        tally = scored.map { |row| row['score'] }.tally
+        { class: klass, states: group.size, answers: scored.size, toward: tally.fetch('toward', 0), neutral: tally.fetch('neutral', 0), dead: tally.fetch('dead', 0),
+          mean: scored.empty? ? nil : (scored.sum { |row| SCORES[row['score']] }.to_f / scored.size).round(2), usd: rows.select { |row| ids.include?(row['id']) }.sum { |row| row['usd'] }.round(2) }
+      end
+    end
+  end
+end
