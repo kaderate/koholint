@@ -2,6 +2,7 @@ require 'minitest/autorun'
 require 'json'
 require 'tmpdir'
 require 'fileutils'
+require 'stringio'
 require 'koholint'
 require 'koholint/trace'
 require_relative '../tools/scoreboard/bank'
@@ -42,7 +43,6 @@ class StallBankTest < Minitest::Test
   def test_the_committed_bank_is_valid
     states = Scoreboard::Bank.load
     assert_operator states.size, :>=, 20
-    assert_equal states.size, states.map { |state| state['lineage'] }.size
     assert_operator states.map { |state| state['lineage'] }.uniq.size, :>=, 2
   end
 
@@ -91,8 +91,35 @@ class StallBankTest < Minitest::Test
     row = Scoreboard::Bank.replay(entry, @dir)
     assert_equal 'aaaa-100', row[:id]
     assert_kind_of Array, row[:reachable]
-    assert_match(/model chooses|fallback|route|zero cap|loop break/, row[:harness])
+    assert_equal 'model', row[:harness]
+    assert_equal 'none', row[:probe]
     assert_equal %w[place-2-0 exit-up], row[:recorded]
+  end
+
+  def test_the_prefix_keeps_what_ended_at_the_decision_frame_and_drops_what_the_answer_started
+    events = [{ 'type' => 'objective', 'frame' => 100, 'status' => 'abandoned', 'id' => 'obj-1' }, { 'type' => 'objective', 'frame' => 100, 'status' => 'started', 'id' => 'obj-2' },
+              { 'type' => 'goal', 'frame' => 100 }, { 'type' => 'decision', 'frame' => 100, 'decision_point' => 'choose_objective' }]
+    assert_equal [events.first], Scoreboard::Bank.prefix(entry, events)
+  end
+
+  def test_choose_stops_starting_calls_at_the_dollar_cap_and_records_the_spend
+    client = Object.new
+    calls = 0
+    client.define_singleton_method(:call) do |**|
+      calls += 1
+      Koholint::Agents::Reply.new({ 'candidate' => 'place-2-0', 'justification' => 'x' }, 0.5, 1, nil, nil)
+    end
+    history = File.join(@root, 'history.jsonl')
+    out = StringIO.new
+    rows = Scoreboard::Bank.choose([entry], roots: [File.join(@root, 'runs')], samples: 5, model: 'stub', max_dollars: 1.0, history:, parallel: 1, client:, out:)
+    assert_equal 2, calls
+    assert_equal %w[dead dead], rows.map { |row| row['score'] }
+    assert_match(/1.0 USD at most/, out.string)
+    line = JSON.parse(File.readlines(history).last)
+    assert_equal ['bank', 1.0], line.values_at('kind', 'usd')
+    assert_raises(Scoreboard::Run::Refused) do
+      Scoreboard::Bank.choose([entry], roots: [File.join(@root, 'runs')], samples: 1, model: 'stub', max_dollars: 20.0, history:, daily_cap: 20.0, client:, out:)
+    end
   end
 
   def test_scored_answers_are_summed_per_class

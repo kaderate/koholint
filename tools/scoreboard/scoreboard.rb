@@ -93,7 +93,12 @@ module Scoreboard
       abort "scoreboard: #{errors.join('; ')}" unless errors.empty?
       if argv.first == 'choose'
         abort 'usage: scoreboard bank choose --max-dollars USD' unless options[:max_dollars]
-        rows = Bank.choose(states, roots:, samples: options.fetch(:samples, 3), model: options.fetch(:model, 'sonnet'), max_dollars: options[:max_dollars], out:)
+        begin
+          rows = Bank.choose(states, roots:, samples: options.fetch(:samples, 3), model: options.fetch(:model, 'sonnet'), max_dollars: options[:max_dollars],
+                             history: options[:history], out:, **options.slice(:daily_cap))
+        rescue Run::Refused => e
+          abort "scoreboard: #{e.message}"
+        end
         out.puts JSON.generate(summary: Bank.summary(states, rows), usd: rows.sum { |row| row['usd'] }.round(2))
       else
         rows = states.map { |entry| Bank.replay(entry, dirs[entry['id']]) }
