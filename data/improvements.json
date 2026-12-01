@@ -429,8 +429,8 @@
       "to": 31119,
       "class": "direction"
     },
-    "status": "testing",
-    "change": "flow-119, net -23 lib lines: a walk, step, goto, touch or explore that walks no cell and ends blocked, no_path, nothing_toward, no_frontier or stalled counts in the zero cap's idle streak (it counted only explores), so the third such move on one visit is answered by the harness; the six-fruitless-results STUCK prompt hint (note_stuck, STUCK_STOPS, STUCK_AT) is deleted as redundant, and the hemmed-in latch takes the streak when it fires.",
+    "status": "published",
+    "change": "flow-119 (#146 merged as 83a48a8b, net -23 lib lines): a walk, step, goto, touch or explore that walks no cell and ends blocked, no_path, nothing_toward, no_frontier or stalled counts in the zero cap's idle streak (it counted only explores), so the third such move on one visit is answered by the harness; the six-fruitless-results STUCK prompt hint (note_stuck, STUCK_STOPS, STUCK_AT) is deleted as redundant, and the hemmed-in latch takes the streak when it fires.",
     "trials": [
       {
         "run": "20261201-085632-6e1e",
@@ -493,7 +493,7 @@
         "longest_stall": 4772
       }
     ],
-    "verdict": null,
+    "verdict": "Published (merged as #146, flow-119) on the fork-pair test, after an independent review (KOHO-195). Main 3409c5da against the branch, one fork per arm, sonnet, 0.70 USD cap, 4000-frame stall guard; the criterion was fixed before the forks: at P1 at most half of main's calls in D15 and fewer calls per 1000 frames, at 2 of 3 points at most 0.75 times main's calls per 1000 frames, and new places at least main's at 2 of 3 points and in total. It held. P1 conf-a 26169 (D15): 4 calls in D15 against 13, 3.22 calls per 1000 frames against 9.65, 7 new places against 1 (D15 itself counted in both; the branch went on to B14, B13, C13, D13, C14 and D14), 0.71 against 0.73 USD for 7768 against 2176 frames. P2 cc89 64945 (D9): 3.06 against 2.50, P3 cc89 79561 (B8): 1.88 against 2.89, 1 new place in each arm; the rule never fired at P2 or P3, so they measure variance, and clause (ii) passes only through P3. The support is P1 and the replays: the author's replay over 5 flow-118 traces (1,077 paid calls) fires 7 times, 5 in conf-a's D15; KOHO-195's own replay over 66 traces (KOHO-92 and KOHO-163 to 194) finds 12 firing episodes (D15 in three lineages, 1407, 27ab and 4fc2; D12, B14, B15 twice, C15, C16, A9, D6), most of them zero-frame mixed streaks where firing is right, and one it could not call (C16 at 57717 in b3bc, an older flow). ZeroWatch.from_events cannot replay the hemmed latch's taken! (the latch is not in the trace), so a resumed run can reach the cap one decision earlier than the live run did after a latch.",
     "evidence": "Cause, from conf-a's trace 26194-31119: 125 paid calls (4.59 USD) of walk, step and goto pushes into D15's left pocket, 8 to 30 frames each; the STUCK hint fired 5 times and only added a prompt line, and every other bound (objective stall 1800/3600 frames, the 12-repeat loop, CHAIN_FRAMES) counts frames, which pushes never fill. Offline replay of ZeroWatch over 5 flow-118 traces (1,077 paid calls): the new count fires 7 times (5 in conf-a's D15, 1 in del-b's D15, 1 in del-b's D12) and nowhere else. Pre-registered criterion (KOHO-194 report, written before the forks, sha256 of the criterion file 0f434ebb) met: P1 conf-a 26169 D15 calls 4 vs 13, cpk 3.22 vs 9.65, new places 7 vs 1 (D15 itself counted in both); P2 cc89 64945 cpk 3.06 vs 2.50, P3 cc89 79561 1.88 vs 2.89, 1 new place each, the rule never fired at P2 or P3 (variance only). new_places counts the screen entered right after the fork frame. One fork per arm, sonnet, 0.70 USD cap, 4000-frame stall guard. Gates: respawn-171 69->68 and post-gain-172 65->64 calls (an explore that stopped blocked walking no cell in 162/14 now counts, so the cap answers one stub call earlier), other numbers and the other two gates identical."
   }
 ]
