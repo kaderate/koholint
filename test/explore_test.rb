@@ -951,7 +951,7 @@ class ExploreTest < Minitest::Test
   def test_a_stationary_enemy_cell_link_walked_into_is_no_frontier_again
     cells = [[4, 4], [4, 5]]
     rows = with(CLOSED, *cells.flat_map { |cell| [cell, '#'] })
-    entities = -> { cells.map { |cell| { kind: 'enemy', moves: false, cell: } } }
+    entities = -> { cells.map { |cell| { kind: 'enemy', moves: false, push: 100, cell: } } }
     result, = explore(rows, truth: CLOSED, held: [Koholint::Items::SHIELD], entities:)
     assert_equal :no_frontier, result[:stopped_by]
     assert_equal [[4, 5, :left]], result[:crossed]

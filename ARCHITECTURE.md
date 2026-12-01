@@ -34,7 +34,9 @@ observability.
 **Perception** — `perception.rb`, `addresses.rb`, `game_state.rb` and `data/addresses.json` read a typed `GameState` from RAM
 (position, place, hp and pending damage, rupees, phase, items, readiness signals). Every address carries provenance and a
 `verified_count`. `entities.rb` reads the 16 entity slots and the room object table and gives each a kind from
-`data/entities.json` (`npc`, `enemy`, `creature`, `object`, `unknown`; objects: `sign`, `door`, `chest`, `stone`, …).
+`data/entities.json` (`npc`, `enemy`, `creature`, `object`, `unknown`; objects: `sign`, `door`, `chest`, `stone`, …). A verified
+`push` fact on an object (a stone's hold) or on a type (frames per cell for a creature that gives way to a walk with the shield raised)
+makes its cell passable to goto and explore, and makes the moving skills keep pressing that long before they read blocked.
 `items.rb` and `data/items.json` name item ids, and the forms an id takes by a RAM field (id 12 is the mushroom, then the magic
 powder once its count is positive); the engine's `ItemWatch` emits `item_gained` once per id and form. The engine also watches the room
 objects every frame and emits `floor_gave_way` when a crumbling floor object turns into a hole; the skills see that object as

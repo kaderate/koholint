@@ -52,6 +52,17 @@ class EntitiesTest < Minitest::Test
     end
   end
 
+  def test_only_a_verified_push_reaches_a_type_and_its_read_slots
+    assert_equal 100, Koholint::Entities.catalogue[197][:push]
+    reader = FakeReader.new
+    put(reader, 0, x: 56, y: 48, type: 197)
+    assert_equal 100, Koholint::Entities.read(reader).first[:push]
+    path = File.join(Dir.mktmpdir, 'entities.json')
+    push = { 'value' => 100, 'confidence' => 'hypothesis', 'verified_count' => 1, 'source' => 's' }
+    File.write(path, JSON.generate([{ 'type' => 7, 'kind' => 'enemy', 'source' => 's', 'confidence' => 'hypothesis', 'verified_count' => 1, 'push' => push }]))
+    assert_nil Koholint::Entities.load(path)[7][:push]
+  end
+
   def test_only_a_verified_heal_reaches_the_catalogue
     assert_equal 8, Koholint::Entities.catalogue[45][:heals]
     path = File.join(Dir.mktmpdir, 'entities.json')
