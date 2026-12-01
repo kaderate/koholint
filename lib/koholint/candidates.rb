@@ -9,7 +9,7 @@ require 'koholint/talk_log'
 module Koholint
   module Candidates
     PER_KIND = 4
-    HERE_WORTH = %i[never new changed repeat].freeze
+    HERE_WORTH = %i[never new changed].freeze
     AWAY_WORTH = %i[never new].freeze
 
     module_function
@@ -299,8 +299,7 @@ module Koholint
     end
 
     def status_text(status)
-      { never: 'never talked to', new: 'last talk gave new text', changed: 'something changed since the last talk',
-        repeat: 'last talk repeated an older text, not exhausted yet' }.fetch(status)
+      { never: 'never talked to', new: 'last talk gave new text', changed: 'something changed since the last talk' }.fetch(status)
     end
   end
 end

@@ -1,6 +1,6 @@
 # Agent skills
 
-The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-120`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-121`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 
 - Learned capabilities (`data/capabilities.json`, `bin/koholint capability list`): an `operational` entry is a composite of the skills below, offered in the skill schema and listed under "Learned skills" only while its trigger item is held (flow-49) and its object is on screen (today `sword_on_object_92 row col direction`: stand next to object 92, face it, use the sword, step into its cell). `explore` and `goto` also run it themselves when blocked facing such a cell, and the planner routes through those cells as a last resort. `learn` and `capability publish|retire` are offline commands.
@@ -151,6 +151,12 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   context lists it as "hurt Link for N" (flow-118 removed the refusal of a model attack on it at or below its hit). It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
+- flow-121: a person is exhausted at the first talk that gives nothing new (a text or a conversation already read), until a milestone, an item
+  or a lead changes; the rule that needed 2 such talks in a row when the person cycled through older texts, and the `repeat` status it
+  kept ("last talk repeated an older text, not exhausted yet"), are gone. The D12 kid cycles 4 tips, so he cost 6 harness talks of about
+  400 frames each in all 10 from-zero runs, and Marine and Tarkin in the start house cost 3 more. Replayed over those 10 traces and the
+  bank's fork: 1,521 to 2,477 frames of harness talks saved per run, nearly all before frame 14,000, and of the 47 later talks under the
+  same items and milestone at a person this rule exhausts earlier, none gave a new text, an item, a milestone or a place.
 - flow-120: when no reachable place has untried work, the harness no longer sends Link toward the reachable place entered least: the
   zero cap waits 120 frames and the loop break leaves the choice to the model with its `LOOP` hint. With one other reachable place (the
   common case) that fallback could only alternate between the two: 36 of 37 episodes of 4 or more such answers over 145 traces reached no
@@ -380,7 +386,7 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   model call to decide it): when a verified `npc` of the current place is not exhausted for the current world stamp
   (milestone, items held, number of high and normal leads; a place visited does not count; once a person's texts ran out, only a
   milestone or an item reopens them, flow-115) or a verified sign was never read, the policy issues `talk_to` itself (agent `delegated`,
-  cost 0), lets the pages advance, and repeats until two conversations in a row are identical or give nothing new (a sign is read once), at
+  cost 0), lets the pages advance, and repeats until a conversation gives nothing new (flow-121; a sign is read once), at
   most 6 rounds per person, 2 per sign, 1800 frames of free play per stamp and 2700 per visit (frames spent in
   dialogue pages or locked are not counted, so long dialogues never cut it short), 3 stamps per visit (counted by milestone and items, not leads), or 2 failed
   talks per visit; while one is due it replaces any choice, so no exit (model, autopilot, harness objective) happens first; never when hurt, hemmed, or near a hostile or moving unknown entity (a measured `creature` that gives no dialogue does not count); each round is

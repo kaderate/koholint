@@ -123,20 +123,18 @@ class TalkLogTest < Minitest::Test
 
   def memory_line(log, stamp = ['none', 1]) = log.lines(grid([sprite(4, 7)]), PLACE, stamp:).first.split('; ', 2).last
 
-  def test_people_are_exhausted_when_two_talks_repeat_under_an_unchanged_world
+  def test_people_are_exhausted_at_the_first_talk_that_gives_nothing_new
     log = Koholint::TalkLog.new
     log.record(place: PLACE, row: 4, col: 7, talked: true)
     talk(log, 'Hello.')
     assert_equal '1 text read, last talk gave new text, worth retrying: yes', memory_line(log)
     talk(log, 'Go north.')
     talk(log, 'hello .')
-    assert_equal '3 texts read, last talk gave nothing new (1 talk in a row with nothing new)', memory_line(log)
-    talk(log, 'Hello.')
-    assert_equal '4 texts read, last talk gave nothing new (2 talks in a row with nothing new), exhausted', memory_line(log)
-    assert_equal '4 texts read, last talk gave nothing new (2 talks in a row with nothing new), worth retrying: yes (something changed since the last talk)',
+    assert_equal '3 texts read, last talk gave nothing new (1 talk in a row with nothing new), exhausted', memory_line(log)
+    assert_equal '3 texts read, last talk gave nothing new (1 talk in a row with nothing new), worth retrying: yes (something changed since the last talk)',
                  memory_line(log, ['none', 2])
     talk(log, 'Hello.', ['none', 2])
-    assert_equal '5 texts read, last talk gave nothing new (3 talks in a row with nothing new)', memory_line(log, ['none', 2])
+    assert_equal '4 texts read, last talk gave nothing new (2 talks in a row with nothing new), exhausted', memory_line(log, ['none', 2])
   end
 
   def test_the_memory_is_rebuilt_from_dialogue_events_and_the_last_talk_target
@@ -160,12 +158,12 @@ class TalkLogTest < Minitest::Test
     assert_equal '3 texts read, last talk gave nothing new (2 talks in a row with nothing new), exhausted', memory_line(log)
   end
 
-  def test_a_person_cycling_through_older_texts_is_exhausted_after_two_talks_with_nothing_new
+  def test_a_person_cycling_through_older_texts_is_exhausted_when_the_cycle_starts_over
     log = Koholint::TalkLog.new
-    %w[Save\ with\ all\ buttons. Check\ the\ map. Save\ with\ all\ buttons.].each { |text| talk(log, text) }
+    %w[Save\ with\ all\ buttons. Check\ the\ map.].each { |text| talk(log, text) }
     refute_includes memory_line(log), 'exhausted'
-    talk(log, 'Check the map.')
-    assert_equal '4 texts read, last talk gave nothing new (2 talks in a row with nothing new), exhausted', memory_line(log)
+    talk(log, 'Save with all buttons.')
+    assert_equal '3 texts read, last talk gave nothing new (1 talk in a row with nothing new), exhausted', memory_line(log)
   end
 
   def entity(type, cell, kind: :npc, slot: 0) = { slot:, type:, x: (cell[1] * 16) + 8, y: (cell[0] * 16) + 16, cell:, kind: }

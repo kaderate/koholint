@@ -257,13 +257,9 @@ module Koholint
       seen = talks.map { |talk| talk[:conversation] }
       fresh = keys.each_index.map { |i| !Dialogues.known?(keys[i], keys.first(i)) && !(seen[i] && seen.first(i).include?(seen[i])) }
       dry = fresh.reverse.take_while { |new| !new }.size
-      changed = stamp && stamp != talks.last[:stamp]
-      same = talks.size >= 2 && talks[-1][:stamp] == talks[-2][:stamp] &&
-             (dry >= 2 || (!fresh.last && Dialogues.known?(keys[-1], [keys[-2]])) || (talks[-1][:conversation] && talks[-1][:conversation] == talks[-2][:conversation]))
-      status = if changed then :changed
+      status = if stamp && stamp != talks.last[:stamp] then :changed
                elsif fresh.last then :new
-               elsif same then :exhausted
-               else :repeat
+               else :exhausted
                end
       { status:, count: talks.size, fresh: fresh.last, dry: }
     end
