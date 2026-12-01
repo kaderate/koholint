@@ -495,5 +495,41 @@
     ],
     "verdict": null,
     "evidence": "Cause, from conf-a's trace 26194-31119: 125 paid calls (4.59 USD) of walk, step and goto pushes into D15's left pocket, 8 to 30 frames each; the STUCK hint fired 5 times and only added a prompt line, and every other bound (objective stall 1800/3600 frames, the 12-repeat loop, CHAIN_FRAMES) counts frames, which pushes never fill. Offline replay of ZeroWatch over 5 flow-118 traces (1,077 paid calls): the new count fires 7 times (5 in conf-a's D15, 1 in del-b's D15, 1 in del-b's D12) and nowhere else. Pre-registered criterion (KOHO-194 report, written before the forks, sha256 of the criterion file 0f434ebb) met: P1 conf-a 26169 D15 calls 4 vs 13, cpk 3.22 vs 9.65, new places 7 vs 1 (D15 itself counted in both); P2 cc89 64945 cpk 3.06 vs 2.50, P3 cc89 79561 1.88 vs 2.89, 1 new place each, the rule never fired at P2 or P3 (variance only). new_places counts the screen entered right after the fork frame. One fork per arm, sonnet, 0.70 USD cap, 4000-frame stall guard. Gates: respawn-171 69->68 and post-gain-172 65->64 calls (an explore that stopped blocked walking no cell in 162/14 now counts, so the cap answers one stub call earlier), other numbers and the other two gates identical."
+  },
+  {
+    "id": "pocket-crossing-keeps-the-side-open",
+    "kind": "rule",
+    "stall": {
+      "run": "20261130-214608-bfde",
+      "from": 34583,
+      "to": 42695,
+      "class": "override"
+    },
+    "status": "failed",
+    "change": "flow-120 candidate, one clause in ExploreLog#side_crossed?: a side whose crossing landed in a pocket landing (left only by the side Link came in, nothing reached from it) no longer counts as crossed, so explore, the exit candidates and the survey offer the side's other open cells.",
+    "trials": [
+      {
+        "run": "20261201-101111-02cc",
+        "arm": "baseline",
+        "from": 36070,
+        "frames": 3027,
+        "usd": 0.635,
+        "calls": 22,
+        "new_places": 0,
+        "longest_stall": 3027
+      },
+      {
+        "run": "20261201-100559-4540",
+        "arm": "candidate",
+        "from": 36070,
+        "frames": 3300,
+        "usd": 0.392,
+        "calls": 14,
+        "new_places": 0,
+        "longest_stall": 3300
+      }
+    ],
+    "verdict": "Failed at the first pre-registered fork point (conf-b bfde at 36070, C14), which the criterion made a stop: neither arm found a place new to the lineage and both reached the same screens (C14, D14, C13, D13), so (i) is not met. The clause acted: the candidate's first explore took C14's up side at column 2 instead of the pocketed (0,7), but that landing in C13 led straight back down too, and both arms then bounced C13/D13 on the zero cap's 'no place has untried work: explore toward the reachable place entered least'. The candidate was cheaper (4.24 against 7.27 paid calls per 1000 frames, 0.39 against 0.64 USD) but cheaper inside the same dead end is not what was asked. P2 (27ab 28869) and P3 (e6be 32059) were not run.",
+    "evidence": "Cause, from conf-b's trace 34583-42695: 66 zero-cap answers, all 'no place has untried work: explore toward' the other of C14/D14 (31 toward 210-0, 35 toward 211-0), 49 paid calls (1.37 USD) in between. ExploreLog rebuilt at 37100: hops(C14) = {C14, D14}; C14's up side (0,1)-(0,7) counted crossed after one crossing at (0,7), whose C13 landing (7,7) is a pocket (left by the down side 3 times), so routes excluded C13 and least_visited alternated between the two rooms. Offline replay over 209 traces since 2026-11-23: the clause opens a side at choose_skill decisions only in bfde C14 up (82 decisions, 19 paid), 27ab C15 left (122, 44 paid, and 38-59 in its four forks), e6be C14 up (6, 3 paid) and 0-paid harness episodes in older runs (172/10 down, A5 right). The fork shows the binding constraint is one level up: the explore log holds no untried work anywhere reachable from that region, and the least-entered fallback ping-pongs between two screens wherever it lands (C14/D14 in the parent, C13/D13 in both arms). Criterion written before the forks (KOHO-197 report, sha256 0f88c6c3). One fork per arm, sonnet, autopilot on, 0.70 USD cap, 3000-frame stall guard, sequential (one emulator)."
   }
 ]
