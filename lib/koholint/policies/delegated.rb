@@ -489,7 +489,7 @@ module Koholint
         elsif state.phase == :dialogue && decision_point.name == :choose_skill
           @image = context[:dialogue_shot]&.call
         end
-        @prompt += "\nThe item of the current objective lies here: your skill choice is replaced by walking up to it." if (@reading || @images) && decision_point.name == :choose_skill && pickup_follow(state)
+        @prompt += "\nThe item of the current objective lies here: your skill choice is replaced by walking up to it." if (@reading || @images) && decision_point.name == :choose_skill && !state.dialog_open? && pickup_follow(state)
         announce_call(decision_point, state)
         @asked = true
         pictures = @images ? { images: @images } : { image: @image }
