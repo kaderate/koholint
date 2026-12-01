@@ -35,6 +35,9 @@ class ZeroWatchTest < Minitest::Test
     assert_equal({ skill: 'step', stop: 'blocked', count: 3, mark: Koholint::ZeroWatch::IDLE_MARK }, watch.streak)
     moved = action('walk', 'blocked', 30).tap { |event| event['result']['moved_cells'] = 1 }
     refute Koholint::ZeroWatch.from_events([push.('step'), push.('walk'), moved]).due?([164, 17]), 'a walk that moved a cell is not idle'
+    talk = action('talk_to', 'blocked', 8).tap { |event| event['result']['moved_cells'] = 0 }
+    refute Koholint::ZeroWatch.from_events([push.('step'), push.('walk'), talk]).due?([164, 17]), 'a blocked talk_to is not a move'
+    refute Koholint::ZeroWatch.from_events([push.('step'), push.('walk'), action('talk_to', 'done', 9), push.('step')]).due?([164, 17]), 'a skill longer than 8 frames starts over'
   end
 
   def cap(skill) = { 'type' => 'decision', 'agent' => 'delegated', 'choice' => { 'skill' => skill }, 'justification' => "explore ended no_frontier #{Koholint::ZeroWatch::MARK} 3 times here: x" }
