@@ -541,7 +541,7 @@
       "to": 42643,
       "class": "override"
     },
-    "status": "testing",
+    "status": "failed",
     "change": "flow-120 candidate: delete ExploreLog#least_visited and its two callers. With no reachable place holding untried work, the zero cap answers its existing 120-frame wait and the loop break does not act (the model chooses with its LOOP hint), instead of sending Link toward the reachable place entered least. lib +12 -35 with the flow bump; the 'Leave the loop for X' objective and its place target go with it. Patch: KOHO-198 flow-120-delete-least-visited.patch, not in the repo.",
     "trials": [
       {
@@ -583,9 +583,29 @@
         "calls": 25,
         "new_places": 0,
         "longest_stall": 2534
+      },
+      {
+        "run": "20261201-134405-4e63",
+        "arm": "baseline",
+        "from": 92110,
+        "frames": 2011,
+        "usd": 0.25,
+        "calls": 8,
+        "new_places": 1,
+        "longest_stall": 2011
+      },
+      {
+        "run": "20261201-134405-ebad",
+        "arm": "candidate",
+        "from": 92110,
+        "frames": 2015,
+        "usd": 0.287,
+        "calls": 10,
+        "new_places": 1,
+        "longest_stall": 2015
       }
     ],
-    "verdict": null,
-    "evidence": "Replay at 0 USD over 145 traces holding an 'entered least' answer (3,359 answers): sorting by 'entered longest ago' instead of the visit count changes the destination at 182 answers (5%), none in the long bounces (172/10<->189/10 in the stub, C15/D15 in the 27ab family, C14/D14 in conf-b, C13/D13 in KOHO-197's forks), where exactly one other place is reachable, so no sort key can change them. 37 distinct episodes of 4 or more answers: in 36 no place new to the run followed the episode start; inside the paid ones the model tried to leave and the fallback walked it back (27ab 388 paid calls over 181 answers, bfde 40 over 66, 4fc2 31 over 39). Pre-registered criterion (KOHO-198, sha256 ba0330b0, written before the forks): total new places candidate >= baseline, and fewer paid calls per 1000 frames at a majority of points where both forks ran 2,000 frames or more, with at least 2 such points; fork points P1 bfde 36070, P2 27ab 28869, P3 cc89 92110. P1 (C14): 0 new places in both arms, same four screens C14 D14 C13 D13; 8.80 against 9.89 calls per 1000 frames; the deletion acted 7 times (each candidate zero-cap wait is where main's fallback, replayed on the candidate trace, would have sent Link to the other screen). The candidate fork stopped at 2,500 frames when the Mac went offline (09:47 UTC). P2 (C15/D15): 0 new places in both arms; baseline 1,513 frames (under 2,000, does not count), 18.51 calls per 1000 frames with 24 fallback answers; candidate 9.87 with 4 waits where main would have bounced, and it left C15/D15 only through a death (30273) and respawn. Undecided: one counting point; P3 (a point where the fallback never fired in the parent) was not run because a pair would take the lap past its 4 USD cap. One fork per arm, sonnet, autopilot on, 0.70 USD cap, 15-minute guard, 3000-frame stall guard, sequential (one emulator)."
+    "verdict": "Failed on the pre-registered criterion (KOHO-198, sha256 ba0330b0): (i) holds, (ii) does not. (i) new places 1 against 1 in total (each arm counts F5 at P3, the screen at the fork frame; 0 and 0 at P1 and P2). (ii) needs fewer paid calls per 1000 frames at a majority of points where both forks ran 2,000 frames or more: P1 bfde 36070 (C14) 8.80 against 9.89, P3 cc89 92110 (F5 to B5) 4.96 against 3.98, so 1 of 2; P2 27ab 28869 does not count (baseline 1,513 frames). The deletion acted at P1 (7 zero-cap waits where main's fallback, replayed on the candidate trace, would have sent Link to the other screen) and at P2 (4), and never at P3, which measures variance. No arm found a place new to the lineage at a bounce: the region holds no reachable untried work, so neither the fallback nor its absence gets Link out; the next lever is what makes a known side untried work again, not where Link is sent once there is none. P3 forks ran in parallel and stopped at 2,000 frames.",
+    "evidence": "Replay at 0 USD over 145 traces holding an 'entered least' answer (3,359 answers): sorting by 'entered longest ago' instead of the visit count changes the destination at 182 answers (5%), none in the long bounces (172/10<->189/10 in the stub, C15/D15 in the 27ab family, C14/D14 in conf-b, C13/D13 in KOHO-197's forks), where exactly one other place is reachable, so no sort key can change them. 37 distinct episodes of 4 or more answers: in 36 no place new to the run followed the episode start; inside the paid ones the model tried to leave and the fallback walked it back (27ab 388 paid calls over 181 answers, bfde 40 over 66, 4fc2 31 over 39). Pre-registered criterion (KOHO-198, sha256 ba0330b0, written before the forks): total new places candidate >= baseline, and fewer paid calls per 1000 frames at a majority of points where both forks ran 2,000 frames or more, with at least 2 such points; fork points P1 bfde 36070, P2 27ab 28869, P3 cc89 92110. P1 (C14): 0 new places in both arms, same four screens C14 D14 C13 D13; 8.80 against 9.89 calls per 1000 frames; the deletion acted 7 times (each candidate zero-cap wait is where main's fallback, replayed on the candidate trace, would have sent Link to the other screen). The candidate fork stopped at 2,500 frames when the Mac went offline (09:47 UTC). P2 (C15/D15): 0 new places in both arms; baseline 1,513 frames (under 2,000, does not count), 18.51 calls per 1000 frames with 24 fallback answers; candidate 9.87 with 4 waits where main would have bounced, and it left C15/D15 only through a death (30273) and respawn. P3 (F5 to B5, no fallback in the parent): baseline 2,011 frames, 8 calls, 3.98 per 1000 frames; candidate 2,015 frames, 10 calls, 4.96; both F5 E5 D5 C5 B5; the deletion never acted. One fork per arm, sonnet, autopilot on, 0.70 USD cap, 15-minute guard, 3000-frame stall guard, sequential (one emulator)."
   }
 ]
