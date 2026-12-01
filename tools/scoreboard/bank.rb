@@ -25,6 +25,8 @@ module Scoreboard
     FIELDS = %w[id run lineage frame point place screen class stall source].freeze
     POINTS = %w[choose_objective choose_skill].freeze
     SCORES = { 'toward' => 1, 'neutral' => 0, 'dead' => -1 }.freeze
+    # The policy's prompt size (Context.build max_chars): a run trims the manual first to fit the sheet.
+    MAX_CHARS = 9000
     NullTrace = Struct.new(:events) { def emit(*, **) = nil }
     Invalid = Class.new(StandardError)
     Asked = Class.new(Exception)
@@ -211,8 +213,27 @@ module Scoreboard
       input = decision_of(entry, events)['input']
       held = Koholint::Items.held_ids(input).map { |id| Koholint::Items.name(id, input) }
       talk = Koholint::TalkLog.from_events(before)
-      block = Koholint::Agents::Context.island_block(log.sheet, held:, texts: ->(place) { talk.texts_in(place) }).first or return prompt
-      prompt.include?("\n\nFinished objectives:") ? prompt.sub("\n\nFinished objectives:", "\n\n#{block}\n\nFinished objectives:") : "#{prompt}\n\n#{block}"
+      block = Koholint::Agents::Context.island_block(log.sheet(entry['place']), held:, texts: ->(place) { talk.texts_in(place) }).first or return prompt
+      fit(prompt.include?("\n\nFinished objectives:") ? prompt.sub("\n\nFinished objectives:", "\n\n#{block}\n\nFinished objectives:") : "#{prompt}\n\n#{block}")
+    end
+
+    # Context.build's trim, in its order: the manual by lines, then the oldest finished objectives down to 5, then the oldest results down to 3.
+    def fit(text)
+      head, manual = text.split("\n\nGame manual:\n", 2)
+      if manual && text.size > MAX_CHARS
+        kept = manual[0, [manual.size - (text.size - MAX_CHARS), 0].max]
+        kept = kept[0, kept.rindex("\n") || 0]
+        text = kept.empty? ? head : "#{head}\n\nGame manual:\n#{kept}"
+      end
+      [['Finished objectives:', Koholint::Agents::Context::KEEP_FINISHED], ['Last skill results:', Koholint::Agents::Context::KEEP_RESULTS]].each do |title, keep|
+        sections = text.split("\n\n")
+        index = sections.index { |section| section.start_with?("#{title}\n") } or next
+        lines = sections[index].lines(chomp: true).drop(1)
+        lines.shift while lines.size > keep && sections.join("\n\n").size - (sections[index].size - [title, *lines].join("\n").size) > MAX_CHARS
+        sections[index] = [title, *lines].join("\n")
+        text = sections.join("\n\n")
+      end
+      text
     end
 
     def side(place, direction, log) = Koholint::Geometry::OPPOSITE.key?(direction.to_s.to_sym) ? log.ways(place)[direction.to_s.to_sym] : nil

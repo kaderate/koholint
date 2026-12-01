@@ -383,17 +383,18 @@ module Koholint
 
     # skip: places not to aim at (a loop's own places), still crossed on the way.
     # lifted: the route needs a cut way, which only an explore with no aim takes.
-    def route(from, goal: nil, avoid: [], skip: [], toward: nil)
-      hops, lifted = lifting_path(from, goal:, avoid:, skip:, toward:)
+    def route(from, goal: nil, avoid: [], skip: [], toward: nil, lift: false)
+      hops, lifted = lifting_path(from, goal:, avoid:, skip:, toward:, lift:)
       return nil unless hops
 
       { goal: hops.last[:to], next: hops.first[:to], via: hops.first[:via], **(lifted ? { lifted: true } : {}) }
     end
 
     # The island as the memory holds it, for a call where no route reaches untried work: every known place with a side never crossed or a
-    # way given up there, routes ignored. Cuts are cleared by a new item or milestone, so they were all found with what Link holds now.
-    def sheet
-      @known.filter_map do |place|
+    # way given up there, nearest first, routes ignored. Cuts are cleared by a new item or milestone, so they were all found with what Link holds now.
+    def sheet(from)
+      far = hops(from)
+      @known.sort_by.with_index { |place, index| [far.fetch(place, Float::INFINITY), index] }.filter_map do |place|
         survey = @surveys[place]
         sides = PlaceKinds.grid?(place) && survey ? survey[:sides].filter_map { |side, cells| [side, cells.size] if cells.any? && !side_crossed?(place, side) } : []
         given = @cut_off.select { |where, _, _| where == place }.map { |_, came, via| { kind: :no_path, came:, via: } } +
@@ -408,17 +409,18 @@ module Koholint
 
     def path(from, goal: nil, avoid: [], skip: []) = lifting_path(from, goal:, avoid:, skip:)&.first
 
-    # With no work reachable under the cuts, live cuts not yet tried in their episode are ignored, oldest first; a route to a goal keeps them all.
-    def lifting_path(from, goal:, avoid:, skip:, toward: nil)
+    # With no work reachable under the cuts, live cuts not yet tried in their episode are ignored, oldest first; a route to a goal keeps them all,
+    # unless lift: a side the model picked from the whole-island sheet is routed to over every cut, spent ones included.
+    def lifting_path(from, goal:, avoid:, skip:, toward: nil, lift: false)
       lifted = []
       loop do
         TIERS.each do |tier|
           found = search(from, goal:, avoid:, skip:, tier:, lifted:, toward:)
           return [found, lifted.any?] if found
         end
-        return nil if goal
+        return nil if goal && !lift
 
-        cut = @cut_off.find { |key| !lifted.include?(key) && !@spent_cuts.include?(key) } or return nil
+        cut = @cut_off.find { |key| !lifted.include?(key) && (lift || !@spent_cuts.include?(key)) } or return nil
         lifted << cut
       end
     end
@@ -602,6 +604,7 @@ module Koholint
 
       @walls[place].delete(cell)
       @walked[place] << cell unless @walked[place].include?(cell)
+      @given.delete_if { |key, _| key[0] == place && %i[push text].include?(key[1]) && key[2] == cell }
     end
 
     def offer(place, cell)

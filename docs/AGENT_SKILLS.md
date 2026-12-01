@@ -154,14 +154,20 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
 - flow-120: when no reachable place has untried work, the harness no longer sends Link toward the reachable place entered least: the
   zero cap waits 120 frames and the loop break leaves the choice to the model with its `LOOP` hint. With one other reachable place (the
   common case) that fallback could only alternate between the two: 36 of 37 episodes of 4 or more such answers over 145 traces reached no
-  new place, and the model's attempts to leave were walked back (27ab: 181 answers and 388 paid calls on C15/D15). Instead the
-  `choose_objective` context gets a "Whole island" block built from the memory only: every known place with a side never crossed (a
-  candidate `side-R-M-D`, followed by exploring toward place R-M, then toward that side) and the ways given up there (no path from a landing,
-  a landing that led nowhere, a push that did not move, a frontier that only opened a text, with the items held then when they differ), the
-  texts read in that place and the items held now, with one how-to-play line: something held or read may open a way given up. Route search,
-  cuts and pockets are unchanged: they still order work, the sheet only shows what they hide. Judged on the stall bank before any run: at
-  the 4 `choose_objective` states with no route (conf-b D14, 27ab D15 twice, conf-c D13), 8 of 12 sonnet answers aim at a way an archived
-  run crossed into a place the lineage had never entered, against 0 of 12 without the sheet, and none at a dead end.
+  new place, and the model's attempts to leave were walked back (27ab: 181 answers and 388 paid calls on C15/D15). Lap 12's test of this
+  deletion alone failed its criterion at 1 of 2 counting points; it ships with the sheet below on that argument (the fallback never preceded
+  progress), not on a rollout. Instead the `choose_objective` context gets a "Whole island" block built from the memory only, the 12 places
+  nearest first (`Context::ISLAND_PLACES`, so a late run adds about 2-3 KB, not 8-10): each place with a side never crossed (a candidate
+  `side-R-M-D`) and the ways given up there (no path from a landing, a landing that led nowhere, a push that did not move, a frontier that
+  only opened a text, with the items held then when they differ; a push or text given up is forgotten once its cell is walked), the texts
+  read in that place and the items held now, with one how-to-play line: something held or read may open a way given up. A side picked from it
+  is followed by exploring toward place R-M with every cut lifted for that route, spent ones included, then toward that side; if no crossing
+  Link made leads there, explore works from where he stands until the objective's stall clock ends it. Route search for untried work, cuts
+  and pockets are otherwise unchanged. What the stall bank shows, at the 4 `choose_objective` states with no route (conf-b D14, 27ab D15
+  twice, conf-c D13; 3 root lineages, about 3 independent states): the model picks from the sheet, 11 of 12 sonnet answers aim at a side an
+  archived run crossed into a place the lineage had never entered, against about 5.9 of 12 for a uniform pick among the offered sides, and
+  none at a dead end (main's 0 of 12 is zero by construction: its menu offered no such way). It does not show that Link gets out: only 3 of
+  the 11 picks (conf-c D13, A11's up side) are routable from where he stands, after the cut lifting; at conf-b D14 no offered side is.
 - flow-119: a walk, step, goto, touch or explore that walks no cell and ends `blocked`, `no_path`, `nothing_toward`, `no_frontier` or
   `stalled` counts in the zero cap's idle streak, not only an explore: the third on one visit of a place is answered by the harness (explore
   toward the nearest place with untried work, else a 120-frame wait). Moves that walk keep the count; an explore

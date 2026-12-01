@@ -24,6 +24,8 @@ module Koholint
       TIP_LEADS = 4
       EVIDENCE_SHOWN = 3
       QUOTE_LIMIT = 80
+      # The bench's sheets held 11 to 14 places in 2.0-2.7 KB; a late run knows 40 or more, about 8-10 KB more on every call.
+      ISLAND_PLACES = 12
 
       def self.build(state:, grid:, objective:, history:, attempts:, manual:, last_results:, max_chars: 9000, ledger: nil, refusals: [], plan: nil, triggers: nil, talk_log: nil, locked: nil, locked_frames: nil, goal: nil, leads: [], stamp: nil, entities: [], signs: [],
                      place_name: nil, candidates: nil, resolve: nil, hp_lost: 0, died: false, alerts: [], route: nil, learned: nil, island: [])
@@ -256,13 +258,13 @@ module Koholint
       end
       private_class_method :candidates_block
 
-      # The whole-island sheet (ExploreLog#sheet), each side a candidate id; texts: the texts read in each place, held: the item names Link holds now.
+      # The whole-island sheet (ExploreLog#sheet, nearest first), capped at ISLAND_PLACES places, each side a candidate id; texts: the texts read in each place, held: the item names Link holds now.
       def self.island_block(sheet, held:, texts: {})
         return [] if sheet.empty?
 
         named = ->(context) { context && Array(context['held']).map { |id| Items.name(id) }.join(', ').then { |names| names.empty? ? 'nothing' : names } }
         now = held.empty? ? 'nothing' : held.join(', ')
-        lines = sheet.flat_map do |entry|
+        lines = sheet.first(ISLAND_PLACES).flat_map do |entry|
           where = entry[:place].join('-')
           sides = entry[:sides].map { |side, cells| "- side-#{where}-#{side}: place #{where}, #{side} side never crossed (#{cells(cells)} open on its edge)" }
           given = entry[:given].map do |way|
@@ -278,8 +280,9 @@ module Koholint
           given << "texts read there: #{read.join(' ')}" if given.any? && read.any?
           given.empty? ? sides : [*sides, "  place #{where} given up: #{given.join('; ')}"]
         end
-        ["Whole island (no route reaches untried work; every place Link saw with a side never crossed or a way given up, whatever the routes say). " \
-         "Give a side id in candidate: the harness walks there over every crossing Link ever made and explores that side. Something you hold or read may open a way you gave up. " \
+        ["Whole island (no route reaches untried work; the #{ISLAND_PLACES} nearest places Link saw with a side never crossed or a way given up, whatever the routes say). " \
+         "Give a side id in candidate: the harness routes Link to that place over the ways he crossed, ways given up included, and explores that side; " \
+         "if no crossing he made leads there, it explores from here until the objective's stall clock ends it. Something you hold or read may open a way you gave up. " \
          "Held now: #{now}.\n#{lines.join("\n")}"]
       end
 

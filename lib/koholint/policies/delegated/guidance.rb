@@ -198,7 +198,7 @@ module Koholint
 
             { choice: { skill: 'talk_to', params: { row: cell[0], col: cell[1] } } }
           when 'place', 'lead' then { choice: EXPLORE, aim: { place: target[:place] } } unless here
-          when 'side' then here ? { choice: { skill: 'explore', params: { direction: target[:direction] } } } : { choice: EXPLORE, aim: { place: target[:place] } }
+          when 'side' then here ? { choice: { skill: 'explore', params: { direction: target[:direction] } } } : { choice: EXPLORE, aim: { place: target[:place], lift: true } }
           end
         end
 
