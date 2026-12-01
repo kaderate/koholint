@@ -77,6 +77,12 @@ The numbers repeat only at the same code and the same data. Unlike `bin/koholint
 | flow-122 | post-gain-172 | 64 | 0 | 4 | 0 | 99292 |
 | flow-122 | sword-obtained | 33 | 6 | 4 | 0 | — |
 | flow-122 | no-sword-225 | 19 | 5 | 24 | 1 | — |
+| flow-123 | respawn-171 | 68 | 0 | 12 | 0 | 100084 |
+| flow-123 | post-gain-172 | 64 | 0 | 4 | 0 | 99292 |
+| flow-123 | sword-obtained | 33 | 6 | 4 | 0 | — |
+| flow-123 | no-sword-225 | 22 | 3 | 24 | 0 | — |
+
+flow-123 changes no-sword-225 only: explore pushes the B15 urchin through to the lower sand, goes on to C16 (242/0) at 37,794 and gains the sword at 41,177, with no death (flow-122: no sword, 1 death).
 
 What each number counts, from the fork frame on:
 - **calls:** decisions the stub answered.

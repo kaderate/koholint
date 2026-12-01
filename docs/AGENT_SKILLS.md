@@ -1,6 +1,6 @@
 # Agent skills
 
-The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-122`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-123`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 
 - Learned capabilities (`data/capabilities.json`, `bin/koholint capability list`): an `operational` entry is a composite of the skills below, offered in the skill schema and listed under "Learned skills" only while its trigger item is held (flow-49) and its object is on screen (today `sword_on_object_92 row col direction`: stand next to object 92, face it, use the sword, step into its cell). `explore` and `goto` also run it themselves when blocked facing such a cell, and the planner routes through those cells as a last resort. `learn` and `capability publish|retire` are offline commands.
@@ -151,6 +151,11 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   context lists it as "hurt Link for N" (flow-118 removed the refusal of a model attack on it at or below its hit). It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
+- flow-123: a creature with a verified `push` fact in data/entities.json (type 197, the urchin: 100 frames per cell with the shield
+  raised, KOHO-184) gives way to a straight walk. Its cells are passable to goto and explore only with the shield held (the fact replaces
+  flow-35's "still enemy" guess, which picked the same type), and a moving skill with that creature on the cell ahead keeps pressing
+  for its frames before it reads blocked. Before, explore's step gave up after 48 frames, half a cell of push, and wrote the cell beyond
+  the urchin as a wall for good (conf-d 35076, conf-e 38158: B15's lower sand never walked).
 - flow-122: an objective whose target is a side of the whole-island sheet (`kind: 'side'`) is a valid trace event. Since flow-120 the trace
   refused it: the model's pick raised `InvalidEvent`, its decision fell back to a 30-frame wait and the objective ran with no `objective`
   event, so the trace, `diagnose` and the bank could not see that the model had picked a sheet side (conf-e 47141, side-208-0-down, 900
@@ -218,8 +223,8 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
 - flow-113: no fight without a sword. The harness fights on sight only with the sword on A or B, so explore no longer stops `enemy`
   without one, and `attack` is offered to the model only while the sword is on A or B,
   the same condition, so an unequipped sword cannot loop into refusals. The autopilot's tries and touches of unknown things also wait where a strike would be refused (Link at or
-  below the measured hit, or in a place dangerous at his health). A raised shield already pushes a still enemy such as the urchin
-  (type 197) aside within 2 to 7 frames, under walk's 8-frame still limit, so pushing needs no change.
+  below the measured hit, or in a place dangerous at his health). A raised shield pushes the urchin (type 197) aside at about
+  6 frames per pixel; flow-123 holds explore's step that long.
 - flow-112: one heart or less no longer holds the autopilot (the flow-68 `low health` hold is gone); the one-heart walls, walk's
   `danger` stop and the disengage walk stay, the harness neither tries nor touches an unknown thing at one heart or less, and a health
   drop still hands the next decision to the model (`hp dropped`). A decision

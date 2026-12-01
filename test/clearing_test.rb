@@ -74,9 +74,21 @@ class ClearingTest < Minitest::Test
   end
 
   def test_object_cells_join_the_pushable_cells
-    context = { registry: StubRegistry.new([composite]), room_objects: objects([3, 8]), held: [1, 4], entities: -> { [{ kind: 'enemy', moves: false, cell: [1, 1] }] } }
+    entities = -> { [{ kind: 'enemy', moves: false, push: 100, cell: [1, 1] }, { kind: 'enemy', moves: false, cell: [2, 2] }] }
+    context = { registry: StubRegistry.new([composite]), room_objects: objects([3, 8]), held: [1, 4], entities: }
     host = Koholint::Skills::Execution.new(skill: 'goto', params: {}, state:)
-    assert_equal [[1, 1], [3, 8]], host.send(:pushable_of, context).call
+    assert_equal [[1, 1], [3, 8]], host.send(:pushable_of, context).call, 'only a creature with a push fact gives way'
     assert_equal [[3, 8]], host.send(:pushable_of, context.merge(held: [1])).call, 'urchins are pushed aside only with the shield held'
+  end
+
+  def test_a_pushed_creature_ahead_holds_a_moving_skill_for_its_measured_frames
+    ahead = Koholint::Geometry.step(state.cell, :right)
+    entities = -> { [{ kind: 'enemy', moves: false, push: 100, cell: ahead }] }
+    host = Koholint::Skills::Execution.new(skill: 'goto', params: {}, state:)
+    host.send(:pushable_of, { held: [1, 4], entities: })
+    assert_equal 100 + Koholint::Skills::Execution::PUSH_MARGIN, host.send(:still_limit, state, :right, 8)
+    assert_equal 8, host.send(:still_limit, state, :left, 8)
+    host.send(:pushable_of, { held: [1], entities: })
+    assert_equal 8, host.send(:still_limit, state, :right, 8), 'without the shield it does not give way'
   end
 end

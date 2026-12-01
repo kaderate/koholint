@@ -95,11 +95,12 @@ module Koholint
         @exit = { row:, col:, direction: } if direction && row && state.place == @start.place
       end
 
-      # Stationary enemies the raised shield pushes aside (sea urchins) sit on cells their sprites make look like objects; only with the shield held.
+      # Creatures with a verified push fact give way to a straight walk with the shield raised, so their cells are passable only with the shield held.
       # Cells of objects a published capability clears are passable at the same last-resort cost, and so is a stone entered in a direction it slides.
       def pushable_of(context, stones: true)
         shield = Array(context[:held]).include?(Items::SHIELD)
-        urchins = context[:entities] && shield ? -> { Array(context[:entities].call).select { |e| e[:kind].to_s == 'enemy' && e[:moves] == false && e[:cell] }.map { |e| e[:cell] } } : nil
+        @pushers = context[:entities] && shield ? -> { Array(context[:entities].call).select { |e| e[:push] && e[:cell] } } : nil
+        urchins = @pushers && -> { @pushers.call.map { |e| e[:cell] } }
         stones = context[:room_objects] && context[:grid] && stones ? -> { stone_pushes(context[:room_objects].call, context[:grid]) } : nil
         clearing = Clearing.of(context)
         sources = [urchins, stones, (-> { clearing.cells.keys } if clearing)].compact
@@ -123,10 +124,11 @@ module Koholint
 
       def ahead_of(cell, direction) = cell && Geometry.step(cell, direction)
 
-      # A stone ahead slides only after a measured hold, so a moving skill keeps pressing that long before it reads blocked.
+      # A stone ahead slides only after a measured hold and a pushed creature moves a cell in its measured frames, so a moving skill keeps pressing that long before it reads blocked.
       def still_limit(state, direction, base)
-        ahead = @room_objects && ahead_of(state.cell, direction) or return base
-        hold = Entities.object_catalogue.dig(@room_objects.call.dig(*ahead), :push)
+        ahead = ahead_of(state.cell, direction) or return base
+        hold = @room_objects && Entities.object_catalogue.dig(@room_objects.call.dig(*ahead), :push)
+        hold ||= Array(@pushers&.call).find { |e| e[:cell] == ahead }&.dig(:push)
         hold ? [base, hold + PUSH_MARGIN].max : base
       end
 
