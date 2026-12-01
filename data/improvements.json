@@ -652,5 +652,61 @@
     "trials": [],
     "verdict": null,
     "evidence": "Trace replay, 0 USD, criterion written first (KOHO-205 criterion.txt): over the 10 from-zero traces and cc89, 1,521-2,477 frames of harness talks saved per run, nearly all before frame 14,000; the rule exhausts earlier than flow-120 at 50 points and none of the 47 later talks under the same items and milestone gave a new text, conversation, item, milestone or place (detector control: Tarkin's shield, 10 talks flagged). Reviewer replay (KOHO-206) over 972 traces: 8,228 such points, 10,791 later talks, no loss attributable to the rule. Limits: the replay sees only talks the old rule made (selection bias: a text that only a talk no run made would reveal cannot show); 11 distinct people in 8 early-game places, 5 of them carrying 99 % of the later talks; the 972 traces are forks of a few lineages; nothing past about D15 (100k frames) is tested. 4 stub gates identical to flow-120; scoreboard bank identical on 36 states by construction (the bank rebuilds no people here). No fork or from-zero trial yet."
+  },
+  {
+    "id": "keep-the-pickup-after-a-scene",
+    "kind": "rule",
+    "stall": {
+      "run": "20261201-234137-9e65",
+      "from": 35943,
+      "to": 44502,
+      "class": "direction"
+    },
+    "status": "failed",
+    "change": "flow-125 candidate (patch ~/.capy/work/KOHO-216/flow-125-keep-pickup.patch): when a scene cuts the walk to an item lying on the ground (the open objective's target carries a verified pickup fact and lies in this place), the model call that reads the scene's text keeps its transcription, leads and goal, but its skill choice is replaced by the autopilot follow (touch), and the prompt says so. Before, the reading call skips the autopilot (gate on the pending pages) and its skill choice runs as is.",
+    "trials": [
+      {
+        "run": "20261202-001854-c12e",
+        "arm": "baseline",
+        "from": 27139,
+        "frames": 2394,
+        "usd": 0.097,
+        "calls": 4,
+        "new_places": 1,
+        "longest_stall": 2394
+      },
+      {
+        "run": "20261202-001854-a2f6",
+        "arm": "candidate",
+        "from": 27139,
+        "frames": 2394,
+        "usd": 0.0816,
+        "calls": 3,
+        "new_places": 1,
+        "longest_stall": 2394
+      },
+      {
+        "run": "20261202-002035-f7a9",
+        "arm": "baseline",
+        "from": 25116,
+        "frames": 3519,
+        "usd": 0.2012,
+        "calls": 8,
+        "new_places": 2,
+        "longest_stall": 3376
+      },
+      {
+        "run": "20261202-002035-f267",
+        "arm": "candidate",
+        "from": 25116,
+        "frames": 3747,
+        "usd": 0.263,
+        "calls": 10,
+        "new_places": 1,
+        "longest_stall": 3747
+      }
+    ],
+    "verdict": "Failed the pre-registered criterion (KOHO-216 criterion.txt, sha256 893c1723): branch sword where main has none. Main also took the sword in both pairs. Pair conf-i 27139: both arms gained it at 29502; main's model answered the reading call with advance_dialogue (harmless), so the autopilot touched. Pair conf-g 25116: branch replaced the model's choice and gained the sword at 27483, 835 frames after the release; main explored up to C15 as conf-i did, lost 4 hp (24 to 20), came back, and gained it at 28272. Non-inferior, never worse in these trials, but not discriminating: main's luck at full hp hides the conf-i loss at hp 4.",
+    "evidence": "conf-i (flow-124) 28667 in C16: obj-21 item-t49 still open (failed only at the death at 28990); the owl's 33 pages were pending, so autopilot_choice was skipped and the model's 'explore up' (new high lead, Enchanted Forest) ran; Link died in C15 at hp 4 and the run ended in this stall. The same reading call chose explore up in both flow-124 branch forks of KOHO-213 (ebf9 26648, f7bf 34876) and in pair conf-g 25116 main and branch; advance_dialogue once (conf-i 27139 main): explore up in 5 of 6 reading calls. 0 USD replay at 9e65 28667, ebf9 26648, f7bf 34876 with the recorded answers: the candidate answers touch (5,5) type 49 with the goal kept at all 3. Scoreboard bank byte-identical on 43 states (the bank rebuilds no pending dialogue). Stub gates not played (failed first). conf-i 28667 is outside every diagnose stall, so the bank refuses it."
   }
 ]
