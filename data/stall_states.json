@@ -540,6 +540,114 @@
         "to": 100590
       },
       "source": "scoreboard diagnose stall 92110-100590 of after-sword (8480 frames, 1.01 USD, F5 E5 D5 C5); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "42f2-10973",
+      "run": "20261201-161904-42f2",
+      "lineage": "20261201-161904-42f2",
+      "frame": 10973,
+      "point": "choose_objective",
+      "place": [
+        179,
+        0
+      ],
+      "screen": "D12",
+      "class": "direction",
+      "stall": {
+        "from": 8211,
+        "to": 13531
+      },
+      "source": "D12 exit window: span 8211-13531 between new places of conf-d (5320 frames, 0.31 USD, D12 C12); model decision with its recorded prompt, KOHO-199's pick rule; KOHO-204, 2026-12-01"
+    },
+    {
+      "id": "42f2-61127",
+      "run": "20261201-161904-42f2",
+      "lineage": "20261201-161904-42f2",
+      "frame": 61127,
+      "point": "choose_skill",
+      "place": [
+        131,
+        0
+      ],
+      "screen": "D9",
+      "class": "direction",
+      "stall": {
+        "from": 57998,
+        "to": 66005
+      },
+      "source": "last stall: span 57998-66005 between new places of conf-d (8007 frames, 0.62 USD, 165/16 C9 166/16 D9); model decision with its recorded prompt, KOHO-199's pick rule; KOHO-204, 2026-12-01"
+    },
+    {
+      "id": "42f2-64321",
+      "run": "20261201-161904-42f2",
+      "lineage": "20261201-161904-42f2",
+      "frame": 64321,
+      "point": "choose_skill",
+      "place": [
+        131,
+        0
+      ],
+      "screen": "D9",
+      "class": "direction",
+      "stall": {
+        "from": 57998,
+        "to": 66005
+      },
+      "source": "last stall: span 57998-66005 between new places of conf-d (8007 frames, 0.62 USD, 165/16 C9 166/16 D9); model decision with its recorded prompt, KOHO-199's pick rule; KOHO-204, 2026-12-01"
+    },
+    {
+      "id": "bfde-12974",
+      "run": "20261130-214608-bfde",
+      "lineage": "20261130-214608-bfde",
+      "frame": 12974,
+      "point": "choose_objective",
+      "place": [
+        179,
+        0
+      ],
+      "screen": "D12",
+      "class": "unclassified",
+      "stall": {
+        "from": 10318,
+        "to": 13093
+      },
+      "source": "D12 exit window: span 10318-13093 between new places of conf-b (2775 frames, 0.22 USD, D12, below diagnose's 4000-frame mark, same templates); model decision with its recorded prompt, KOHO-199's pick rule; KOHO-204, 2026-12-01"
+    },
+    {
+      "id": "1407-13851",
+      "run": "20261130-214608-1407",
+      "lineage": "20261130-214608-1407",
+      "frame": 13851,
+      "point": "choose_objective",
+      "place": [
+        179,
+        0
+      ],
+      "screen": "D12",
+      "class": "direction",
+      "stall": {
+        "from": 11087,
+        "to": 14640
+      },
+      "source": "D12 exit window: span 11087-14640 between new places of conf-a (3553 frames, 0.29 USD, D12, below diagnose's 4000-frame mark, same templates); model decision with its recorded prompt, KOHO-199's pick rule; KOHO-204, 2026-12-01"
+    },
+    {
+      "id": "f5ce-11903",
+      "run": "20261201-095902-f5ce",
+      "lineage": "20261201-095902-f5ce",
+      "frame": 11903,
+      "point": "choose_skill",
+      "place": [
+        179,
+        0
+      ],
+      "screen": "D12",
+      "class": "direction",
+      "stall": {
+        "from": 9183,
+        "to": 12044
+      },
+      "source": "D12 exit window: span 9183-12044 between new places of conf-c (2861 frames, 0.19 USD, D12, below diagnose's 4000-frame mark, same templates); model decision with its recorded prompt, KOHO-199's pick rule; KOHO-204, 2026-12-01"
     }
   ]
 }
