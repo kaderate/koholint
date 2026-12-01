@@ -366,7 +366,7 @@ class DelegatedPolicyTest < Minitest::Test
     blocked(p, 'goto', { row: 1, col: 1 })
     blocked(p, 'talk_to', { row: 1, col: 1 })
     %w[left up down].each { |d| blocked(p, 'walk', { direction: d, cells: 1 }) }
-    assert_equal 'claude', decide(p).last[:agent]
+    assert zero_capped?(decide(p).last)
     blocked(p, 'step', { direction: 'right', pixels: 2 })
     assert_equal 'delegated', decide(p).last[:agent]
   end
@@ -376,25 +376,27 @@ class DelegatedPolicyTest < Minitest::Test
     3.times { |i| blocked(p, 'walk', { direction: %w[left right up][i], cells: 1 }) }
     p.after_action(choice: { skill: 'walk', params: { direction: 'down', cells: 1 } }, outcome: { stopped_by: 'done', moved_cells: 1 }, state: state, frame: 103)
     blocked(p, 'walk', { direction: 'up', cells: 1 })
-    assert_equal 'claude', decide(p).last[:agent]
+    assert zero_capped?(decide(p).last)
     p = new_policy
     3.times { |i| blocked(p, 'walk', { direction: %w[left right up][i], cells: 1 }) }
     idle(p, 'press', { button: 'b', frames: 3 }, pos: [70, 60])
     blocked(p, 'walk', { direction: 'down', cells: 1 }, pos: [70, 60])
-    assert_equal 'claude', decide(p, state(x: 70)).last[:agent]
+    assert zero_capped?(decide(p, state(x: 70)).last)
   end
+
+  def zero_capped?(result) = result[:agent] == 'delegated' && result[:justification].include?(Koholint::ZeroWatch::IDLE_MARK)
 
   def test_fewer_than_four_distinct_blocked_directions_do_not_trigger_the_wait
     [%w[up up down left], %w[up right down]].each do |directions|
       p = policy(ScriptedClient.new(objective: objective(kind: 'reach_place', place: [1, 2]), skill: walk))
       hemmed(p, directions)
-      assert_equal 'claude', decide(p).last[:agent]
+      assert zero_capped?(decide(p).last)
     end
     p = policy(ScriptedClient.new(objective: objective(kind: 'reach_place', place: [1, 2]), skill: walk))
     decide(p)
     %w[up right down].each { |d| blocked_walk(p, d) }
     blocked_walk(p, 'left', pos: [70, 60])
-    assert_equal 'claude', decide(p).last[:agent]
+    assert zero_capped?(decide(p).last)
   end
 
   def scripted_walk(p, direction, input)

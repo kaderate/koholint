@@ -61,6 +61,10 @@ The numbers repeat only at the same code and the same data. Unlike `bin/koholint
 | flow-118 | post-gain-172 | 65 | 0 | 4 | 0 | 99292 |
 | flow-118 | sword-obtained | 33 | 6 | 4 | 0 | — |
 | flow-118 | no-sword-225 | 19 | 5 | 24 | 1 | — |
+| flow-119 | respawn-171 | 68 | 0 | 12 | 0 | 100084 |
+| flow-119 | post-gain-172 | 64 | 0 | 4 | 0 | 99292 |
+| flow-119 | sword-obtained | 33 | 6 | 4 | 0 | — |
+| flow-119 | no-sword-225 | 19 | 5 | 24 | 1 | — |
 
 What each number counts, from the fork frame on:
 - **calls:** decisions the stub answered.

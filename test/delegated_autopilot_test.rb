@@ -113,17 +113,21 @@ class DelegatedAutopilotTest < Minitest::Test
     refute_includes client.calls.map { |c| c[:prompt] }.join, 'LOW HEALTH'
   end
 
-  def test_six_fruitless_results_in_one_place_emit_stuck_and_a_reset_hint
-    client = ScriptedClient.new(objective: new_place, default: explore)
-    p = policy(client)
-    results = (0..8).map { |i| lap(p, state(frame: 100 + (i * 50)), i.even? ? :no_frontier : :no_path) }
-    stuck = results.flat_map { |r| Array(r[:notables]) }.select { |note| note[:kind] == 'stuck' }
-    assert_equal ['6 results in 163-16 without a new cell (1 times here)'], stuck.map { |note| note[:detail] }
-    assert_includes client.calls.last[:prompt], 'STUCK: 6 results in a row here'
-    refute_includes client.calls[7][:prompt], 'STUCK'
-    lap(p, state(frame: 900), :done, to: { room: 163, map: 16, row: 5, col: 5 })
-    lap(p, state(frame: 950), :no_path)
-    refute_includes client.calls.last[:prompt], 'STUCK'
+  def test_three_blocked_moves_that_walk_no_cell_hand_the_choice_to_the_harness
+    client = ScriptedClient.new(objective: new_place, default: walk)
+    p = autopiloted(client, autopilot: nil)
+    p.instance_variable_get(:@explore_log).absorb({ from: { room: 163, map: 16 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [147, 16] }] })
+    pushed = { skill: 'step', params: {}, stopped_by: 'blocked', frames: 8, moved_cells: 0, from: { room: 163, map: 16, row: 3, col: 4 }, to: { room: 163, map: 16, row: 3, col: 4 } }
+    decide(p)
+    agents = 3.times.map do |i|
+      result = p.decide(p.decision_point_for(state), state, { grid: })
+      p.after_action(choice: result[:choice], outcome: pushed, state:, frame: 200 + (i * 10))
+      result[:agent]
+    end
+    context = { grid: }
+    result = p.decide(p.decision_point_for(state), state, context)
+    assert_equal [%w[claude claude claude], 'delegated', 'explore', { place: [147, 16] }], [agents, result[:agent], result[:choice][:skill], context[:aim]]
+    assert_equal ['no cell walked: walk blocked 3 times on this visit in 163-16'], result[:notables].map { |note| note[:detail] }
   end
 
   def test_a_place_objective_shows_its_known_route_and_aims_a_model_explore_with_no_direction

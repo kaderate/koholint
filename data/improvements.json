@@ -419,5 +419,81 @@
     ],
     "verdict": "Published (merged as #143, flow-118) on the fork-pair test, after failing the from-zero test. Pairs: main 425b9bca against b72d3dae at the three one-heart points, one fork per arm, 0.70 USD per fork. Each fork rebuilds the memory from the trace, and the resume drops the open objective, so each fork starts at 8 hp with a model objective choice. The criterion, fixed before the forks: fewer paid calls per 1000 frames at 8 hp or less than main at the same dollars AND new places at least equal to main's, at 2 of 3 points, and not more than 25 percent worse at the third; deaths allowed and counted. It held at 3 of 3. At 4fc2 43683: 2.0 calls per 1000 frames at one heart against 31.0 for main cut at the branch's 0.29 USD (5.7 over main's whole fork), 0 new places in either arm; the branch was stopped by the stall guard shuttling A13/B13 and A14 to A16. At c860 34561: 2.1 against 8.6 at 0.57 USD, C16 (242/0) in both arms, 1 death in the branch. At 3ee8 28855: 2.6 against 6.4, 2 new places in each arm (main C13 and D13, branch B16 and C16), 1 death in the branch. Part of the drop comes from the respawns at full health. The earlier from-zero test failed its criterion (at least 24 places at 30k frames in both runs): del-a (7d93) had 17 at 30k, yet got the sword at 41,088 and 56 places with 0 deaths, never at 8 hp or less, so the change did not act there. del-b (7b75) had 24 at 30k and 30 at the end with 1 death; at one heart it left the B15/C15/D15 pocket for B16, A16, B14, B13, C13 and D13.",
     "evidence": "Death is cheap, from code and 4 runs with 7 deaths (fef5 x2, eb06, abbe x4): about 54 frames after the game over, Link continues at full health (24/24) with the same items and milestone, in the village (A12, B12, B11, A11) or in the same room inside a dungeon. The policy object and every memory stay in the process, the next prompt says Link died, and the objective ends failed with no re-offer. The runs found 33, 26, 17, 5, 19, 5 and 1 new places after those deaths, and abbe (flow-84) died on B15 at 46,355 before its sword. Stub gates flow-117 to flow-118: respawn-171 and post-gain-172 identical (no decision at 8 hp or less); sword-obtained 47/27/8/1 to 33/6/4/0 (17 disengage steps and a death at 66,852 become none: Link walks out of C16/C15 at 8 hp, heals to 24 in A11 at 68,150 and ends where flow-117 ended); no-sword-225 19/2/24/1 to 19/5/24/1 (the death in C13 at 43,188 after a disengage at 0 hp becomes one in B16 at 44,841 after A14 to B16 at 4 hp). Runs: KOHO-190, 8 USD and 75 awake minutes each, stall guard 6,000 frames, both stopped by the stall guard."
+  },
+  {
+    "id": "idle-moves-feed-the-zero-cap",
+    "kind": "rule",
+    "stall": {
+      "run": "20261130-214608-1407",
+      "from": 26194,
+      "to": 31119,
+      "class": "direction"
+    },
+    "status": "testing",
+    "change": "flow-119, net -23 lib lines: a walk, step, goto, touch or explore that walks no cell and ends blocked, no_path, nothing_toward, no_frontier or stalled counts in the zero cap's idle streak (it counted only explores), so the third such move on one visit is answered by the harness; the six-fruitless-results STUCK prompt hint (note_stuck, STUCK_STOPS, STUCK_AT) is deleted as redundant, and the hemmed-in latch takes the streak when it fires.",
+    "trials": [
+      {
+        "run": "20261201-085632-6e1e",
+        "arm": "baseline",
+        "from": 26169,
+        "frames": 2176,
+        "usd": 0.725,
+        "calls": 21,
+        "new_places": 1,
+        "longest_stall": 2151
+      },
+      {
+        "run": "20261201-085632-e6be",
+        "arm": "candidate",
+        "from": 26169,
+        "frames": 7768,
+        "usd": 0.713,
+        "calls": 25,
+        "new_places": 7,
+        "longest_stall": 3611
+      },
+      {
+        "run": "20261201-091353-6612",
+        "arm": "baseline",
+        "from": 64945,
+        "frames": 4403,
+        "usd": 0.322,
+        "calls": 11,
+        "new_places": 1,
+        "longest_stall": 4378
+      },
+      {
+        "run": "20261201-091354-c17f",
+        "arm": "candidate",
+        "from": 64945,
+        "frames": 4242,
+        "usd": 0.376,
+        "calls": 13,
+        "new_places": 1,
+        "longest_stall": 4217
+      },
+      {
+        "run": "20261201-091926-8ed6",
+        "arm": "baseline",
+        "from": 79561,
+        "frames": 4151,
+        "usd": 0.333,
+        "calls": 12,
+        "new_places": 1,
+        "longest_stall": 4126
+      },
+      {
+        "run": "20261201-091927-2658",
+        "arm": "candidate",
+        "from": 79561,
+        "frames": 4797,
+        "usd": 0.27,
+        "calls": 9,
+        "new_places": 1,
+        "longest_stall": 4772
+      }
+    ],
+    "verdict": null,
+    "evidence": "Cause, from conf-a's trace 26194-31119: 125 paid calls (4.59 USD) of walk, step and goto pushes into D15's left pocket, 8 to 30 frames each; the STUCK hint fired 5 times and only added a prompt line, and every other bound (objective stall 1800/3600 frames, the 12-repeat loop, CHAIN_FRAMES) counts frames, which pushes never fill. Offline replay of ZeroWatch over 5 flow-118 traces (1,077 paid calls): the new count fires 7 times (5 in conf-a's D15, 1 in del-b's D15, 1 in del-b's D12) and nowhere else. Pre-registered criterion (KOHO-194 report, written before the forks, sha256 of the criterion file 0f434ebb) met: P1 conf-a 26169 D15 calls 4 vs 13, cpk 3.22 vs 9.65, new places 7 vs 1 (D15 itself counted in both); P2 cc89 64945 cpk 3.06 vs 2.50, P3 cc89 79561 1.88 vs 2.89, 1 new place each, the rule never fired at P2 or P3 (variance only). new_places counts the screen entered right after the fork frame. One fork per arm, sonnet, 0.70 USD cap, 4000-frame stall guard. Gates: respawn-171 69->68 and post-gain-172 65->64 calls (an explore that stopped blocked walking no cell in 162/14 now counts, so the cap answers one stub call earlier), other numbers and the other two gates identical."
   }
 ]

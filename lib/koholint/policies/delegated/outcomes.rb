@@ -36,25 +36,6 @@ module Koholint
           @talk_source = talked ? choice[:params].transform_keys(&:to_sym).slice(:row, :col).merge(entity ? { entity: } : {}) : nil
         end
 
-        def note_stuck(outcome, state)
-          return if state.falling?
-
-          place = state.place
-          @stuck = { place:, cells: Set.new, count: 0 } unless @stuck && @stuck[:place] == place
-          cells = %i[from to].filter_map { |key| Ledger.pick(outcome, key) }.select { |at| Ledger.place_of(at) == place }
-                             .map { |at| [Ledger.pick(at, :row), Ledger.pick(at, :col)] }
-          fresh = cells.count { |cell| @stuck[:cells].add?(cell) }.positive?
-          if fresh
-            @stuck[:count] = 0
-            @stuck[:hint] = false
-          elsif STUCK_STOPS.include?(outcome[:stopped_by].to_s) && (@stuck[:count] += 1) >= STUCK_AT
-            @stuck[:count] = 0
-            @stuck[:hint] = true
-            @stuck[:times] = @stuck[:times].to_i + 1
-            @notes << { kind: 'stuck', detail: "#{STUCK_AT} results in #{place.join('-')} without a new cell (#{@stuck[:times]} times here)" }
-          end
-        end
-
         def note_loop(state, frame)
           return unless state.game_mode == PLAY_MODE
 

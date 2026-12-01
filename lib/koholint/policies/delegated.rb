@@ -67,8 +67,6 @@ module Koholint
       SCREEN_WAIT_LIMIT_FRAMES = 300
       SPEAKER_LIMIT = Trace::SPEAKER_MAX
       REVISIT_BUDGET_SHARE = 0.05
-      STUCK_STOPS = %w[no_frontier no_path blocked stalled nothing_toward].freeze
-      STUCK_AT = 6
       ZERO_WAIT = { skill: 'wait', params: { frames: 120 } }.freeze
       DROPPED = %w[need- souvenir-].freeze
       REOFFERS = 2
@@ -295,7 +293,7 @@ module Koholint
         @autopilot&.acted(skill: choice[:skill], outcome:) unless @revisit_acting
         @healers.moved if outcome[:moved_cells].to_i.positive?
         @zero_watch.note(place: Ledger.place_of(outcome[:from]) || state.place, skill: choice[:skill], stop: outcome[:stopped_by], frames: outcome[:frames],
-                         cells: outcome[:cells_walked], to: Ledger.place_of(outcome[:to]))
+                         cells: outcome[:cells_walked] || outcome[:moved_cells], to: Ledger.place_of(outcome[:to]))
         @frame = frame
         @page += 1 if choice[:skill] == 'advance_dialogue'
         unless state.phase == :dialogue
@@ -324,7 +322,6 @@ module Koholint
         @explore_log.note(outcome, frame:)
         @explore_log.absorb(outcome, frame:) if choice[:skill] == 'explore'
         @skipped = { place: Ledger.place_of(outcome[:from]), vias: Array(outcome[:unreachable]) } if choice[:skill] == 'explore'
-        note_stuck(outcome, state)
         unless @waiting || revisiting
           @objectives.record_attempt(skill: choice[:skill], params: choice[:params], result_summary: "#{'(autopilot) ' if autopiloted}#{summary(outcome, opened)}")
         end

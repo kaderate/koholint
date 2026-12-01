@@ -51,6 +51,7 @@ module Koholint
           return if state.dialog_open? || @locks.size < HEMMED_ATTEMPTS || @locks.filter_map { |l| l[:direction] }.uniq.size < HEMMED_DIRECTIONS
 
           @hemmed = { pos: @locks.first[:pos], place: state.place, waits: 0, attempts: @locks.count { |l| l[:direction] } }
+          @zero_watch.taken!
         end
 
         def hemmed?(state) = !!@hemmed && !state.dialog_open? && [state.x, state.y] == @hemmed[:pos] && state.place == @hemmed[:place]
