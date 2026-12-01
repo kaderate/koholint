@@ -1,6 +1,6 @@
 # Agent skills
 
-The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-121`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-122`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 
 - Learned capabilities (`data/capabilities.json`, `bin/koholint capability list`): an `operational` entry is a composite of the skills below, offered in the skill schema and listed under "Learned skills" only while its trigger item is held (flow-49) and its object is on screen (today `sword_on_object_92 row col direction`: stand next to object 92, face it, use the sword, step into its cell). `explore` and `goto` also run it themselves when blocked facing such a cell, and the planner routes through those cells as a last resort. `learn` and `capability publish|retire` are offline commands.
@@ -151,6 +151,10 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   context lists it as "hurt Link for N" (flow-118 removed the refusal of a model attack on it at or below its hit). It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
+- flow-122: an objective whose target is a side of the whole-island sheet (`kind: 'side'`) is a valid trace event. Since flow-120 the trace
+  refused it: the model's pick raised `InvalidEvent`, its decision fell back to a 30-frame wait and the objective ran with no `objective`
+  event, so the trace, `diagnose` and the bank could not see that the model had picked a sheet side (conf-e 47141, side-208-0-down, 900
+  frames before its death in D13).
 - flow-121: a person is exhausted at the first talk that gives nothing new (a text or a conversation already read); the harness revisit
   reopens them on a milestone or an item change, the menu also on a new lead (unchanged since flow-115). The rule that needed 2 such talks in a row when the person cycled through older texts, and the `repeat` status it
   kept ("last talk repeated an older text, not exhausted yet"), are gone. The D12 kid cycles 4 tips, so he cost 6 harness talks of about

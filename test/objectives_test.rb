@@ -57,6 +57,12 @@ class ObjectivesTest < Minitest::Test
     assert_equal [{ 'id' => id, 'status' => 'started' }], events.map { |e| e.slice('id', 'status') }
   end
 
+  def test_a_side_picked_from_the_island_sheet_is_traced
+    @objectives.start(frame: 0, title: 'Cross the down side of place 208-0', predicate: { kind: 'new_place' }, candidate: 'side-208-0-down',
+                      target: { kind: 'side', place: [208, 0], direction: 'down' })
+    assert_equal [{ 'kind' => 'side', 'place' => [208, 0], 'direction' => 'down' }], events.map { |e| e['target'] }
+  end
+
   def test_leave_place_achieved_on_another_place
     start({ kind: 'leave_place', place: [1, 2] })
     assert_nil @objectives.update(state(frame: 1), frame: 1)
