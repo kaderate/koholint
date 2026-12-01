@@ -662,7 +662,7 @@
       "to": 44502,
       "class": "direction"
     },
-    "status": "failed",
+    "status": "published",
     "change": "flow-125 candidate (patch ~/.capy/work/KOHO-216/flow-125-keep-pickup.patch): when a scene cuts the walk to an item lying on the ground (the open objective's target carries a verified pickup fact and lies in this place), the model call that reads the scene's text keeps its transcription, leads and goal, but its skill choice is replaced by the autopilot follow (touch), and the prompt says so. Before, the reading call skips the autopilot (gate on the pending pages) and its skill choice runs as is.",
     "trials": [
       {
@@ -706,7 +706,7 @@
         "longest_stall": 3747
       }
     ],
-    "verdict": "Failed the pre-registered criterion (KOHO-216 criterion.txt, sha256 893c1723): branch sword where main has none. Main also took the sword in both pairs. Pair conf-i 27139: both arms gained it at 29502; main's model answered the reading call with advance_dialogue (harmless), so the autopilot touched. Pair conf-g 25116: branch replaced the model's choice and gained the sword at 27483, 835 frames after the release; main explored up to C15 as conf-i did, lost 4 hp (24 to 20), came back, and gained it at 28272. Non-inferior, never worse in these trials, but not discriminating: main's luck at full hp hides the conf-i loss at hp 4.",
+    "verdict": "Shipped as flow-125 on non-inferiority (Captain decision, KOHO-216): never worse in the 4 forks, the mechanism shown in the conf-i trace. Failed the pre-registered criterion (KOHO-216 criterion.txt, sha256 893c1723): branch sword where main has none. Main also took the sword in both pairs. Pair conf-i 27139: both arms gained it at 29502; main's model answered the reading call with advance_dialogue (harmless), so the autopilot touched. Pair conf-g 25116: branch replaced the model's choice and gained the sword at 27483, 835 frames after the release; main explored up to C15 as conf-i did, lost 4 hp (24 to 20), came back, and gained it at 28272. Non-inferior, never worse in these trials, but not discriminating: main's luck at full hp hides the conf-i loss at hp 4.",
     "evidence": "conf-i (flow-124) 28667 in C16: obj-21 item-t49 still open (failed only at the death at 28990); the owl's 33 pages were pending, so autopilot_choice was skipped and the model's 'explore up' (new high lead, Enchanted Forest) ran; Link died in C15 at hp 4 and the run ended in this stall. The same reading call chose explore up in both flow-124 branch forks of KOHO-213 (ebf9 26648, f7bf 34876) and in pair conf-g 25116 main and branch; advance_dialogue once (conf-i 27139 main): explore up in 5 of 6 reading calls. 0 USD replay at 9e65 28667, ebf9 26648, f7bf 34876 with the recorded answers: the candidate answers touch (5,5) type 49 with the goal kept at all 3. Scoreboard bank byte-identical on 43 states (the bank rebuilds no pending dialogue). Stub gates not played (failed first). conf-i 28667 is outside every diagnose stall, so the bank refuses it."
   }
 ]

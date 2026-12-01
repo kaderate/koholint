@@ -108,6 +108,28 @@ class RevisitPolicyTest < Minitest::Test
     assert_equal :achieved, @objectives.history.last[:outcome]
   end
 
+  ITEM = { slot: 2, type: 49, x: 88, y: 96, cell: [5, 5], kind: :npc, verified: true, moves: false, pickup: 1 }.freeze
+
+  # Run conf-i (KOHO-215), 242/0 at 28667: the owl scene cut the touch toward the item, and the model read its text and explored up, away from the item.
+  def test_a_text_read_where_the_item_of_the_open_objective_lies_gives_way_to_walking_up_to_it
+    [[[163, 16], [ITEM], { skill: 'touch', params: { row: 5, col: 5, type: 49 } }], [[162, 16], [], { skill: 'explore', params: { 'direction' => 'up' } }]].each do |place, entities, expected|
+      read = ok('skill' => 'explore', 'params' => { 'direction' => 'up' }, 'transcription' => 'Come and see me in the forest.', 'speaker' => 'Owl')
+      p = setup_revisit(skill: [read], entities:)
+      @objectives.start(frame: 100, title: 'Take the item at (5,5)', predicate: { kind: 'new_text' }, candidate: 'item-t49',
+                        target: { kind: 'person', place:, type: 49, cell: [5, 5], pickup: true })
+      result = converse(p, text_page(40), from: 230)
+      assert_equal expected, result[:choice]
+      assert_equal 'Come and see me in the forest.', result[:transcription].first[:text]
+      assert_equal 1, @client.calls.size
+      next refute(result[:autopilot]) unless expected[:skill] == 'touch'
+
+      assert_equal [true, 'claude', 'touch'], [result[:autopilot], result[:agent], result[:decision_point].registry.names.join]
+      assert_includes result[:justification], "replaces the model's choice explore"
+      assert_includes @client.calls.last[:prompt], 'your skill choice is replaced by walking up to it'
+      assert_equal({ choice: { skill: 'touch', params: { row: 5, col: 5, type: 49 } } }, p.send(:follow_choice, state(frame: 400)), 'an item target is followed with touch, not talk_to')
+    end
+  end
+
   def test_the_revisit_fires_right_after_a_milestone_change_without_a_model_call
     sheet = ok('skill' => 'explore', 'params' => {}, 'transcription' => 'By the way, something was left on the beach.', 'speaker' => 'Tarkin')
     p = setup_revisit(skill: [walk, sheet, walk])

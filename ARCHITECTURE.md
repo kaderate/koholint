@@ -37,7 +37,8 @@ observability.
 `data/entities.json` (`npc`, `enemy`, `creature`, `object`, `unknown`; objects: `sign`, `door`, `chest`, `stone`, …). A verified
 `push` fact on an object (a stone's hold) or on a type (frames per cell for a creature that gives way to a walk with the shield raised)
 makes its cell passable to goto and explore, and makes the moving skills keep pressing that long before they read blocked.
-A verified `pickup` fact on an npc type (the item id it gave) makes it an item lying on the ground: offered as `item-t<type>` and followed by touch.
+A verified `pickup` fact on an npc type (the item id it gave) makes it an item lying on the ground: offered as `item-t<type>` and followed by touch,
+also when a scene cut the walk: the model call that reads the scene's text keeps its reading, and its skill gives way to that touch.
 `items.rb` and `data/items.json` name item ids, and the forms an id takes by a RAM field (id 12 is the mushroom, then the magic
 powder once its count is positive); the engine's `ItemWatch` emits `item_gained` once per id and form. The engine also watches the room
 objects every frame and emits `floor_gave_way` when a crumbling floor object turns into a hole; the skills see that object as

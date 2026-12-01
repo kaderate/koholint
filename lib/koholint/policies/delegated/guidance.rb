@@ -384,6 +384,23 @@ module Koholint
           DecisionPoint.harness_choice(action.slice(:skill, :params), "#{what}, round #{action[:round]}")
         end
 
+        # A scene that cuts the walk to an item lying here hands its text to the model; its skill choice gives way to the follow, its reading kept.
+        def override_for_pickup(result, decision_point, state)
+          return unless decision_point.name == :choose_skill && result[:choice]&.key?(:skill) && !state.dialog_open?
+
+          follow = pickup_follow(state) or return
+          @autopilot_acting = true
+          result.merge(choice: follow, decision_point: @touch_point, autopilot: true,
+                       justification: "harness: the item of the current objective lies here, keep walking up to it (replaces the model's choice #{result[:choice][:skill]}): #{result[:justification]}")
+        end
+
+        def pickup_follow(state)
+          target = @objectives.current&.dig(:target)
+          return unless target&.dig(:pickup) && target[:place] == state.place
+
+          follow_choice(state)&.dig(:choice)
+        end
+
         def override_for_revisit(result, decision_point, state)
           revisit = revisit_choice(decision_point, state) or return result
 

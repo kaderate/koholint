@@ -1,6 +1,6 @@
 # Agent skills
 
-The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-124`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-125`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 
 - Learned capabilities (`data/capabilities.json`, `bin/koholint capability list`): an `operational` entry is a composite of the skills below, offered in the skill schema and listed under "Learned skills" only while its trigger item is held (flow-49) and its object is on screen (today `sword_on_object_92 row col direction`: stand next to object 92, face it, use the sword, step into its cell). `explore` and `goto` also run it themselves when blocked facing such a cell, and the planner routes through those cells as a last resort. `learn` and `capability publish|retire` are offline commands.
@@ -151,6 +151,11 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   context lists it as "hurt Link for N" (flow-118 removed the refusal of a model attack on it at or below its hit). It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
+- flow-125: when a scene cuts the walk to an item lying on the ground (the open objective's target carries a verified `pickup` fact and
+  lies in this place), the model call that reads the scene's text keeps its transcription, leads and goal, but its skill choice is replaced
+  by the autopilot follow (touch), and the prompt says so. Before, the reading call was always the model's: after the owl scene in C16 it
+  chose "explore up" toward the owl's lead in conf-i 28667 and in both flow-124 branch forks; the forks got the sword only because enemies
+  in C15 drove Link back, and conf-i died there at hp 4.
 - flow-124: an npc type with a verified `pickup` fact in data/entities.json (type 49: item gains with it on screen in two from-boot
   lineages, 1407 and f5ce) is listed as an item lying on the ground, taken by walking up to it, and offered as `item-t49` ("take the item
   lying at (r,c) ... walk up to it") instead of `person-t49`. The autopilot follows it with touch (a moving skill: it routes around a threat's

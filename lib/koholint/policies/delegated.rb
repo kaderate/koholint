@@ -268,7 +268,8 @@ module Koholint
         remember_text(transcription[:transcription], state) unless @reading
         notes = notes_for(reply.output, transcription[:transcription], state)
         result = answer(choice, reply, reply.output).merge(plan ? { plan: } : {}).merge(transcription).merge(notes)
-        continue_dialogue(keep_moving(@images ? override_for_revisit(result, decision_point, state) : result, state), state)
+        kept = (@images || @reading) && override_for_pickup(result, decision_point, state)
+        continue_dialogue(keep_moving(kept || (@images ? override_for_revisit(result, decision_point, state) : result), state), state)
       rescue NameError, TypeError
         raise
       rescue StandardError => e
@@ -484,10 +485,11 @@ module Koholint
           @sequence = nil
           @page = @pages_read
           @prompt += "\nDialogue pages attached: #{@pages_read} pages. Transcribe them in transcription, one paragraph per page separated by a blank line."
-          @prompt += "\nThe harness is talking to the people here again until they repeat themselves: your skill choice is replaced by the next talk." if revisit_candidate(state)
+          @prompt += "\nThe harness is talking to the people here again until they repeat themselves: your skill choice is replaced by the next talk." if revisit_candidate(state) && !pickup_follow(state)
         elsif state.phase == :dialogue && decision_point.name == :choose_skill
           @image = context[:dialogue_shot]&.call
         end
+        @prompt += "\nThe item of the current objective lies here: your skill choice is replaced by walking up to it." if (@reading || @images) && decision_point.name == :choose_skill && pickup_follow(state)
         announce_call(decision_point, state)
         @asked = true
         pictures = @images ? { images: @images } : { image: @image }
