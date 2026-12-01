@@ -308,6 +308,14 @@ class ObjectivesTest < Minitest::Test
     assert_equal :achieved, @objectives.update(state(frame: 4), frame: 4)
   end
 
+  def test_an_item_lying_on_the_ground_ends_its_objective_on_a_gain_never_on_a_text_met_on_the_way
+    start({ kind: 'new_text' }, target: { kind: 'person', place: [1, 2], type: 49, cell: [5, 5], pickup: true })
+    assert_nil @objectives.update(state(frame: 1, item_b: 4), frame: 1)
+    assert @objectives.note_text('Hou hou! Cette épée est donc à toi')
+    assert_nil @objectives.update(state(frame: 2, item_b: 4), frame: 2), 'a scene text before Link reached it'
+    assert_equal :achieved, @objectives.update(state(frame: 3, item_a: 1, item_b: 4), frame: 3)
+  end
+
   def test_read_texts_are_rebuilt_from_dialogue_events_on_resume
     @trace.emit(:dialogue, frame: 5, place: [1, 2], text: 'Pour sauvegard', source: 'agent', page: 1)
     @trace.emit(:dialogue, frame: 5, place: [1, 2], text: 'sauvegarder, appuyez', source: 'agent', page: 2)

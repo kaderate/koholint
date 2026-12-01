@@ -756,6 +756,24 @@
         "to": 52679
       },
       "source": "scoreboard diagnose stall 44947-52679 of conf-c (7732 frames, 0.63 USD, D14 C14 C13 D13); loop C13/C14/D14 at one heart; model decision with its recorded prompt; KOHO-208, 2026-12-01"
+    },
+    {
+      "id": "3f02-33269",
+      "run": "20261201-221101-3f02",
+      "lineage": "20261201-221101-3f02",
+      "frame": 33269,
+      "point": "choose_objective",
+      "place": [
+        242,
+        0
+      ],
+      "screen": "C16",
+      "class": "direction",
+      "stall": {
+        "from": 33269,
+        "to": 39674
+      },
+      "source": "scoreboard diagnose stall 33269-39674 of conf-h (6405 frames, 0.29 USD, C16 B16 A16 A15 A14 B15 C15 A12 A11 B11 B12); model decision with its recorded prompt; KOHO-213, 2026-12-01"
     }
   ]
 }

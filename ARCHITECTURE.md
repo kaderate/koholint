@@ -37,6 +37,7 @@ observability.
 `data/entities.json` (`npc`, `enemy`, `creature`, `object`, `unknown`; objects: `sign`, `door`, `chest`, `stone`, …). A verified
 `push` fact on an object (a stone's hold) or on a type (frames per cell for a creature that gives way to a walk with the shield raised)
 makes its cell passable to goto and explore, and makes the moving skills keep pressing that long before they read blocked.
+A verified `pickup` fact on an npc type (the item id it gave) makes it an item lying on the ground: offered as `item-t<type>` and followed by touch.
 `items.rb` and `data/items.json` name item ids, and the forms an id takes by a RAM field (id 12 is the mushroom, then the magic
 powder once its count is positive); the engine's `ItemWatch` emits `item_gained` once per id and form. The engine also watches the room
 objects every frame and emits `floor_gave_way` when a crumbling floor object turns into a hole; the skills see that object as
@@ -124,7 +125,7 @@ there is routed to with every cut lifted (`route(lift: true)`). Each candidate h
 
 **Objectives and leads** — `objectives.rb`: a short goal with a predicate the harness checks from memory (`leave_place`,
 `reach_place`, `reach_cell`, `dialogue_closed`, `new_place`, `new_text`, …); the engine traces started, achieved, abandoned and
-failed. An objective with no measured progress (a place, a text or a shorter known route to its place, else a cell never walked) for 3600 frames is abandoned `stall`; a place-naming one the model wrote itself, with no candidate, after 1800 frames without a place never visited. The agent's long-term `goal` is its own text. `leads.rb` holds claims the agent quotes from texts it read, with a status
+failed. A sign or chest objective ends on that sign's text or that chest open, an item lying on the ground (an entity with a verified `pickup` fact) on an item gained, never on another text met on the way. An objective with no measured progress (a place, a text or a shorter known route to its place, else a cell never walked) for 3600 frames is abandoned `stall`; a place-naming one the model wrote itself, with no candidate, after 1800 frames without a place never visited. The agent's long-term `goal` is its own text. `leads.rb` holds claims the agent quotes from texts it read, with a status
 derived from the objectives that followed them, and the place names; `lead_check.rb` drops a lead that names an item the text
 does not (the walkthrough rule), withholds the claim of one naming a person, role or thing of `data/vocabulary.json` that no
 text read names, and `koholint check-leads` audits traces for it.
