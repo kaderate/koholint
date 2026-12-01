@@ -7,6 +7,7 @@ require 'koholint/perception'
 require 'koholint/place_card'
 require 'koholint/place_kinds'
 require 'koholint/summary'
+require 'koholint/talk_log'
 require 'koholint/vision/capabilities'
 require 'koholint/vision/grid'
 require 'koholint/vision/grid_builder'
@@ -170,12 +171,8 @@ module Koholint
       end
 
       def verdict(talks, keys, now)
-        fresh = !Dialogues.known?(keys[-1], keys[0...-1])
-        return 'worth retrying: something changed since' if now != talks.last[:stamp]
-        return 'worth retrying' if fresh
-        return 'exhausted' if talks.size >= 2 && Dialogues.known?(keys[-1], [keys[-2]]) && talks[-1][:stamp] == talks[-2][:stamp]
-
-        'nothing new'
+        found = TalkLog.assess(talks.zip(keys).map { |talk, key| { key:, stamp: talk[:stamp], conversation: talk[:conversation] } }, now)
+        { changed: 'worth retrying: something changed since', new: 'worth retrying', exhausted: 'exhausted' }.fetch(found[:status])
       end
 
       def stamp(trace)

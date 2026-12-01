@@ -151,8 +151,8 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   context lists it as "hurt Link for N" (flow-118 removed the refusal of a model attack on it at or below its hit). It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
-- flow-121: a person is exhausted at the first talk that gives nothing new (a text or a conversation already read), until a milestone, an item
-  or a lead changes; the rule that needed 2 such talks in a row when the person cycled through older texts, and the `repeat` status it
+- flow-121: a person is exhausted at the first talk that gives nothing new (a text or a conversation already read); the harness revisit
+  reopens them on a milestone or an item change, the menu also on a new lead (unchanged since flow-115). The rule that needed 2 such talks in a row when the person cycled through older texts, and the `repeat` status it
   kept ("last talk repeated an older text, not exhausted yet"), are gone. The D12 kid cycles 4 tips, so he cost 6 harness talks of about
   400 frames each in all 10 from-zero runs, and Marine and Tarkin in the start house cost 3 more. Replayed over those 10 traces and the
   bank's fork: 1,521 to 2,477 frames of harness talks saved per run, nearly all before frame 14,000, and of the 47 later talks under the

@@ -158,6 +158,17 @@ class TalkLogTest < Minitest::Test
     assert_equal '3 texts read, last talk gave nothing new (2 talks in a row with nothing new), exhausted', memory_line(log)
   end
 
+  def test_each_dialogue_record_of_one_talk_is_judged_and_the_last_one_decides
+    log = Koholint::TalkLog.new
+    log.record(place: PLACE, row: 4, col: 7, talked: true)
+    talk(log, 'Bring me a mushroom.')
+    talk(log, 'You found it?')
+    assert_equal '2 texts read, last talk gave new text, worth retrying: yes', memory_line(log)
+    talk(log, 'A waste of time.')
+    talk(log, 'Bring me a mushroom.')
+    assert_equal '4 texts read, last talk gave nothing new (1 talk in a row with nothing new), exhausted', memory_line(log)
+  end
+
   def test_a_person_cycling_through_older_texts_is_exhausted_when_the_cycle_starts_over
     log = Koholint::TalkLog.new
     %w[Save\ with\ all\ buttons. Check\ the\ map.].each { |text| talk(log, text) }

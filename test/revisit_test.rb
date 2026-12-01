@@ -48,13 +48,24 @@ class RevisitTest < Minitest::Test
     assert(notes.all? { |note| note[:kind] == 'revisit' })
   end
 
-  def test_a_new_stamp_reopens_an_exhausted_npc
+  def test_a_new_stamp_reopens_an_exhausted_npc_for_one_talk
     act(entities: [people.first])
-    2.times do
-      say(62, 'Hello there.')
-      act(entities: [people.first])
-    end
+    say(62, 'Hello there.')
+    act(entities: [people.first])
+    say(62, 'Hello there.')
     assert_nil act(entities: [people.first])
+    assert_equal 62, act(entities: [people.first], stamp: ['shield', 2])[:npc][:type]
+    say(62, 'Hello there.', stamp: ['shield', 2])
+    assert_nil act(entities: [people.first], stamp: ['shield', 2]), 'a repeat after the change exhausts at once'
+  end
+
+  def test_a_reopened_npc_who_gives_a_new_text_is_talked_to_again
+    act(entities: [people.first])
+    say(62, 'Hello there.')
+    act(entities: [people.first])
+    say(62, 'Hello there.')
+    act(entities: [people.first], stamp: ['shield', 2])
+    say(62, 'Thanks for the shield.', stamp: ['shield', 2])
     assert_equal 62, act(entities: [people.first], stamp: ['shield', 2])[:npc][:type]
   end
 
