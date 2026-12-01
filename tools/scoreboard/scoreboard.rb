@@ -1,6 +1,7 @@
 $LOAD_PATH.unshift(File.expand_path('../../lib', __dir__))
 require 'optparse'
 require_relative 'alert'
+require_relative 'bank'
 require_relative 'debt'
 require_relative 'diagnose'
 require_relative 'measure'
@@ -14,6 +15,8 @@ require_relative 'runs'
 # ruby tools/scoreboard/scoreboard.rb pair RUN_DIR --at-frame N --max-dollars USD [--forks N] [--variant REF] [--root DIR]
 # ruby tools/scoreboard/scoreboard.rb debt [--window N] [--last N] [--ref REF]
 # ruby tools/scoreboard/scoreboard.rb alert [--history FILE]
+# ruby tools/scoreboard/scoreboard.rb bank [--json]
+# ruby tools/scoreboard/scoreboard.rb bank choose --max-dollars USD [--samples N] [--model NAME] [--only ID]...
 module Scoreboard
   REPO = File.expand_path('../..', __dir__)
   RUN_ROOT = File.expand_path('~/.capy/work/runs/scoreboard')
@@ -43,6 +46,9 @@ module Scoreboard
       parser.on('--max-dollars USD', Float) { |value| options[:max_dollars] = value }
       parser.on('--forks N', Integer) { |value| options[:forks] = value }
       parser.on('--variant REF') { |value| options[:variant] = value }
+      parser.on('--samples N', Integer) { |value| options[:samples] = value }
+      parser.on('--model NAME') { |value| options[:model] = value }
+      parser.on('--only ID') { |value| (options[:only] ||= []) << value }
     end.parse!(argv)
     roots = options[:roots].empty? ? Runs::ROOTS : options[:roots]
     case command
@@ -79,12 +85,27 @@ module Scoreboard
       report = Debt.report(repo: options[:repo], ref: options[:ref], window: options[:window], roots:, history: Runs.history(options[:history]), last: options[:last])
       out.puts options[:json] ? JSON.pretty_generate(report) : Debt.text(report)
       0
+    when 'bank'
+      states = Bank.load
+      states = states.select { |entry| options[:only].include?(entry['id']) } if options[:only]
+      dirs = states.to_h { |entry| [entry['id'], Bank.dir_for(entry, roots)] }
+      errors = states.flat_map { |entry| Bank.resolve_errors(entry, dirs[entry['id']]) }
+      abort "scoreboard: #{errors.join('; ')}" unless errors.empty?
+      if argv.first == 'choose'
+        abort 'usage: scoreboard bank choose --max-dollars USD' unless options[:max_dollars]
+        rows = Bank.choose(states, roots:, samples: options.fetch(:samples, 3), model: options.fetch(:model, 'sonnet'), max_dollars: options[:max_dollars], out:)
+        out.puts JSON.generate(summary: Bank.summary(states, rows), usd: rows.sum { |row| row['usd'] }.round(2))
+      else
+        rows = states.map { |entry| Bank.replay(entry, dirs[entry['id']]) }
+        out.puts options[:json] ? JSON.pretty_generate(rows) : Bank.table(rows)
+      end
+      0
     when 'alert'
       reasons = Alert.reasons(rows: Runs.rows(roots), history: Runs.history(options[:history]))
       out.puts(reasons.empty? ? 'no guardrail tripped' : reasons.map { |reason| "ALERT: #{reason}" })
       reasons.empty? ? 0 : 1
     else
-      abort 'usage: scoreboard measure|diagnose|run|pair|debt|alert'
+      abort 'usage: scoreboard measure|diagnose|run|pair|debt|alert|bank'
     end
   end
 end

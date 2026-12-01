@@ -1,0 +1,545 @@
+{
+  "about": "Decision states frozen in stalls of archived runs for the offline bench (tools/scoreboard bank): each names its run, the root lineage, the frame of a model decision with its recorded prompt, the screen and the diagnose class of its stall.",
+  "states": [
+    {
+      "id": "1407-26194",
+      "run": "20261130-214608-1407",
+      "lineage": "20261130-214608-1407",
+      "frame": 26194,
+      "point": "choose_objective",
+      "place": [
+        227,
+        0
+      ],
+      "screen": "D15",
+      "class": "direction",
+      "stall": {
+        "from": 26194,
+        "to": 31119
+      },
+      "source": "scoreboard diagnose stall 26194-31119 of conf-a (4925 frames, 4.59 USD, D15 C15 B15 A15); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "1407-26427",
+      "run": "20261130-214608-1407",
+      "lineage": "20261130-214608-1407",
+      "frame": 26427,
+      "point": "choose_objective",
+      "place": [
+        226,
+        0
+      ],
+      "screen": "C15",
+      "class": "direction",
+      "stall": {
+        "from": 26194,
+        "to": 31119
+      },
+      "source": "scoreboard diagnose stall 26194-31119 of conf-a (4925 frames, 4.59 USD, D15 C15 B15 A15); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "1407-32217",
+      "run": "20261130-214608-1407",
+      "lineage": "20261130-214608-1407",
+      "frame": 32217,
+      "point": "choose_objective",
+      "place": [
+        195,
+        0
+      ],
+      "screen": "D13",
+      "class": "direction",
+      "stall": {
+        "from": 32217,
+        "to": 36470
+      },
+      "source": "scoreboard diagnose stall 32217-36470 of conf-a (4253 frames, 0.5 USD, D13 C13 B11 A11); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "1407-39206",
+      "run": "20261130-214608-1407",
+      "lineage": "20261130-214608-1407",
+      "frame": 39206,
+      "point": "choose_skill",
+      "place": [
+        208,
+        0
+      ],
+      "screen": "A14",
+      "class": "direction",
+      "stall": {
+        "from": 36470,
+        "to": 43147
+      },
+      "source": "scoreboard diagnose stall 36470-43147 of conf-a (6677 frames, 0.38 USD, A16 A15 A14 B14); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "1407-43855",
+      "run": "20261130-214608-1407",
+      "lineage": "20261130-214608-1407",
+      "frame": 43855,
+      "point": "choose_objective",
+      "place": [
+        242,
+        0
+      ],
+      "screen": "C16",
+      "class": "direction",
+      "stall": {
+        "from": 43855,
+        "to": 52179
+      },
+      "source": "scoreboard diagnose stall 43855-52179 of conf-a (8324 frames, 0.77 USD, C16 B11 A11 A12); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "1407-44265",
+      "run": "20261130-214608-1407",
+      "lineage": "20261130-214608-1407",
+      "frame": 44265,
+      "point": "choose_objective",
+      "place": [
+        161,
+        0
+      ],
+      "screen": "B11",
+      "class": "direction",
+      "stall": {
+        "from": 43855,
+        "to": 52179
+      },
+      "source": "scoreboard diagnose stall 43855-52179 of conf-a (8324 frames, 0.77 USD, C16 B11 A11 A12); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "bfde-29763",
+      "run": "20261130-214608-bfde",
+      "lineage": "20261130-214608-bfde",
+      "frame": 29763,
+      "point": "choose_skill",
+      "place": [
+        208,
+        0
+      ],
+      "screen": "A14",
+      "class": "direction",
+      "stall": {
+        "from": 28504,
+        "to": 32799
+      },
+      "source": "scoreboard diagnose stall 28504-32799 of conf-b (4295 frames, 0.05 USD, A16 A15 A14 B14); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "bfde-40689",
+      "run": "20261130-214608-bfde",
+      "lineage": "20261130-214608-bfde",
+      "frame": 40689,
+      "point": "choose_objective",
+      "place": [
+        211,
+        0
+      ],
+      "screen": "D14",
+      "class": "override",
+      "stall": {
+        "from": 34583,
+        "to": 42695
+      },
+      "source": "scoreboard diagnose stall 34583-42695 of conf-b (8112 frames, 1.37 USD, D14 C14 C13); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "f5ce-36316",
+      "run": "20261201-095902-f5ce",
+      "lineage": "20261201-095902-f5ce",
+      "frame": 36316,
+      "point": "choose_objective",
+      "place": [
+        242,
+        0
+      ],
+      "screen": "C16",
+      "class": "direction",
+      "stall": {
+        "from": 36316,
+        "to": 40794
+      },
+      "source": "scoreboard diagnose stall 36316-40794 of conf-c (4478 frames, 0.32 USD, C16 C15 B15 A15); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "f5ce-48286",
+      "run": "20261201-095902-f5ce",
+      "lineage": "20261201-095902-f5ce",
+      "frame": 48286,
+      "point": "choose_objective",
+      "place": [
+        195,
+        0
+      ],
+      "screen": "D13",
+      "class": "direction",
+      "stall": {
+        "from": 44947,
+        "to": 52679
+      },
+      "source": "scoreboard diagnose stall 44947-52679 of conf-c (7732 frames, 0.63 USD, D14 C14 C13 D13); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "f5ce-56561",
+      "run": "20261201-095902-f5ce",
+      "lineage": "20261201-095902-f5ce",
+      "frame": 56561,
+      "point": "choose_skill",
+      "place": [
+        130,
+        0
+      ],
+      "screen": "C9",
+      "class": "direction",
+      "stall": {
+        "from": 55397,
+        "to": 64049
+      },
+      "source": "scoreboard diagnose stall 55397-64049 of conf-c (8652 frames, 0.24 USD, 165/16 C9 D9 166/16); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "f5ce-58128",
+      "run": "20261201-095902-f5ce",
+      "lineage": "20261201-095902-f5ce",
+      "frame": 58128,
+      "point": "choose_skill",
+      "place": [
+        131,
+        0
+      ],
+      "screen": "D9",
+      "class": "direction",
+      "stall": {
+        "from": 55397,
+        "to": 64049
+      },
+      "source": "scoreboard diagnose stall 55397-64049 of conf-c (8652 frames, 0.24 USD, 165/16 C9 D9 166/16); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "7d93-68227",
+      "run": "20261130-202218-7d93",
+      "lineage": "20261130-202218-7d93",
+      "frame": 68227,
+      "point": "choose_skill",
+      "place": [
+        97,
+        0
+      ],
+      "screen": "B7",
+      "class": "direction",
+      "stall": {
+        "from": 65586,
+        "to": 70408
+      },
+      "source": "scoreboard diagnose stall 65586-70408 of del-a (4822 frames, 0.48 USD, D8 D7 C8 C7); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "7d93-74331",
+      "run": "20261130-202218-7d93",
+      "lineage": "20261130-202218-7d93",
+      "frame": 74331,
+      "point": "choose_skill",
+      "place": [
+        162,
+        14
+      ],
+      "screen": "162/14",
+      "class": "direction",
+      "stall": {
+        "from": 71262,
+        "to": 77377
+      },
+      "source": "scoreboard diagnose stall 71262-77377 of del-a (6115 frames, 0.75 USD, 162/14 F7 E7 E6); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "7b75-35383",
+      "run": "20261130-202220-7b75",
+      "lineage": "20261130-202220-7b75",
+      "frame": 35383,
+      "point": "choose_objective",
+      "place": [
+        161,
+        0
+      ],
+      "screen": "B11",
+      "class": "direction",
+      "stall": {
+        "from": 33863,
+        "to": 39969
+      },
+      "source": "scoreboard diagnose stall 33863-39969 of del-b (6106 frames, 0.58 USD, D13 C13 B11 A11); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "4fc2-12749",
+      "run": "20261127-224058-4fc2",
+      "lineage": "20261127-224058-4fc2",
+      "frame": 12749,
+      "point": "choose_objective",
+      "place": [
+        179,
+        0
+      ],
+      "screen": "D12",
+      "class": "direction",
+      "stall": {
+        "from": 10050,
+        "to": 15160
+      },
+      "source": "scoreboard diagnose stall 10050-15160 of KOHO-183 (5110 frames, 0.38 USD, D12 C12); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "4fc2-38154",
+      "run": "20261127-224058-4fc2",
+      "lineage": "20261127-224058-4fc2",
+      "frame": 38154,
+      "point": "choose_skill",
+      "place": [
+        226,
+        0
+      ],
+      "screen": "C15",
+      "class": "direction",
+      "stall": {
+        "from": 35875,
+        "to": 40657
+      },
+      "source": "scoreboard diagnose stall 35875-40657 of KOHO-183 (4782 frames, 0.38 USD, D15 C15 B15 A15); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "4fc2-45290",
+      "run": "20261127-224058-4fc2",
+      "lineage": "20261127-224058-4fc2",
+      "frame": 45290,
+      "point": "choose_skill",
+      "place": [
+        227,
+        0
+      ],
+      "screen": "D15",
+      "class": "direction",
+      "stall": {
+        "from": 43344,
+        "to": 49367
+      },
+      "source": "scoreboard diagnose stall 43344-49367 of KOHO-183 (6023 frames, 2.33 USD, B13 B14 B15 C15); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "4fc2-46793",
+      "run": "20261127-224058-4fc2",
+      "lineage": "20261127-224058-4fc2",
+      "frame": 46793,
+      "point": "choose_skill",
+      "place": [
+        227,
+        0
+      ],
+      "screen": "D15",
+      "class": "direction",
+      "stall": {
+        "from": 43344,
+        "to": 49367
+      },
+      "source": "scoreboard diagnose stall 43344-49367 of KOHO-183 (6023 frames, 2.33 USD, B13 B14 B15 C15); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "3ee8-29092",
+      "run": "20261130-162950-3ee8",
+      "lineage": "20261130-162950-3ee8",
+      "frame": 29092,
+      "point": "choose_objective",
+      "place": [
+        194,
+        0
+      ],
+      "screen": "C13",
+      "class": "direction",
+      "stall": {
+        "from": 29092,
+        "to": 34265
+      },
+      "source": "scoreboard diagnose stall 29092-34265 of var-a (5173 frames, 0.92 USD, C13 B13 B14 A13); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "c860-11865",
+      "run": "20261130-162950-c860",
+      "lineage": "20261130-162950-c860",
+      "frame": 11865,
+      "point": "choose_objective",
+      "place": [
+        179,
+        0
+      ],
+      "screen": "D12",
+      "class": "direction",
+      "stall": {
+        "from": 9419,
+        "to": 14203
+      },
+      "source": "scoreboard diagnose stall 9419-14203 of var-b (4784 frames, 0.33 USD, D12 C12); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "27ab-14095",
+      "run": "20261127-134720-27ab",
+      "lineage": "20261127-134720-27ab",
+      "frame": 14095,
+      "point": "choose_skill",
+      "place": [
+        178,
+        0
+      ],
+      "screen": "C12",
+      "class": "direction",
+      "stall": {
+        "from": 10269,
+        "to": 14429
+      },
+      "source": "scoreboard diagnose stall 10269-14429 of KOHO-167 (4160 frames, 0.36 USD, D12 C12 B12); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "27ab-32683",
+      "run": "20261127-134720-27ab",
+      "lineage": "20261127-134720-27ab",
+      "frame": 32683,
+      "point": "choose_objective",
+      "place": [
+        227,
+        0
+      ],
+      "screen": "D15",
+      "class": "override",
+      "stall": {
+        "from": 26369,
+        "to": 52214
+      },
+      "source": "scoreboard diagnose stall 26369-52214 of KOHO-167 (25845 frames, 14.91 USD, D15 C15 B15); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "27ab-47894",
+      "run": "20261127-134720-27ab",
+      "lineage": "20261127-134720-27ab",
+      "frame": 47894,
+      "point": "choose_objective",
+      "place": [
+        227,
+        0
+      ],
+      "screen": "D15",
+      "class": "override",
+      "stall": {
+        "from": 26369,
+        "to": 52214
+      },
+      "source": "scoreboard diagnose stall 26369-52214 of KOHO-167 (25845 frames, 14.91 USD, D15 C15 B15); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "cc89-52184",
+      "run": "20261130-230257-cc89",
+      "lineage": "20261130-214608-1407",
+      "frame": 52184,
+      "point": "choose_objective",
+      "place": [
+        225,
+        0
+      ],
+      "screen": "B15",
+      "class": "direction",
+      "stall": {
+        "from": 52179,
+        "to": 59813
+      },
+      "source": "scoreboard diagnose stall 52179-59813 of after-sword (7634 frames, 0.35 USD, B15 A15 A14 B14); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "cc89-65245",
+      "run": "20261130-230257-cc89",
+      "lineage": "20261130-214608-1407",
+      "frame": 65245,
+      "point": "choose_objective",
+      "place": [
+        148,
+        0
+      ],
+      "screen": "E10",
+      "class": "direction",
+      "stall": {
+        "from": 64970,
+        "to": 73351
+      },
+      "source": "scoreboard diagnose stall 64970-73351 of after-sword (8381 frames, 0.63 USD, E10 E9 D9 C9); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "cc89-65845",
+      "run": "20261130-230257-cc89",
+      "lineage": "20261130-214608-1407",
+      "frame": 65845,
+      "point": "choose_objective",
+      "place": [
+        131,
+        0
+      ],
+      "screen": "D9",
+      "class": "direction",
+      "stall": {
+        "from": 64970,
+        "to": 73351
+      },
+      "source": "scoreboard diagnose stall 64970-73351 of after-sword (8381 frames, 0.63 USD, E10 E9 D9 C9); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "cc89-82679",
+      "run": "20261130-230257-cc89",
+      "lineage": "20261130-214608-1407",
+      "frame": 82679,
+      "point": "choose_skill",
+      "place": [
+        112,
+        0
+      ],
+      "screen": "A8",
+      "class": "direction",
+      "stall": {
+        "from": 79586,
+        "to": 85121
+      },
+      "source": "scoreboard diagnose stall 79586-85121 of after-sword (5535 frames, 0.38 USD, B6 B7 B8 A8); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "cc89-92383",
+      "run": "20261130-230257-cc89",
+      "lineage": "20261130-214608-1407",
+      "frame": 92383,
+      "point": "choose_objective",
+      "place": [
+        69,
+        0
+      ],
+      "screen": "F5",
+      "class": "direction",
+      "stall": {
+        "from": 92110,
+        "to": 100590
+      },
+      "source": "scoreboard diagnose stall 92110-100590 of after-sword (8480 frames, 1.01 USD, F5 E5 D5 C5); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    },
+    {
+      "id": "cc89-98485",
+      "run": "20261130-230257-cc89",
+      "lineage": "20261130-214608-1407",
+      "frame": 98485,
+      "point": "choose_skill",
+      "place": [
+        67,
+        0
+      ],
+      "screen": "D5",
+      "class": "direction",
+      "stall": {
+        "from": 92110,
+        "to": 100590
+      },
+      "source": "scoreboard diagnose stall 92110-100590 of after-sword (8480 frames, 1.01 USD, F5 E5 D5 C5); model decision with its recorded prompt; KOHO-199, 2026-12-01"
+    }
+  ]
+}
