@@ -74,7 +74,18 @@ module Koholint
       leaving.map { |candidate| candidate.merge(label: "#{candidate[:label]} (leaves unexhausted people here: #{who})", leaves_unexhausted: true) }
     end
 
-    def lines(candidates) = candidates.map { |candidate| "- #{candidate[:id]}: #{candidate[:label]}" }
+    def lines(candidates) = candidates.reject { |candidate| candidate.dig(:target, :kind) == 'side' }.map { |candidate| "- #{candidate[:id]}: #{candidate[:label]}" }
+
+    # The sides of the whole-island sheet, listed in its own block, for a call where no route reaches untried work.
+    def sides(sheet)
+      sheet.flat_map do |entry|
+        entry[:sides].map do |side, _|
+          where = entry[:place]
+          { id: "side-#{where.join('-')}-#{side}", label: "cross the #{side} side of place #{where.join('-')}",
+            title: "Cross the #{side} side of place #{where.join('-')}", predicate: { kind: 'new_place' }, target: { kind: 'side', place: where, direction: side.to_s } }
+        end
+      end
+    end
 
     def offered(candidates, picked = nil)
       candidates.map { |c| { id: c[:id], label: c[:label], leaves_unexhausted: c[:leaves_unexhausted] == true, picked: c[:id] == picked&.dig(:id) } }

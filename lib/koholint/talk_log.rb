@@ -46,6 +46,7 @@ module Koholint
       end
       Dialogues.from_events(events).each do |dialogue|
         log.store_pages(dialogue[:conversation], dialogue[:pages]) if dialogue[:conversation] && !dialogue[:cached]
+        log.read(dialogue[:place], dialogue[:text])
         source = dialogue[:source] or next
         log.remember(place: dialogue[:place], cell: [source[:row], source[:col]], text: dialogue[:text], stamp: dialogue[:stamp], entity: source[:entity],
                      conversation: dialogue[:conversation], speaker: dialogue[:speaker])
@@ -114,6 +115,7 @@ module Koholint
       @texts = []
       @pages = {}
       @given = []
+      @read = Hash.new { |hash, key| hash[key] = [] }
     end
 
     def give(place:, item:) = @given |= [[place, item]]
@@ -183,6 +185,11 @@ module Koholint
       out << "... #{things.size - shown.size} more objects" if shown.size < things.size
       out
     end
+
+    # Every text read in a place, from a person, a sign or the game itself (a rock too heavy to push).
+    def read(place, text) = (@read[place] |= [text] if place && !text.to_s.strip.empty?)
+
+    def texts_in(place) = @read.fetch(place, [])
 
     def talks_with(place, type) = @texts.select { |talk| talk[:place] == place && talk[:entity] == type }
 

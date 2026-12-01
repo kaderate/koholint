@@ -417,6 +417,8 @@ module Koholint
         @candidates = Candidates.build(place:, grid: context[:grid], explore_log: @explore_log, talk_log: @talk_log, leads: @leads, cards: @cards,
                                        entities: @entities, signs:, stamp: stamp(state), link: state.cell, souvenirs: @souvenirs,
                                        item_names: @item_names)
+        @sheet = @explore_log.route(place) ? [] : @explore_log.sheet
+        @candidates += Candidates.sides(@sheet)
         # A candidate no known route reaches is not offered again after its objective stalled, until a route to it appears.
         stalled = @stalled | @objectives.history.filter_map { |done| done[:candidate] if done[:reason] == 'stall' }
         hops = @explore_log.hops(place)
@@ -427,6 +429,14 @@ module Koholint
         @candidates.reject! { |candidate| candidate[:id].start_with?('person-', 'examine-') && @hurts.hit(candidate.dig(:target, :type)) }
         @candidates.each { |candidate| offer_puzzle(candidate[:target][:place]) if candidate[:id].start_with?('puzzle-') }
         @candidates
+      end
+
+      # The whole-island sheet with only the sides still offered as candidates.
+      def island(state)
+        offered = @candidates.map { |candidate| candidate[:id] }
+        sheet = Array(@sheet).map { |entry| entry.merge(sides: entry[:sides].select { |side, _| offered.include?("side-#{entry[:place].join('-')}-#{side}") }) }
+        Agents::Context.island_block(sheet.reject { |entry| entry[:sides].empty? && entry[:given].empty? }, held: Items.held_ids(state).map { |id| Items.name(id, state) },
+                                     texts: ->(place) { @talk_log.texts_in(place) })
       end
 
       def offer_puzzle(place)
@@ -460,7 +470,7 @@ module Koholint
                                        triggers: @triggers, talk_log: @talk_log, signs: objects_for(state), locked: (@hemmed[:attempts] if @hemmed && hemmed?(state)),
                                        locked_frames: (locked_frames(state) if Modes::HELD.include?(state.phase)), goal: goal_line, leads: @leads.with_status, stamp: stamp(state),
                                        place_name: @leads.name_of(state.place), candidates: (Candidates.lines(@candidates) if decision_point.name == :choose_objective),
-                                       learned: (@learned if decision_point.name == :choose_skill),
+                                       learned: (@learned if decision_point.name == :choose_skill), island: (island(state) if decision_point.name == :choose_objective),
                                        resolve: @leads.method(:place_for), hp_lost: @hp_lost, died: @died, alerts: alerts(state, objective: decision_point.name == :choose_objective), route: known_route(state))
         @hp_lost = 0
         @died = false

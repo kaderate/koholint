@@ -607,5 +607,35 @@
     ],
     "verdict": "Failed on the pre-registered criterion (KOHO-198, sha256 ba0330b0): (i) holds, (ii) does not. (i) new places 1 against 1 in total (each arm counts F5 at P3, the screen at the fork frame; 0 and 0 at P1 and P2). (ii) needs fewer paid calls per 1000 frames at a majority of points where both forks ran 2,000 frames or more: P1 bfde 36070 (C14) 8.80 against 9.89, P3 cc89 92110 (F5 to B5) 4.96 against 3.98, so 1 of 2; P2 27ab 28869 does not count (baseline 1,513 frames). The deletion acted at P1 (7 zero-cap waits where main's fallback, replayed on the candidate trace, would have sent Link to the other screen) and at P2 (4), and never at P3, which measures variance. No arm found a place new to the lineage at a bounce: the region holds no reachable untried work, so neither the fallback nor its absence gets Link out; the next lever is what makes a known side untried work again, not where Link is sent once there is none. P3 forks ran in parallel and stopped at 2,000 frames.",
     "evidence": "Replay at 0 USD over 145 traces holding an 'entered least' answer (3,359 answers): sorting by 'entered longest ago' instead of the visit count changes the destination at 182 answers (5%), none in the long bounces (172/10<->189/10 in the stub, C15/D15 in the 27ab family, C14/D14 in conf-b, C13/D13 in KOHO-197's forks), where exactly one other place is reachable, so no sort key can change them. 37 distinct episodes of 4 or more answers: in 36 no place new to the run followed the episode start; inside the paid ones the model tried to leave and the fallback walked it back (27ab 388 paid calls over 181 answers, bfde 40 over 66, 4fc2 31 over 39). Pre-registered criterion (KOHO-198, sha256 ba0330b0, written before the forks): total new places candidate >= baseline, and fewer paid calls per 1000 frames at a majority of points where both forks ran 2,000 frames or more, with at least 2 such points; fork points P1 bfde 36070, P2 27ab 28869, P3 cc89 92110. P1 (C14): 0 new places in both arms, same four screens C14 D14 C13 D13; 8.80 against 9.89 calls per 1000 frames; the deletion acted 7 times (each candidate zero-cap wait is where main's fallback, replayed on the candidate trace, would have sent Link to the other screen). The candidate fork stopped at 2,500 frames when the Mac went offline (09:47 UTC). P2 (C15/D15): 0 new places in both arms; baseline 1,513 frames (under 2,000, does not count), 18.51 calls per 1000 frames with 24 fallback answers; candidate 9.87 with 4 waits where main would have bounced, and it left C15/D15 only through a death (30273) and respawn. P3 (F5 to B5, no fallback in the parent): baseline 2,011 frames, 8 calls, 3.98 per 1000 frames; candidate 2,015 frames, 10 calls, 4.96; both F5 E5 D5 C5 B5; the deletion never acted. One fork per arm, sonnet, autopilot on, 0.70 USD cap, 15-minute guard, 3000-frame stall guard, sequential (one emulator)."
+  },
+  {
+    "id": "spent-cuts-deleted",
+    "kind": "rule",
+    "stall": {
+      "run": "20261127-224058-4fc2",
+      "from": 45290,
+      "to": 49367,
+      "class": "direction"
+    },
+    "status": "failed",
+    "change": "Candidate (not shipped): delete ExploreLog's spent-cut memory, so that with no work reachable under the cuts lifting_path lifts every live cut oldest first until a route exists, instead of only cuts not yet found unreachable again after a lift. lib +7 -10. Patch: KOHO-201 candidate-a-delete-spent-cuts.patch, not in the repo.",
+    "trials": [],
+    "verdict": "Failed on the pre-registered criterion (KOHO-201 criterion.md, A, sha256 3cbb4d15, 13:25:47 UTC), judged on the stall bank at 0 USD (route search and fallback called directly on the memory rebuilt at each of the 30 states). (1) holds: the answer changes only where main had no route. (2) fails: a route appears at 2 of the 6 no-route states (conf-c D13 48286 to B13, KOHO-183 D15 46793 by the loop break toward A16), not 3; the 3 override states stay without a route because pockets, not cuts, close them, and del-a's hut 162/14 has no work elsewhere. (3) holds: dead harness aims 7 to 6 in direction (4fc2's fallback to C15 removed), toward 8 to 8, override 3 to 3.",
+    "evidence": "Why the route search skipped places with untried work at f5ce-48286 and 4fc2-46793 (bank 'reachable' counts hops, which ignore cuts): every way out of the Link's region was cut from the landing he stood on and every cut was spent (f5ce: C13 from the right and from the down landing via the left side, cut at 43,863 and 44,141, spent at 47,158 and 47,298; 4fc2: 7 cuts, 6 spent, D15 from the left via right, down and the door at 38,405-38,415), so lifting_path found nothing to lift and returned nil; with cuts the search reaches 6 and 2 landing states against 72 and 67 without. The cut evidence is noisy: in 4fc2, C15 right->left was spent at 45,467, then goto (3,0) ended no_path at 47,515 and done at 47,790 after a 90-frame guard and Link crossed at 47,800; B15's left side was crossed from the right landing at 39,619 and reported unreachable from that same landing at 47,954. del-a's hut 162/14 74331 is a different case: the only work is an unmet person there, and the route search never aims at the current place."
+  },
+  {
+    "id": "whole-island-sheet",
+    "kind": "rule",
+    "stall": {
+      "run": "20261127-134720-27ab",
+      "from": 28869,
+      "to": 52214,
+      "class": "override"
+    },
+    "status": "testing",
+    "change": "flow-120: when no route reaches untried work, choose_objective gets a 'Whole island' block from the memory only (every known place with a side never crossed as a side-R-M-D candidate, the ways given up there with the texts read and the items held then, the items held now, one how-to-play line), and the least-entered fallback (zero cap and loop break, lap 12's deletion) goes, so the harness no longer walks the model's choice back.",
+    "trials": [],
+    "verdict": null,
+    "evidence": "Stall bank, bank choose --sheet --atlas, sonnet, 3 samples at the 4 choose_objective states with no route (bfde-40689, 27ab-32683, 27ab-47894, f5ce-48286), pre-registered criterion B (KOHO-201 criterion.md, sha256 656c9a0a, 13:28:48 UTC): 8 of 12 answers aim at a way an archived run crossed into a place the lineage had never entered (a first pass on an earlier rendering: 6 of 12), 0 dead; main's 12 answers from KOHO-199, rescored with the same rule: 0 toward, 0 dead. 0.94 USD for both passes. The bank's chain column reaches the model at all 6 no-route states on the candidate as on main."
   }
 ]

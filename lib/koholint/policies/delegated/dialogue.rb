@@ -68,6 +68,7 @@ module Koholint
           conversation = @read_at[:conversation] if @images || @reading
           first = [transcription].flatten(1).compact.first
           @talk_log.store_pages(conversation, pages) if conversation && @images
+          @talk_log.read(place, text)
           @talk_log.remember(place:, cell: [source[:row], source[:col]], text:, stamp: stamp(state), entity: source[:entity], conversation:, speaker: first[:speaker]) if source
           @objectives.note_sign_read(place:, cell: [source[:row], source[:col]]) if source && !source[:entity]
           @revisit.read(opened: @revisit.open&.dig(:chest) == true && chest_open?(@revisit.open[:cell])) if @images || @reading

@@ -16,7 +16,7 @@ require_relative 'runs'
 # ruby tools/scoreboard/scoreboard.rb debt [--window N] [--last N] [--ref REF]
 # ruby tools/scoreboard/scoreboard.rb alert [--history FILE]
 # ruby tools/scoreboard/scoreboard.rb bank [--json]
-# ruby tools/scoreboard/scoreboard.rb bank choose --max-dollars USD [--samples N] [--model NAME] [--only ID]...
+# ruby tools/scoreboard/scoreboard.rb bank choose --max-dollars USD [--samples N] [--model NAME] [--only ID]... [--sheet] [--atlas]
 module Scoreboard
   REPO = File.expand_path('../..', __dir__)
   RUN_ROOT = File.expand_path('~/.capy/work/runs/scoreboard')
@@ -47,6 +47,8 @@ module Scoreboard
       parser.on('--forks N', Integer) { |value| options[:forks] = value }
       parser.on('--variant REF') { |value| options[:variant] = value }
       parser.on('--samples N', Integer) { |value| options[:samples] = value }
+      parser.on('--sheet') { options[:sheet] = true }
+      parser.on('--atlas') { options[:atlas] = true }
       parser.on('--model NAME') { |value| options[:model] = value }
       parser.on('--only ID') { |value| (options[:only] ||= []) << value }
     end.parse!(argv)
@@ -95,7 +97,7 @@ module Scoreboard
         abort 'usage: scoreboard bank choose --max-dollars USD' unless options[:max_dollars]
         begin
           rows = Bank.choose(states, roots:, samples: options.fetch(:samples, 3), model: options.fetch(:model, 'sonnet'), max_dollars: options[:max_dollars],
-                             history: options[:history], out:, **options.slice(:daily_cap))
+                             history: options[:history], out:, sheet: options[:sheet], atlas: (Bank.atlas_ways(roots) if options[:atlas]), **options.slice(:daily_cap))
         rescue Run::Refused => e
           abort "scoreboard: #{e.message}"
         end

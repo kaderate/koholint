@@ -2,7 +2,10 @@ require 'fileutils'
 require 'json'
 require 'time'
 require 'koholint'
+require 'set'
 require 'koholint/agents/claude_cli'
+require 'koholint/agents/context'
+require 'koholint/talk_log'
 require 'koholint/atlas'
 require 'koholint/autopilot'
 require 'koholint/config'
@@ -121,14 +124,13 @@ module Scoreboard
       untried = [place, *reachable].select { |at| log.work?(at) }
       looped = Array(memory.loop_watch.pending_hint&.dig(:places)).map { |at| at.split('-').map(&:to_i) }
       route = log.route(place, skip: looped)
-      fallback = log.least_visited(place, avoid: looped) unless route
       candidates = begin
         policy(before, entry['frame'], memory:).send(:build_candidates, state, {}).map { |candidate| candidate[:id] }
       rescue StandardError => e
         ["error: #{e.class}"]
       end
       { id: entry['id'], screen: entry['screen'], class: entry['class'], reachable: reachable.map { |at| name(at) }, untried: untried.map { |at| name(at) },
-        probe: probe_line(route, fallback), harness: harness(entry, before, state), candidates:, recorded: recorded_candidates(File.read(prompt_path(entry, dir))) }
+        probe: probe_line(route), harness: harness(entry, before, state), candidates:, recorded: recorded_candidates(File.read(prompt_path(entry, dir))) }
     end
 
     def table(rows)
@@ -138,12 +140,7 @@ module Scoreboard
       ['| state | screen | class | reachable | untried work | route probe | chain | candidates (rebuilt, no grid) |', '|---|---|---|---|---|---|---|---|', *lines].join("\n")
     end
 
-    def probe_line(route, fallback)
-      return "untried work in #{name(route[:goal])}" if route
-      return "none; least entered #{name(fallback[:goal])}" if fallback
-
-      'none'
-    end
+    def probe_line(route) = route ? "untried work in #{name(route[:goal])}" : 'none'
 
     def recorded_candidates(prompt)
       block = prompt[/^Candidate objectives.*?\n(.*?)(?:\n\n|\z)/m, 1].to_s
@@ -173,6 +170,7 @@ module Scoreboard
       id = choice['candidate'].to_s
       return [Integer(::Regexp.last_match(1)), Integer(::Regexp.last_match(2))] if id =~ /\Aplace-(\d+)-(\d+)\z/
       return side(place, id.delete_prefix('exit-'), later_log) || :unknown if id.start_with?('exit-')
+      return later_log.ways([Integer(::Regexp.last_match(1)), Integer(::Regexp.last_match(2))])[::Regexp.last_match(3).to_sym] || :unknown if id =~ /\Aside-(\d+)-(\d+)-(up|down|left|right)\z/
       return later_log.ways(place)[[Integer(::Regexp.last_match(1)) - 1, Integer(::Regexp.last_match(2))]] || :unknown if id =~ /\Adoor-(\d+)-(\d+)\z/
 
       predicate = choice['predicate'].to_h
@@ -182,10 +180,48 @@ module Scoreboard
       place
     end
 
+    # The way a choice aims through, for a way this run never crossed: [place, side or door key], else nil.
+    def way_of(entry, choice)
+      place = entry['place']
+      id = choice['candidate'].to_s
+      return [place, choice.dig('params', 'direction').to_sym] if choice['skill'] == 'explore' && Koholint::Geometry::OPPOSITE.key?(choice.dig('params', 'direction').to_s.to_sym)
+      return [place, id.delete_prefix('exit-').to_sym] if id.start_with?('exit-')
+      return [[Integer(::Regexp.last_match(1)), Integer(::Regexp.last_match(2))], ::Regexp.last_match(3).to_sym] if id =~ /\Aside-(\d+)-(\d+)-(up|down|left|right)\z/
+      return [place, [Integer(::Regexp.last_match(1)) - 1, Integer(::Regexp.last_match(2))]] if id =~ /\Adoor-(\d+)-(\d+)\z/
+
+      nil
+    end
+
+    # Where the archived runs went through each way they crossed: [place, way] => destinations.
+    def atlas_ways(roots = Runs::ROOTS)
+      Runs.dirs(roots).each_with_object({}) do |dir, ways|
+        log = Koholint::ExploreLog.from_events(Koholint::Trace.read(File.join(dir, 'trace.jsonl')))
+        log.instance_variable_get(:@observed).each { |(place, key), seen| (ways[[place, key]] ||= Set.new).merge(seen.keys) }
+      end
+    end
+
+    # The candidate's whole-island sheet at a choose_objective state where no route reaches untried work, from the events before the decision.
+    def with_sheet(entry, events, prompt)
+      return prompt unless entry['point'] == 'choose_objective'
+
+      before = prefix(entry, events)
+      log = Koholint::ExploreLog.from_events(before)
+      return prompt if log.route(entry['place'])
+
+      input = decision_of(entry, events)['input']
+      held = Koholint::Items.held_ids(input).map { |id| Koholint::Items.name(id, input) }
+      talk = Koholint::TalkLog.from_events(before)
+      block = Koholint::Agents::Context.island_block(log.sheet, held:, texts: ->(place) { talk.texts_in(place) }).first or return prompt
+      prompt.include?("\n\nFinished objectives:") ? prompt.sub("\n\nFinished objectives:", "\n\n#{block}\n\nFinished objectives:") : "#{prompt}\n\n#{block}"
+    end
+
     def side(place, direction, log) = Koholint::Geometry::OPPOSITE.key?(direction.to_s.to_sym) ? log.ways(place)[direction.to_s.to_sym] : nil
 
-    # toward: on the way out; dead: a dead end; neutral: anything else.
-    def score(entry, aim, outcome)
+    # toward: a place on the run's way out; dead: a place the run entered afterwards that was not on it; neutral: the state's place, an unknown way or
+    # anything else.
+    # atlas: with an unknown way, toward when an archived run crossed it into a place this run had not entered before the state.
+    def score(entry, aim, outcome, atlas: nil)
+      return 'toward' if atlas && aim == :unknown && Array(atlas[:ways][atlas[:way]]).any? { |to| !atlas[:seen].include?(to) }
       return 'neutral' if aim == :unknown || aim == entry['place']
       return 'toward' if outcome[:escape]&.include?(aim)
       return 'dead' if outcome[:after].include?(aim)
@@ -205,7 +241,7 @@ module Scoreboard
 
     # No call starts once max_dollars is spent, so the calls in flight can pass it; the spend goes to the history the daily cap counts.
     def choose(states, roots:, samples:, model:, max_dollars:, history:, daily_cap: Run::DEFAULTS[:daily_cap], parallel: 6, day: Time.now.strftime('%Y%m%d'),
-               client: nil, out: $stdout)
+               client: nil, out: $stdout, sheet: false, atlas: nil)
       Run.daily_cap!(history, day, max_dollars, daily_cap)
       out.puts "bank choose: #{states.size} state(s) x #{samples} sample(s), #{max_dollars} USD at most (soft: up to #{parallel} calls in flight can pass it)"
       jobs = states.flat_map { |entry| Array.new(samples) { |k| [entry, k] } }
@@ -215,7 +251,9 @@ module Scoreboard
       prepared = states.to_h do |entry|
         dir = dir_for(entry, roots)
         events = Koholint::Trace.read(File.join(dir, 'trace.jsonl'))
-        [entry['id'], { prompt: File.read(prompt_path(entry, dir)), outcome: outcome(entry, events), log: Koholint::ExploreLog.from_events(events), schema: schema(entry) }]
+        prompt = File.read(prompt_path(entry, dir))
+        [entry['id'], { prompt: sheet ? with_sheet(entry, events, prompt) : prompt, outcome: outcome(entry, events), log: Koholint::ExploreLog.from_events(events), schema: schema(entry),
+                        seen: events.filter_map { |event| Measure.place_of(event) if event['frame'].to_i < entry['frame'] }.uniq, atlas: }]
       end
       Array.new(parallel) do
         Thread.new do
@@ -249,8 +287,9 @@ module Scoreboard
       return row.merge('score' => nil) unless choice
 
       aim = target(entry, choice, ready[:log])
+      atlas = ready[:atlas] && { ways: ready[:atlas], way: way_of(entry, choice), seen: ready[:seen] }
       row.merge('choice' => choice.slice('candidate', 'title', 'predicate', 'skill', 'params'), 'aim' => aim.is_a?(Array) ? name(aim) : aim.to_s,
-                'score' => score(entry, aim, ready[:outcome]), 'justification' => choice['justification'].to_s[0, 200])
+                'score' => score(entry, aim, ready[:outcome], atlas:), 'justification' => choice['justification'].to_s[0, 200])
     end
 
     def summary(states, rows)

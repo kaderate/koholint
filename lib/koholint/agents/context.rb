@@ -26,13 +26,13 @@ module Koholint
       QUOTE_LIMIT = 80
 
       def self.build(state:, grid:, objective:, history:, attempts:, manual:, last_results:, max_chars: 9000, ledger: nil, refusals: [], plan: nil, triggers: nil, talk_log: nil, locked: nil, locked_frames: nil, goal: nil, leads: [], stamp: nil, entities: [], signs: [],
-                     place_name: nil, candidates: nil, resolve: nil, hp_lost: 0, died: false, alerts: [], route: nil, learned: nil)
+                     place_name: nil, candidates: nil, resolve: nil, hp_lost: 0, died: false, alerts: [], route: nil, learned: nil, island: [])
         link = state.cell
         place = state.place
         results = last_results.last(RESULT_LIMIT).map { |r| r.transform_keys(&:to_sym) }
         fixed = [header(state, link, triggers, place, locked, locked_frames, place_name, hp_lost, died, alerts), grid_block(grid, link, ledger, place), neighbours(grid, link, results, ledger, place),
                  *things_block(grid, talk_log, place, stamp, entities, signs), objective_block(objective, attempts, plan, goal, route), *leads_block(leads, place, resolve),
-                 *candidates_block(candidates), *learned_block(learned)]
+                 *candidates_block(candidates), *learned_block(learned), *island]
         finished = history.map { |h| "- #{h[:id]} #{h[:outcome]}#{h[:reason] ? " (#{h[:reason] == 'stall' ? "stall: #{Objectives.stall_cause(h)}" : h[:reason]})" : ''}: #{h[:title]}#{' (picked by the harness)' if h[:autopilot]}" }
         refused = refusals.last(KEEP_REFUSALS).map { |r| "- #{r[:title]} #{r[:predicate].to_json}: #{r[:reason]}" }
         lines = results.map { |r| "- #{result_line(r)}" }
@@ -255,6 +255,33 @@ module Koholint
         ["Candidate objectives (give one id in candidate; the harness then follows it by itself):\n#{candidates.join("\n")}"]
       end
       private_class_method :candidates_block
+
+      # The whole-island sheet (ExploreLog#sheet), each side a candidate id; texts: the texts read in each place, held: the item names Link holds now.
+      def self.island_block(sheet, held:, texts: {})
+        return [] if sheet.empty?
+
+        named = ->(context) { context && Array(context['held']).map { |id| Items.name(id) }.join(', ').then { |names| names.empty? ? 'nothing' : names } }
+        now = held.empty? ? 'nothing' : held.join(', ')
+        lines = sheet.flat_map do |entry|
+          where = entry[:place].join('-')
+          sides = entry[:sides].map { |side, cells| "- side-#{where}-#{side}: place #{where}, #{side} side never crossed (#{cells(cells)} open on its edge)" }
+          given = entry[:given].map do |way|
+            then_ = way[:context] && named.(way[:context]) != now ? " (held then: #{named.(way[:context])})" : ''
+            case way[:kind]
+            when :no_path then "no path from the #{way[:came]} landing to the #{way[:via].is_a?(Array) ? "door above (#{way[:via].join(',')})" : "#{way[:via]} side"}"
+            when :pocket then "the #{way[:side]} landing led nowhere#{then_}"
+            when :push then "a push #{way[:direction]} at (#{way[:cell].join(',')}) did not move#{then_}"
+            else "walking #{way[:direction]} from (#{way[:cell].join(',')}) only opened a text#{then_}"
+            end
+          end
+          read = Array(texts[entry[:place]]).last(2).map { |text| "\"#{text.tr("\n", ' ')[0, QUOTE_LIMIT]}\"" }
+          given << "texts read there: #{read.join(' ')}" if given.any? && read.any?
+          given.empty? ? sides : [*sides, "  place #{where} given up: #{given.join('; ')}"]
+        end
+        ["Whole island (no route reaches untried work; every place Link saw with a side never crossed or a way given up, whatever the routes say). " \
+         "Give a side id in candidate: the harness walks there over every crossing Link ever made and explores that side. Something you hold or read may open a way you gave up. " \
+         "Held now: #{now}.\n#{lines.join("\n")}"]
+      end
 
       def self.learned_block(learned)
         return [] if learned.nil? || learned.empty?

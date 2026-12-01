@@ -102,7 +102,7 @@ Every policy inherits the no-op hooks of `policies/base.rb` (`observe`, `prepare
   `Policies::Memory.from_events` (ledger, triggers, talk log, explore log, leads, place cards, loop and zero watches, and each gained item's name words
   read from its pickup text, `Items.pickup_names`, the candidates whose objective stalled and the `hurt` notables). Its
   concerns are mixed in from `policies/delegated/`: `dialogue.rb` (pages, sheets, cached readings), `waits.rb` (screens,
-  locks, hemmed), `outcomes.rb` (what each result teaches the memory) and `guidance.rb` (loop breaks, zero caps, objective
+  locks, hemmed), `outcomes.rb` (what each result teaches the memory) and `guidance.rb` (loop breaks and zero caps, which aim only at places with untried work, objective
   follow-up, alerts). Before asking the model it lets the harness answer: screen waits, game over, dialogue advance, lock and
   settle waits, revisits, hemmed probes, loop breaks, zero caps, the explore autopilot (`autopilot.rb`, which also takes a
   visible heart below full health, fights on sight, only with the sword on A or B, through a `fight` hook in the skill context that explore checks every frame the enemies one strike or two
@@ -116,7 +116,8 @@ Every policy inherits the no-op hooks of `policies/base.rb` (`observe`, `prepare
 **Candidates** — `candidates.rb` builds the `choose_objective` menu: people, signs and unidentified things here, exits and
 doors, chests, known places with untried work, people and signs of other places from their last card, unidentified things
 seen still in one place, people who asked Link for something (`need` leads), places that leads point to, and souvenirs: a person whose
-text in another branch names an item Link holds, in place of that person's own candidate. Each candidate has an id, a label, a predicate and a `target`; an unknown id is a refusal.
+text in another branch names an item Link holds, in place of that person's own candidate. When no route reaches untried work it adds the sides of the whole-island sheet (`ExploreLog#sheet`:
+every known place with a side never crossed or a way given up, routes ignored), listed in their own prompt block. Each candidate has an id, a label, a predicate and a `target`; an unknown id is a refusal.
 
 **Objectives and leads** — `objectives.rb`: a short goal with a predicate the harness checks from memory (`leave_place`,
 `reach_place`, `reach_cell`, `dialogue_closed`, `new_place`, `new_text`, …); the engine traces started, achieved, abandoned and
@@ -126,7 +127,7 @@ does not (the walkthrough rule), withholds the claim of one naming a person, rol
 text read names, and `koholint check-leads` audits traces for it.
 
 **Agents** (`agents/`) — `context.rb` renders state for the model (grid map, neighbours, things on screen, goal, leads,
-results, plan), `prompts.rb` holds the system prompts, `claude_cli.rb` calls `claude -p` with a JSON schema and reports cost
+results, plan, and the whole-island sheet with the texts read in each place, `TalkLog#texts_in`), `prompts.rb` holds the system prompts, `claude_cli.rb` calls `claude -p` with a JSON schema and reports cost
 and latency.
 
 **Run storage** — `run.rb`: `runs/<id>/` holds `manifest.json` (flow version, ROM hash, harness sha and dirty flag, model,

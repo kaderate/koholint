@@ -726,7 +726,7 @@ class DelegatedAutopilotTest < Minitest::Test
     assert_equal :achieved, @objectives.update(healed, frame: 300)
   end
 
-  def test_a_loop_with_no_untried_work_anywhere_goes_to_the_least_entered_place_outside_it_on_every_detection
+  def test_a_loop_with_no_untried_work_anywhere_is_left_to_the_model
     log = Koholint::ExploreLog.new
     log.absorb({ from: { room: 163, map: 16 }, exits: [{ row: 3, col: 0, direction: :left, outcome: :left, to: [164, 16] }, { row: 0, col: 5, direction: :up, outcome: :left, to: [165, 16] }],
                  survey: { sides: { left: [{ row: 3, col: 0 }], up: [{ row: 0, col: 5 }] }, doors: [] } })
@@ -735,18 +735,12 @@ class DelegatedAutopilotTest < Minitest::Test
     client = ScriptedClient.new(objective: new_place, default: walk)
     @objectives = Koholint::Objectives.new(trace: trace)
     p = Koholint::Policies::Delegated.new(client:, registry: Koholint::Skills::Registry.default, objectives: @objectives, manual: '', memory: Koholint::Policies::Memory.new(explore_log: log))
-    broken = [165, 163, 164, 163, 164, 163, 164, 163, 164, 163, 164, 163, 164, 163, 164, 163, 164].each_with_index.filter_map do |room, i|
+    results = [165, 163, 164, 163, 164, 163, 164, 163, 164, 163, 164, 163, 164, 163, 164, 163, 164].each_with_index.map do |room, i|
       now = state(frame: 100 + (i * 200), room_id: room)
       p.observe(now, frame: now.frame)
-      context = { grid: }
-      result = p.decide(p.decision_point_for(now), now, context)
-      [i, result, context] if result[:agent] == 'delegated'
+      p.decide(p.decision_point_for(now), now, { grid: })
     end
-    assert_equal [9, 16], broken.map(&:first), 'each detection is acted on'
-    _, result, context = broken.first
-    assert_equal [{ kind: 'reach_place', place: [165, 16] }, { place: [165, 16] }], [result[:choice][:predicate], context[:aim]]
-    assert_equal 'loop in 163-16, 164-16: no place has untried work: explore toward 165-16, the reachable place entered least', result[:justification]
-    assert_equal [{ kind: 'reach_place', place: [165, 16] }, { kind: 'place', place: [165, 16] }], [@objectives.current[:predicate], @objectives.current[:target]]
+    assert_empty results.select { |result| result[:justification].to_s.start_with?('loop in') }, 'no loop break without untried work anywhere'
   end
 
   def test_a_resume_reads_back_the_heal_detours_and_the_re_offers

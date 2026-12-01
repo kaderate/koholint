@@ -43,6 +43,7 @@ module Koholint
       @known = []
       @arrivals = {}
       @pockets = {}
+      @given = {}
       @suspects = {}
       @assumed = []
       @doubted = {}
@@ -125,7 +126,10 @@ module Koholint
       Array(Ledger.pick(result, :offered)).each { |object| offer(place, cell_of(object)) }
       Array(Ledger.pick(result, :walls)).each { |wall| (@walls[place] << cell_of(wall)).uniq! }
       hit = Ledger.pick(result, :dialogue_frontier)
-      @dialogue_hits[[place, cell_of(hit), Ledger.pick(hit, :direction).to_s.to_sym]] += 1 if hit.is_a?(Hash)
+      if hit.is_a?(Hash)
+        @dialogue_hits[[place, cell_of(hit), Ledger.pick(hit, :direction).to_s.to_sym]] += 1
+        @given[[place, :text, cell_of(hit), Ledger.pick(hit, :direction).to_s]] ||= @context
+      end
       Array(Ledger.pick(result, :clears)).each do |use|
         cell = cell_of(Ledger.pick(use, :target) || {})
         Ledger.pick(use, :effect) ? @failed[place].delete(cell) : (@failed[place] << cell).uniq!
@@ -386,18 +390,17 @@ module Koholint
       { goal: hops.last[:to], next: hops.first[:to], via: hops.first[:via], **(lifted ? { lifted: true } : {}) }
     end
 
-    # Where a loop goes when no place has untried work: the reachable place entered least, nearest first, outside the loop.
-    # A place whose landing from here was left by the side Link came in, with nothing reached from it, is no destination: Link would only come back.
-    def least_visited(from, avoid: [])
-      far = hops(from).reject { |place, _| place == from || avoid.include?(place) }
-      far.sort_by { |place, count| [@visits[place], count, place] }.each do |place, _|
-        hops = path(from, goal: place) or next
-        way = hops.last[:via]
-        next if way.is_a?(Symbol) && Geometry::OPPOSITE.key?(way) && pocket_side(place, @arrivals[[place, Geometry::OPPOSITE.fetch(way)]])
-
-        return route(from, goal: place)
+    # The island as the memory holds it, for a call where no route reaches untried work: every known place with a side never crossed or a
+    # way given up there, routes ignored. Cuts are cleared by a new item or milestone, so they were all found with what Link holds now.
+    def sheet
+      @known.filter_map do |place|
+        survey = @surveys[place]
+        sides = PlaceKinds.grid?(place) && survey ? survey[:sides].filter_map { |side, cells| [side, cells.size] if cells.any? && !side_crossed?(place, side) } : []
+        given = @cut_off.select { |where, _, _| where == place }.map { |_, came, via| { kind: :no_path, came:, via: } } +
+                @pockets.select { |(where, _), _| where == place }.map { |_, side| { kind: :pocket, side:, context: @given[[place, :pocket, side]] } } +
+                @given.select { |key, _| key[0] == place && %i[push text].include?(key[1]) }.map { |key, context| { kind: key[1], cell: key[2], direction: key[3], context: } }
+        { place:, sides:, given: } if sides.any? || given.any?
       end
-      nil
     end
 
     # Ways that led to one place first (a way back is assumed only across a crossing its hypothesis predicted), then ways that led to two.
@@ -480,7 +483,10 @@ module Koholint
       return if @through.include?([place, side])
 
       idle = Ledger.pick(result, :stopped_by).to_s == 'no_frontier' && Ledger.pick(result, :cells_walked).to_i.zero?
-      @pockets[[place, cell]] ||= side if ((idle && route(place)) || Ledger.pick(result, :dead_end)) && again?(@suspects, [place, cell], place)
+      return unless ((idle && route(place)) || Ledger.pick(result, :dead_end)) && again?(@suspects, [place, cell], place)
+
+      @pockets[[place, cell]] ||= side
+      @given[[place, :pocket, side]] ||= @context
     end
 
     def pocket_side(place, cell) = @pockets[[place, cell]] || (landing_side(place, cell) if @suspects.key?([place, cell]))
@@ -546,6 +552,7 @@ module Koholint
     def note_failed_push(place, result)
       push = Ledger.pick(result, :failed_push) or return
       (@failed_pushes[place] ||= []) << [@visits[place], [Ledger.pick(push, :row), Ledger.pick(push, :col)], Ledger.pick(push, :direction).to_sym]
+      @given[[place, :push, [Ledger.pick(push, :row), Ledger.pick(push, :col)], Ledger.pick(push, :direction).to_s]] ||= @context
     end
 
     def note_knocks(place, result)

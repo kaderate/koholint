@@ -122,6 +122,18 @@ class StallBankTest < Minitest::Test
     end
   end
 
+  def test_an_unknown_way_an_archived_run_crossed_into_a_place_new_to_this_run_scores_toward_with_the_atlas
+    outcome = { escape: nil, after: [] }
+    choice = { 'candidate' => 'side-5-0-down' }
+    way = Scoreboard::Bank.way_of(entry, choice)
+    assert_equal [[5, 0], :down], way
+    assert_equal :unknown, Scoreboard::Bank.target(entry, choice, Koholint::ExploreLog.new)
+    atlas = ->(seen) { { ways: { [[5, 0], :down] => Set[[21, 0]] }, way:, seen: } }
+    assert_equal 'toward', Scoreboard::Bank.score(entry, :unknown, outcome, atlas: atlas.([[1, 0]]))
+    assert_equal 'neutral', Scoreboard::Bank.score(entry, :unknown, outcome, atlas: atlas.([[21, 0]]))
+    assert_equal 'neutral', Scoreboard::Bank.score(entry, :unknown, outcome)
+  end
+
   def test_scored_answers_are_summed_per_class
     rows = [{ 'id' => 'aaaa-100', 'score' => 'toward', 'usd' => 0.02 }, { 'id' => 'aaaa-100', 'score' => 'dead', 'usd' => 0.03 }, { 'id' => 'aaaa-100', 'score' => nil, 'usd' => 0 }]
     summary = Scoreboard::Bank.summary([entry], rows).first
