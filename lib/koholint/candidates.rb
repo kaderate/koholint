@@ -116,10 +116,15 @@ module Koholint
 
     def people_here(place, entities, talk_log, stamp)
       entities.select { |entity| entity[:kind].to_s == 'npc' && entity[:cell] }.uniq { |entity| entity[:type] }.filter_map do |entity|
+        row, col = entity[:cell]
+        if entity[:pickup]
+          next { id: "item-t#{entity[:type]}", who: "the item (type #{entity[:type]})", label: "take the item lying at (#{row},#{col}) (type #{entity[:type]}): walk up to it, not taken yet",
+                 title: "Take the item at (#{row},#{col})", predicate: { kind: 'new_text' }, target: { kind: 'person', place:, type: entity[:type], cell: [row, col], pickup: true } }
+        end
+
         status = talk_log.status(place:, entity: entity[:type], stamp:)
         next unless HERE_WORTH.include?(status)
 
-        row, col = entity[:cell]
         who = talk_log.name_of(place, entity[:type]) || "person (type #{entity[:type]})"
         { id: "person-t#{entity[:type]}", who:, label: "talk to #{who} at (#{row},#{col}), #{status_text(status)}", title: "Talk to #{who}"[0, 80],
           predicate: { kind: 'new_text' }, target: { kind: 'person', place:, type: entity[:type], cell: [row, col] } }

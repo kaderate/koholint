@@ -86,6 +86,8 @@ module Koholint
       @new_text = false
       @sign_read = false
       @talked_to = @tried = false
+      @held = nil
+      @gained = false
       @repeat = 0
       @last_key = nil
       @last_state_part = nil
@@ -165,6 +167,7 @@ module Koholint
       own = self.class.own?(@current)
       @last_change_frame = frame if first_visit || (!own && (closer || wider))
       @dialogue_seen ||= state.dialog_open?
+      note_held(state) if @current.dig(:target, :pickup)
 
       return finish(:failed, frame:) if died?(state)
       return finish(:achieved, frame:) if achieved?(state, place, cell, first_visit)
@@ -209,8 +212,14 @@ module Koholint
       when 'reach_cell' then place == target && cell == [predicate[:row], predicate[:col]]
       when 'dialogue_closed' then @dialogue_seen && !state.dialog_open?
       when 'new_place' then first_visit
-      when 'new_text' then %w[sign chest].include?(@current.dig(:target, :kind).to_s) ? @sign_read : @new_text
+      when 'new_text' then %w[sign chest].include?(@current.dig(:target, :kind).to_s) ? @sign_read : (@current.dig(:target, :pickup) ? @gained : @new_text)
       end
+    end
+
+    # An item lying on the ground ends its objective when an item is gained, never on a text met on the way (a scene can open one before Link reaches it).
+    def note_held(state)
+      held = Dialogues.items(state.inventory, state.item_a, state.item_b)
+      @gained ||= (held - (@held ||= held)).any?
     end
 
     def finish(outcome, frame:, reason: nil)

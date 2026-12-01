@@ -190,6 +190,7 @@ module Koholint
 
             cell = target[:kind] == 'person' ? entities_now.find { |entity| entity[:type] == target[:type] && entity[:cell] }&.dig(:cell) : target[:cell]
             return unless cell
+            return { choice: { skill: 'touch', params: { row: cell[0], col: cell[1], type: target[:type] } } } if target[:pickup]
             if target[:try] && @objectives.talked_to?
               return { choice: { skill: 'use_item', params: { item: Items.name(target[:item]) } } } if target[:item]
 

@@ -209,6 +209,14 @@ class CandidatesTest < Minitest::Test
     assert_equal [false] + [true] * (found.size - 1), offered.map { |c| c[:leaves_unexhausted] }
   end
 
+  def test_an_npc_with_a_pickup_fact_is_offered_as_an_item_to_walk_up_to_not_as_a_person
+    found = build(entities: [{ type: 49, kind: 'npc', cell: [5, 5], pickup: 1 }])
+    item = found.find { |c| c[:id] == 'item-t49' }
+    assert_match(/take the item lying at \(5,5\)/, item[:label])
+    assert item.dig(:target, :pickup)
+    assert_empty(found.select { |c| c[:id] == 'person-t49' })
+  end
+
   def test_exits_are_marked_until_every_person_here_is_exhausted
     talk_log = Koholint::TalkLog.new
     stamp = ['none', 1]

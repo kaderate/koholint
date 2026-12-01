@@ -1,6 +1,6 @@
 # Agent skills
 
-The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-123`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-124`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 
 - Learned capabilities (`data/capabilities.json`, `bin/koholint capability list`): an `operational` entry is a composite of the skills below, offered in the skill schema and listed under "Learned skills" only while its trigger item is held (flow-49) and its object is on screen (today `sword_on_object_92 row col direction`: stand next to object 92, face it, use the sword, step into its cell). `explore` and `goto` also run it themselves when blocked facing such a cell, and the planner routes through those cells as a last resort. `learn` and `capability publish|retire` are offline commands.
@@ -151,6 +151,13 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   context lists it as "hurt Link for N" (flow-118 removed the refusal of a model attack on it at or below its hit). It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
+- flow-124: an npc type with a verified `pickup` fact in data/entities.json (type 49: item gains with it on screen in two from-boot
+  lineages, 1407 and f5ce) is listed as an item lying on the ground, taken by walking up to it, and offered as `item-t49` ("take the item
+  lying at (r,c) ... walk up to it") instead of `person-t49`. The autopilot follows it with touch (a moving skill: it routes around a threat's
+  reach and holds the shield near one; talk_to does neither, and lost 12 hp to the type 197 urchin in front of the item in conf-g and in the
+  first fork), and its objective ends only when an item is gained, never on another text: in conf-g a scene that opened before Link reached the item (an owl, at two cells) gave the text that
+  closed "Talk to person (type 49)" as achieved, and the model then left it as already talked to; conf-h skipped the "person" while it was
+  looking for an item.
 - flow-123: a creature with a verified `push` fact in data/entities.json (type 197, the urchin: 100 frames per cell with the shield
   raised, KOHO-184) gives way to a straight walk. Its cells are passable to goto and explore only with the shield held (the fact replaces
   flow-35's "still enemy" guess, which picked the same type), and a moving skill with that creature on the cell ahead keeps pressing
