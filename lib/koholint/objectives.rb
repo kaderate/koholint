@@ -11,7 +11,7 @@ module Koholint
       'new_place' => %i[],
       'new_text' => %i[]
     }.freeze
-    TARGET_KINDS = %w[exit door person sign chest examine place lead].freeze
+    TARGET_KINDS = %w[exit door person sign chest examine place lead side].freeze
 
     ATTEMPT_LIMIT = 10
     STALL_FRAMES = 3600
