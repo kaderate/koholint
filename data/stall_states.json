@@ -648,6 +648,114 @@
         "to": 12044
       },
       "source": "D12 exit window: span 9183-12044 between new places of conf-c (2861 frames, 0.19 USD, D12, below diagnose's 4000-frame mark, same templates); model decision with its recorded prompt, KOHO-199's pick rule; KOHO-204, 2026-12-01"
+    },
+    {
+      "id": "a0b5-41289",
+      "run": "20261201-184114-a0b5",
+      "lineage": "20261201-184114-a0b5",
+      "frame": 41289,
+      "point": "choose_skill",
+      "place": [
+        211,
+        0
+      ],
+      "screen": "D14",
+      "class": "direction",
+      "stall": {
+        "from": 40564,
+        "to": 48655
+      },
+      "source": "scoreboard diagnose stall 40564-48655 of conf-e (8091 frames, 2.03 USD, D14 C14 C13 D13 B11 B12); Link at the Flagello lock, its text just reread; model decision with its recorded prompt; KOHO-208, 2026-12-01"
+    },
+    {
+      "id": "a0b5-43159",
+      "run": "20261201-184114-a0b5",
+      "lineage": "20261201-184114-a0b5",
+      "frame": 43159,
+      "point": "choose_skill",
+      "place": [
+        210,
+        0
+      ],
+      "screen": "C14",
+      "class": "direction",
+      "stall": {
+        "from": 40564,
+        "to": 48655
+      },
+      "source": "scoreboard diagnose stall 40564-48655 of conf-e (8091 frames, 2.03 USD, D14 C14 C13 D13 B11 B12); loop C13/C14/D14 after the loop break pointed at B13; model decision with its recorded prompt; KOHO-208, 2026-12-01"
+    },
+    {
+      "id": "a0b5-44665",
+      "run": "20261201-184114-a0b5",
+      "lineage": "20261201-184114-a0b5",
+      "frame": 44665,
+      "point": "choose_skill",
+      "place": [
+        194,
+        0
+      ],
+      "screen": "C13",
+      "class": "direction",
+      "stall": {
+        "from": 40564,
+        "to": 48655
+      },
+      "source": "scoreboard diagnose stall 40564-48655 of conf-e (8091 frames, 2.03 USD, D14 C14 C13 D13 B11 B12); one half heart, lower C13 with no way west; model decision with its recorded prompt; KOHO-208, 2026-12-01"
+    },
+    {
+      "id": "42f2-47271",
+      "run": "20261201-161904-42f2",
+      "lineage": "20261201-161904-42f2",
+      "frame": 47271,
+      "point": "choose_skill",
+      "place": [
+        209,
+        0
+      ],
+      "screen": "B14",
+      "class": "direction",
+      "stall": {
+        "from": 44469,
+        "to": 49818
+      },
+      "source": "scoreboard diagnose stall 44469-49818 of conf-d (5349 frames, 0.33 USD, B13 B14 B15 A15 A14); model decision with its recorded prompt; KOHO-208, 2026-12-01"
+    },
+    {
+      "id": "f5ce-45878",
+      "run": "20261201-095902-f5ce",
+      "lineage": "20261201-095902-f5ce",
+      "frame": 45878,
+      "point": "choose_skill",
+      "place": [
+        211,
+        0
+      ],
+      "screen": "D14",
+      "class": "direction",
+      "stall": {
+        "from": 44947,
+        "to": 52679
+      },
+      "source": "scoreboard diagnose stall 44947-52679 of conf-c (7732 frames, 0.63 USD, D14 C14 C13 D13); one heart at the Flagello lock; model decision with its recorded prompt; KOHO-208, 2026-12-01"
+    },
+    {
+      "id": "f5ce-47509",
+      "run": "20261201-095902-f5ce",
+      "lineage": "20261201-095902-f5ce",
+      "frame": 47509,
+      "point": "choose_skill",
+      "place": [
+        210,
+        0
+      ],
+      "screen": "C14",
+      "class": "direction",
+      "stall": {
+        "from": 44947,
+        "to": 52679
+      },
+      "source": "scoreboard diagnose stall 44947-52679 of conf-c (7732 frames, 0.63 USD, D14 C14 C13 D13); loop C13/C14/D14 at one heart; model decision with its recorded prompt; KOHO-208, 2026-12-01"
     }
   ]
 }
