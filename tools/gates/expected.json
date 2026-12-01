@@ -307,5 +307,35 @@
       "deaths": 1,
       "delivery": null
     }
+  },
+  "flow-121": {
+    "respawn-171": {
+      "calls": 68,
+      "low": 0,
+      "lost": 12,
+      "deaths": 0,
+      "delivery": 100084
+    },
+    "post-gain-172": {
+      "calls": 64,
+      "low": 0,
+      "lost": 4,
+      "deaths": 0,
+      "delivery": 99292
+    },
+    "sword-obtained": {
+      "calls": 33,
+      "low": 6,
+      "lost": 4,
+      "deaths": 0,
+      "delivery": null
+    },
+    "no-sword-225": {
+      "calls": 19,
+      "low": 5,
+      "lost": 24,
+      "deaths": 1,
+      "delivery": null
+    }
   }
 }

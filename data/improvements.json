@@ -637,5 +637,20 @@
     "trials": [],
     "verdict": null,
     "evidence": "Stall bank, bank choose --sheet --atlas, sonnet, 3 samples at the 4 choose_objective states with no route (bfde-40689, 27ab-32683, 27ab-47894, f5ce-48286; 3 root lineages, effective n about 3 states), criterion B written first (KOHO-201 criterion.md, sha256 656c9a0a). It shows the model picks from the sheet: 11 of 12 answers aim at a side an archived run crossed into a place the lineage had never entered (8 of 12 on the uncapped, untrimmed rendering, 6 of 12 on an earlier one), against about 5.9 of 12 for a uniform pick among the offered sides, 0 dead. Main 0 of 12 is zero by construction: its menu offered no such way. It does not show that Link gets out: 3 of the 11 picks are routable from the state with the cut lifting (f5ce, A11 up; 16 of 16 offered sides there, against 0 without it), 0 at bfde-40689 (no offered side routable, pockets included), 0 at the 27ab states (3 of 21 routable, none picked). 1.34 USD for three passes."
+  },
+  {
+    "id": "exhaust-at-the-first-dry-talk",
+    "kind": "rule",
+    "stall": {
+      "run": "20261201-161904-42f2",
+      "from": 8210,
+      "to": 13530,
+      "class": "direction"
+    },
+    "status": "testing",
+    "change": "flow-121: a person is exhausted at the first talk that gives nothing new (a text or a conversation already read); the harness revisit reopens them on a milestone or an item change, the menu also on a new lead. Deletes the dry >= 2 clause for people cycling older texts, the same-stamp and same-conversation clauses and the repeat status with its menu label. The D12 kid (179/0, type 115) cycles 4 tips and cost 6 harness talks of about 400 frames in all 10 from-zero lineages; Marine and Tarkin in the start house 163/16 cost 3 more.",
+    "trials": [],
+    "verdict": null,
+    "evidence": "Trace replay, 0 USD, criterion written first (KOHO-205 criterion.txt): over the 10 from-zero traces and cc89, 1,521-2,477 frames of harness talks saved per run, nearly all before frame 14,000; the rule exhausts earlier than flow-120 at 50 points and none of the 47 later talks under the same items and milestone gave a new text, conversation, item, milestone or place (detector control: Tarkin's shield, 10 talks flagged). Reviewer replay (KOHO-206) over 972 traces: 8,228 such points, 10,791 later talks, no loss attributable to the rule. Limits: the replay sees only talks the old rule made (selection bias: a text that only a talk no run made would reveal cannot show); 11 distinct people in 8 early-game places, 5 of them carrying 99 % of the later talks; the 972 traces are forks of a few lineages; nothing past about D15 (100k frames) is tested. 4 stub gates identical to flow-120; scoreboard bank identical on 36 states by construction (the bank rebuilds no people here). No fork or from-zero trial yet."
   }
 ]

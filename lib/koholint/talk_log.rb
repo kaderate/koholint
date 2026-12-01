@@ -208,11 +208,25 @@ module Koholint
       entities.filter_map { |entity| (name = name_of(place, entity[:type])) && entity[:cell] && "#{name} (#{entity[:cell][0]},#{entity[:cell][1]})" }
     end
 
-    def status(place:, entity:, stamp:) = assess(talks_with(place, entity), stamp)[:status]
+    def self.assess(talks, stamp)
+      return { status: :never } if talks.empty?
+
+      keys = talks.map { |talk| talk[:key] }
+      seen = talks.map { |talk| talk[:conversation] }
+      fresh = keys.each_index.map { |i| !Dialogues.known?(keys[i], keys.first(i)) && !(seen[i] && seen.first(i).include?(seen[i])) }
+      dry = fresh.reverse.take_while { |new| !new }.size
+      status = if stamp && stamp != talks.last[:stamp] then :changed
+               elsif fresh.last then :new
+               else :exhausted
+               end
+      { status:, count: talks.size, fresh: fresh.last, dry: }
+    end
+
+    def status(place:, entity:, stamp:) = self.class.assess(talks_with(place, entity), stamp)[:status]
 
     def last_status(place:, entity:)
       talks = talks_with(place, entity)
-      talks.empty? ? :never : assess(talks, talks.last[:stamp])[:status]
+      talks.empty? ? :never : self.class.assess(talks, talks.last[:stamp])[:status]
     end
 
     # Items or milestone changed since the last talk (new leads do not count): the person may say something new, until Link talks again.
@@ -250,35 +264,16 @@ module Koholint
       silent.empty? ? text : "#{text}; no response from #{silent.map { |r, c| "(#{r},#{c})" }.join(', ')}"
     end
 
-    def assess(talks, stamp)
-      return { status: :never } if talks.empty?
-
-      keys = talks.map { |talk| talk[:key] }
-      seen = talks.map { |talk| talk[:conversation] }
-      fresh = keys.each_index.map { |i| !Dialogues.known?(keys[i], keys.first(i)) && !(seen[i] && seen.first(i).include?(seen[i])) }
-      dry = fresh.reverse.take_while { |new| !new }.size
-      changed = stamp && stamp != talks.last[:stamp]
-      same = talks.size >= 2 && talks[-1][:stamp] == talks[-2][:stamp] &&
-             (dry >= 2 || (!fresh.last && Dialogues.known?(keys[-1], [keys[-2]])) || (talks[-1][:conversation] && talks[-1][:conversation] == talks[-2][:conversation]))
-      status = if changed then :changed
-               elsif fresh.last then :new
-               elsif same then :exhausted
-               else :repeat
-               end
-      { status:, count: talks.size, fresh: fresh.last, dry: }
-    end
-
     def memory(talks, stamp)
       return if talks.empty?
 
-      found = assess(talks, stamp)
+      found = self.class.assess(talks, stamp)
       text = "#{found[:count]} #{found[:count] == 1 ? 'text' : 'texts'} read, last talk #{found[:fresh] ? 'gave new text' : 'gave nothing new'}"
       text += " (#{found[:dry]} #{found[:dry] == 1 ? 'talk' : 'talks'} in a row with nothing new)" if found[:dry].positive?
       case found[:status]
       when :changed then "#{text}, worth retrying: yes (something changed since the last talk)"
       when :new then "#{text}, worth retrying: yes"
       when :exhausted then "#{text}, exhausted"
-      else text
       end
     end
 
