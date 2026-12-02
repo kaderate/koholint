@@ -12,6 +12,7 @@ Run gates from the repository root, with `$KOHOLINT_ROM` set, one or two at a ti
 | post-gain-172 | 20261124-191800-abbe @94304 | `caffeinate -dims ruby tools/gates/gate.rb post-gain-172` |
 | sword-obtained | 20261111-194737-9ba1 @60404 | `caffeinate -dims ruby tools/gates/gate.rb sword-obtained` |
 | no-sword-225 | 20261126-212221-6913 @35338 | `caffeinate -dims ruby tools/gates/gate.rb no-sword-225` |
+| b16-seen-west | 20261202-031608-3fb8 @19291 | `caffeinate -dims ruby tools/gates/gate.rb b16-seen-west` |
 
 - `all` plays them in turn.
 - no-sword-225 starts in B15 (225/0) with no sword, among enemies (flow-113: no fight and no attack offer without the sword on A or B). Gates added later have numbers only from the flow that added them.
@@ -93,6 +94,11 @@ The numbers repeat only at the same code and the same data. Unlike `bin/koholint
 | flow-126 | post-gain-172 | 64 | 0 | 4 | 0 | 99292 |
 | flow-126 | sword-obtained | 33 | 6 | 4 | 0 | — |
 | flow-126 | no-sword-225 | 10 | 0 | 4 | 0 | — |
+| flow-127 | respawn-171 | 68 | 0 | 12 | 0 | 100084 |
+| flow-127 | post-gain-172 | 64 | 0 | 4 | 0 | 99292 |
+| flow-127 | sword-obtained | 33 | 6 | 4 | 0 | — |
+| flow-127 | no-sword-225 | 10 | 0 | 4 | 0 | — |
+| flow-127 | b16-seen-west | 95 | 0 | 0 | 0 | — |
 
 flow-123 changes no-sword-225 only: explore pushes the B15 urchin through to the lower sand, goes on to C16 (242/0) at 37,794 and gains the sword at 41,177, with no death (flow-122: no sword, 1 death).
 
@@ -101,6 +107,8 @@ flow-124 keeps every number (the item pickup of type 49: its candidate, its touc
 flow-125 keeps every number (the touch follow replaces the skill of a model call that reads a scene text where the objective's item lies).
 
 flow-126 changes no-sword-225 only, and the gate loses its sword path: flow-125 entered C16 (242/0) at 37,837 and gained the sword at 41,177; flow-126 never enters C16 in the 12,000 frames. The first B15 explore no longer writes (6,7) as a wall, pushes on into the lower sand and stops on damage at (6,7) (flow-125: budget at (4,6)). That damage gives the stub a call and resets the explore chain, so the hand-off moves: on flow-125 the chain hit its 6/6 cap and the stub chose "go right" in B16 (241/0) and C16; on flow-126 the autopilot's nearest untried exit in B16 is the left one, to A16 (240/0), where explore stalls at (3,2) from 40,999 to the end (11 budgets of 600 frames, no push-fact creature there). The lower numbers (10 calls, 4 hp lost) come from that stall, not from a gain. Since flow-126 no gate reaches C16 or the sword without the sword in hand (ROADMAP.md).
+
+flow-127 keeps every number. In no-sword-225 A16 is still unseen when the run enters B16 (38,314), so the exit onto it is not an exit onto a seen screen and the run still turns west; the B16 hand-off of conf-m and conf-n (A16 already seen) is covered by the gate flow-127 adds, b16-seen-west: conf-m entering B16 (241/0) at (0,7), no sword, A16 seen, C16 (242/0) not. On flow-126 code it goes west to A16 at 19,598 and reaches C16 only at 21,790 by way of B16 again, then leaves north and dies (24 calls, 7 at ≤8 hp, 16 hp lost, 1 death). On flow-127 it enters C16 at 19,422, and the stub's talk to the sword at (5,5) plays the owl scene. The stub never takes the item objective, though, and from (5,4) explore then stops `no_frontier` in one frame until the end. The 95 calls come from that stall, and flow-126 code stops the same way from the same state.
 
 What each number counts, from the fork frame on:
 - **calls:** decisions the stub answered.

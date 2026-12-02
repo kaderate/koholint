@@ -80,7 +80,8 @@ stitches dialogue pages into texts. Their behaviour per flow is in `docs/AGENT_S
 
 **Exit graph and puzzles** (`explore_log.rb`) — every crossing is an observation `(place, way) -> place`. A first crossing that
 contradicts its hypothesis (the assumed way back, or the neighbouring screen from `data/geometry.json`) raises a `puzzle`
-event; a second destination through the same way is a contradiction.
+event; a second destination through the same way is a contradiction. Explore reads the same neighbouring screen to rank a place's untried
+exits: one onto a screen the log already knows comes after the work toward an unseen one.
 
 **Exit bench** (offline, `bench.rb`, `exits.rb`, `data/exits.json`) — `koholint bench exits` forks a run at each visit of a
 puzzle place and measures each way with a `Bench::ExitTrial` policy and no model call. Trials keep their context and lineage;
