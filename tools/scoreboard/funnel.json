@@ -1,0 +1,13 @@
+{
+  "places_at": [10000, 30000, 50000],
+  "stages": [
+    {"id": "sand", "label": "sand", "kind": "walked", "place": [225, 0], "rows": [6, 7], "source": "action from/crossed/to cells of the B15 (225/0) lower sand in the from-zero runs of KOHO-222 and KOHO-225: the first such action is the 'lower sand walked' frame those reports give (conf-m 19,021, conf-n 42,298, conf-o 30,192, conf-p 39,603), rows 6-7 lie below the urchin row (type 197 at row 5, data/entities.json)"},
+    {"id": "b16", "label": "B16", "kind": "place", "place": [241, 0], "source": "place 241/0, the screen below B15, entered after the sand in every run that reached C16 (KOHO-222, KOHO-225)"},
+    {"id": "c16", "label": "C16", "kind": "place", "place": [242, 0], "source": "place 242/0, where item 1 was gained (data/items.json sword probe, run 20261111-142812-34ca)"},
+    {"id": "sword", "label": "sword", "kind": "item", "item": 1, "source": "item_gained of item 1 (data/items.json, verified)"},
+    {"id": "after_sword", "label": "next place", "kind": "new_place", "after": "sword", "source": "first place first seen after the sword frame"},
+    {"id": "a10", "label": "A10", "kind": "place", "place": [144, 0], "after": "sword", "source": "place 144/0 after the sword (many runs pass it before), the owl's target: whose sign reads 'Forêt Enchantée' (read at 39,440 in run 20261202-031608-3fb8, conf-m; lead-23 'where: Forêt Enchantée, place 144-0', KOHO-226)"},
+    {"id": "key_item", "label": "key item", "kind": "item", "except": [1, 4], "after": "sword", "source": "item_gained of any item but the sword (1) and the shield (4) after the sword frame"},
+    {"id": "dungeon", "label": "dungeon", "kind": "dungeon", "source": "first place on a map data/place_kinds.json catalogues as kind dungeon; none is catalogued yet, so this stage cannot fire until one is"}
+  ]
+}
