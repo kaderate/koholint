@@ -96,7 +96,7 @@ Timings, the CI jobs and the ROM download are in the Tests section of [`docs/OPE
 |---|---|
 | `bin/koholint` | The command line |
 | `lib/koholint/` | Engine, perception, vision, skills, policies, viewer |
-| `tools/` | `gates/` ($0 stub gates) and `scoreboard/` (measure, run, debt, alert) |
+| `tools/` | `gates/` ($0 stub gates) and `scoreboard/` (measure, funnel, run, debt, alert) |
 | `data/` | Typed game facts with provenance: addresses, items, entities, modes, capabilities |
 | `runs/` | Archived runs (light bundles: journal, trace, world map, screenshots) |
 | `docs/` | Operating guide, agent skills, run reports, specs and plans |

@@ -7,13 +7,14 @@ A scripted measurement of how far the agent gets and what it costs, kept in the 
 | `ruby tools/scoreboard/scoreboard.rb measure RUN_DIR... [--json]` | the numbers below, from run folders | nothing |
 | `ruby tools/scoreboard/scoreboard.rb run [--budget USD] [--daily-cap USD] [--from boot\|CHECKPOINT]...` | the standard daily run, appended to the history | up to `--budget` in total (default 4.00) |
 | `ruby tools/scoreboard/scoreboard.rb diagnose RUN_DIR... [--json]` | each stall with its cost and class, ranked by dollars | nothing |
+| `ruby tools/scoreboard/scoreboard.rb funnel [--forks] [--json]` | the frame each run first reached each stage of `funnel.json`, per flow | nothing |
 | `ruby tools/scoreboard/scoreboard.rb pair RUN_DIR --at-frame N --max-dollars USD [--forks N] [--variant REF]` | the candidate forked at a stall's start against a baseline | up to `--max-dollars` per fork |
 | `ruby tools/scoreboard/scoreboard.rb debt [--window N] [--last N]` | the pit index | nothing |
 | `ruby tools/scoreboard/scoreboard.rb alert` | exit 1 and the reasons when a guardrail trips | nothing |
 | `ruby tools/scoreboard/scoreboard.rb bank [--json] [--only ID]...` | the memory and harness rebuilt at each stall state of the bank | nothing |
 | `ruby tools/scoreboard/scoreboard.rb bank choose --max-dollars USD [--samples N] [--model NAME] [--only ID]... [--sheet] [--atlas]` | the model asked again at each stall state, each answer scored | up to `--max-dollars` in total |
 
-`measure`, `debt` and `alert` read run folders under `--runs-root` (repeatable, globs allowed; default `~/.capy/work/atlas-root` and `~/.capy/work/runs/*`). They need no ROM, no emulator and no model. `test/scoreboard_test.rb` needs none either.
+`measure`, `funnel`, `debt` and `alert` read run folders under `--runs-root` (repeatable, globs allowed; default `~/.capy/work/atlas-root` and `~/.capy/work/runs/*`). They need no ROM, no emulator and no model. `test/scoreboard_test.rb` needs none either.
 
 ## measure
 
@@ -24,6 +25,22 @@ Per run, from `trace.jsonl` and `manifest.json` (and `summary.json` when it reco
 - `deaths_per_1000f`, `new_places` (new to the run's own prefix) and `new_places_per_usd`.
 - `stalls`: spans of 4000 frames or more with no new place, and the longest span, counted from the run's second place (the intro before it is not a stall) or from the fork frame.
 - `rules`: how many decisions each harness rule family answered, by the decision's justification (`Measure::FAMILIES`; plain engine mechanics and the model's own choices are not counted).
+
+## funnel
+
+Every run folder under the runs roots, read by string scans of its trace (about 4 s for the 658 runs on the Mac on 2026-12-02). `funnel.json` (here, not in `data/`, which holds game facts) lists the stages in order; each has an `id`, a column `label`, a `kind` and a `source` (its provenance), and `Funnel.load` refuses the file with every error named. A stage is reached at the frame of its first matching event:
+
+| kind | fields | event |
+|---|---|---|
+| `place` | `place` [room, map] | an entry into the place (a `place_card`, or a perception in play mode, as `measure` counts places, on a change of place), so with `after` a revisit counts |
+| `walked` | `place`, `rows` | an action whose `from`, `to` or `crossed` cells (crossed only when it starts there) lie on those rows of that place |
+| `item` | `item`, or `except` [ids] | an `item_gained` of that item, or of any item not listed. With `item`, when no gain is in the trace (an old lineage's prefix may lack it) but the item shows held (an `item_gained` `held` list, a perception's A, B or inventory slots), the stage reads `<=F`, F the first frame it shows held: an upper bound, counted as reached, left out of the median, and used as the frame for the stages after it |
+| `new_place` | `after` | the first place first seen after that stage |
+| `dungeon` | | the first entry into a map `data/place_kinds.json` catalogues as `dungeon`; `n/a` while none is catalogued (today) |
+
+Any stage may carry `after`, an earlier stage: it is then reached only at or after that stage's frame, and never while that stage is not. `places_at` gives the frames at which the places seen are counted (`-` for a run that ended before).
+
+The output is one table per flow over its from-boot runs (a fork inherits its parent's stages): runs, median frames and dollars, per stage the runs that reached it over the runs and the median frame of those, and the median places at each frame with the number of runs that got there in brackets; then one row per from-boot run (`--forks` adds the forks, `from` naming the parent and frame), `none` for a stage not reached, an `except` item stage followed by the item id. Dollars are the run's own decisions. On the from-zero runs of KOHO-222 and KOHO-225 every frame equals the one those reports give by hand.
 
 ## diagnose
 
