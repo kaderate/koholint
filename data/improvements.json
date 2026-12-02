@@ -1252,7 +1252,7 @@
       "to": 68633,
       "class": "direction"
     },
-    "status": "testing",
+    "status": "published",
     "change": "flow-130: frontiers-and-attacks-beside-holes (frontier hole-margin rules of flow-67/70 and attack hole_ahead? of flow-90 deleted) plus one change to the flow-91 step off: safe_floor? also accepts a crumbling cell (catalogue give_way) when the grid reads it passable unknown.",
     "trials": [
       {
@@ -1274,9 +1274,69 @@
         "calls": 62,
         "new_places": 3,
         "longest_stall": 1161
+      },
+      {
+        "run": "20261202-212056-c364",
+        "arm": "baseline",
+        "from": 32702,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 5,
+        "new_places": 3,
+        "longest_stall": 1467
+      },
+      {
+        "run": "20261202-212301-7151",
+        "arm": "candidate",
+        "from": 32702,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 5,
+        "new_places": 3,
+        "longest_stall": 1467
+      },
+      {
+        "run": "20261202-212501-7043",
+        "arm": "baseline",
+        "from": 29091,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 7,
+        "new_places": 3,
+        "longest_stall": 851
+      },
+      {
+        "run": "20261202-212712-9fa6",
+        "arm": "candidate",
+        "from": 29091,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 7,
+        "new_places": 3,
+        "longest_stall": 851
+      },
+      {
+        "run": "20261202-212915-397b",
+        "arm": "baseline",
+        "from": 36450,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 3,
+        "new_places": 0,
+        "longest_stall": 2952
+      },
+      {
+        "run": "20261202-213128-39d3",
+        "arm": "candidate",
+        "from": 36450,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 3,
+        "new_places": 0,
+        "longest_stall": 2952
       }
     ],
-    "verdict": null,
+    "verdict": "Published (KOHO-245; merged as flow-130 in #173). Cave: on del-a 7d93 at 63,251 the candidate enters 172/10 and 171/10 with 0 hp lost where main leaves 189/10 by the walk-in side; gates explained in #173. Risk surface (criterion sha256 f1d0ab68, written before play): stub fork pairs flow-129 9ba17129 against flow-130 0f8c2852, 3,000 frames, at the reviewer's picks long-b e329 32,702 (C13 194/0), pair 2d0b 29,091 (B13 193/0) and conf-o d3ae 36,450 (B13): every pair is identical event for event after the fork (same actions, positions and hp; hashes match), with the same fell stop in each (194/0 (1,1) at 32,966; 193/0 (7,0) at 29,399; 193/0 (3,3) at 36,845), the same death in the 2d0b pair, the same 7 hp lost and the same new places. So the deleted rules never fired at those points: no extra death, fall or hp, no fewer places. Not shown: a point where a frontier beside a hole in B13 or C13 is the one explore picks, the model, 115/0.",
     "evidence": "KOHO-245 chain replays of del-a 7d93 at 63,251 (gate stub, 3,000 frames, one emulator at a time, criterion ~/.capy/work/KOHO-245/criterion2.txt). The full set of the cave line (margin, attack refusal, floor-gave-way pending, type 25 moves true) failed (b037): explore stops enemy on crumbling floor (1,3), the attack holds Link there, the floor gives way at 64,222. A debug replay showed Execution#step_off never fired: every neighbour of (1,3) read passable unknown, so safe_floor? found no floor. Adding the crumbling-cell acceptance (54f3) entered 172/10 at 64,377 and 171/10 at 64,859, 0 hp lost, no give-way. Deletion arms from it: without type 25 moves (a030) and without the pending rule (8e46) still reach 172/10; without the attack deletion (e326), without the margin deletion (6ead) or without the step-off change (d8d7) none does. The subset on main 9ba17129 (bc22) enters 189/10 63,557, 172/10 64,538, 171/10 64,986, 0 hp lost, no fall. Gates at flow-130: sword-obtained, no-sword-225 and b16-seen-west identical; post-gain-172 63/0/4/0/99,280 (was 64/0/4/0/99,292); respawn-171 67/62/16/0/100,029 (was 68/0/12/0/100,084). Review KOHO-246: flow-129 already killed the same two type 25 (96,657 and 96,723); explore now leaves 189/10 in 268 frames instead of 332, so Link reaches C7 (98/0) 62 frames earlier and later enemies are in other phases: two extra type 11 hits in C5 (66/0) and D5 (67/0), no hole, no fall; the 62 low-hp calls are one extra 4 hp hit crossing the 8 hp line, about 60 of them the stub's post-delivery wait loop in 162/14; no fell stop in any of the five gates and the same single hole stop before and after; the delivery is 55 frames earlier, no death. Untried risk surface: the places where falls cluster (B13 (193/0), C13 (194/0), 115/0), where frontiers beside holes now count; to run after merge: a stub fork pair at a B13 or C13 visit and one at another lineage's 189/10 entry. One lineage and one point; A6 (80/0) not reached in 3,000 frames."
   }
 ]
