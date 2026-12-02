@@ -1155,6 +1155,21 @@
       }
     ],
     "verdict": "Failed at 0 USD (KOHO-241, criterion addendum sha256 c476bc73 written after step 1 failed and before this play): the candidate kills two type 25 enemies with one strike each (63,643 and 63,768, no fall), then a scene and dialogue at (1,2) and an attack that lines up into a hole at 64,305 (out_of_reach, -4 hp, respawn at the entry (7,5)); the next explore stalls and leaves by the walk-in down with pending false. No 172/10, no up exit. 46 calls and 4 hp against 23 and 0; same 3 new places.",
-    "evidence": "KOHO-241 chain replays of del-a 7d93 at 63,251 (gate stub, 3,000 frames, one emulator at a time). Better than the frontier-only deletion (46 calls and 4 hp against 84 and 8) but worse than main on every count and no new place; the cave exit up (0,4) still has no path when the call gives up."
+    "evidence": "KOHO-241 chain replays of del-a 7d93 at 63,251 (gate stub, 3,000 frames, one emulator at a time). Better than the frontier-only deletion (46 calls and 4 hp against 84 and 8) but worse than main on every count and no new place; the cave exit up (0,4) still has no path when the call gives up. Why (0,4) has no path (KOHO-241, explore dumps in a replay of the same chain, 5243): (0,4) is a real exit (b69d crossed (1,3) right, (1,4) up and left by (0,4) up to 172/10 at 90,196 in 41 frames). Before the fall, (1,4) is unknown (look a31c4a36 never walked in this lineage) and the explore planner (free_only) routes over known cells only, so (0,4) is reached only after the frontier (1,3) right is probed; that probe stopped on enemy after 8 frames (64,184; danger zones cover the top row), and the attack that followed kept Link standing on (1,3), a crumbling floor (object 223, gives way at crumble_timer 40): floor_gave_way (1,3) at 64,208, fall, respawn at the entry. After that (1,3) is a hole object (174), (1,4), (1,5) and (2,4) stay unknown, no frontier or exit up has a path, and the call at 64,552 reads pending false and leaves. The room restores the floor on re-entry (entities.json object 223), but pending false makes 189/10 no work, so no route returns."
+  },
+  {
+    "id": "floor-gave-way-keeps-place-pending",
+    "kind": "rule",
+    "stall": {
+      "run": "20261130-202218-7d93",
+      "from": 50502,
+      "to": 68633,
+      "class": "direction"
+    },
+    "status": "proposed",
+    "change": "Candidate, not built: in a place where a floor gave way during this visit (@crumbling non-empty, explore.rb:92, from the engine floor_gave_way of engine.rb:187-197), Explore::Run#pending? (explore.rb:470-477) stays true while an exit there is untried (untried(@cell, nil).any?), as candidates already does for stranded exits (explore.rb:450, stranded = @crumbling.any? ? [] : ...): the floor that cut the way comes back when the room is re-entered, so leaving is right but the place keeps work.",
+    "trials": [],
+    "verdict": null,
+    "evidence": "KOHO-241 dumps in 189/10 (chain 7d93 at 63,251 with frontiers-and-attacks-beside-holes): the up exit (0,4) lost its only known access when the crumbling floor (1,3) gave way under Link at 64,208 during an attack after an enemy stop; the next call read pending false at 64,552 with (0,4) untried. One room, one lineage; whether a re-entry then reaches (0,4) is not shown."
   }
 ]
