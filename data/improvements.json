@@ -876,5 +876,20 @@
     ],
     "verdict": null,
     "evidence": "0 USD. conf-m (3fb8) and conf-n (9dc9) enter B16 (241/0) at (0,7) with A16 (240/0) seen at 16,395 and 39,075 and C16 (242/0) unseen. Candidate dump at 19,291: column 8 of B16 is unread, so the right exits (0,9) and (3,9) have no known path; after two frontier steps to (2,7) the left exits (2,0) and (1,0) become reachable and win over the frontier (2,7) right. conf-g/h entered at (0,4) and their frontier scan reached (3,8) first; conf-i entered at (0,7) and went west too. Gate-stub fork pairs (trials, 0 USD, 3,000 frames each): conf-m 19,291 main (flow-126 code) A16 at 19,598, back through B16 to C16 at 21,790 (hp 16 to 8), candidate (flow-127 code) C16 at 19,422; conf-n 42,504 main A16 at 42,840 (after -4 hp at (2,4)), back to C16 at 44,374, death at 44,655, candidate C16 at 42,665. So the stub gain is about 2,400 and 1,700 frames; the 35,000 frames are the real flow-126 run's. The conf-m candidate's longest_stall is the no_frontier stall at (5,4) in C16 after the owl scene, which flow-126 code shows from the same state. The first conf-m pair (1,200 vs 3,000 frames, run before the criterion) was replaced by this one. The 4 stub gates keep their flow-126 numbers (no-sword-225 enters B16 with A16 unseen, so the rule does not fire there). Bank output identical (47 lines; it lacks the current screen's exits). Replay over 917 traces: 2,878 of 14,929 distinct exit-target explores (191 at flow >= 123) aimed at an exit onto a seen screen while the survey listed a side onto an unseen one, an upper bound of the choices the rule can change; no live paid fork was run."
+  },
+  {
+    "id": "drop-ledge-way-back-from-own-landing",
+    "kind": "rule",
+    "stall": {
+      "run": "20261202-031608-3fb8",
+      "from": 54543,
+      "to": 63446,
+      "class": "override"
+    },
+    "status": "failed",
+    "change": "When an explore cuts the assumed way back by the very side Link came in by (out of reach from his own landing), drop that assumed edge as a ledge jumped down, so no route climbs it again; the 2-visit or 3-call threshold of the cut is kept.",
+    "trials": [],
+    "verdict": "Failed criterion (b): the memory gets truer but the model's choice at the decisive post-sword state gets no better. At conf-m 57,003 (C16, first objective after the sword) main offers lead-23 'go to Foret Enchantee (144-0), 8 moves away' over a route that climbs A13 (192/0) up, a way crossed only downward (A12 to A13 at 15,064 and 50,569, never back); the candidate drops that edge, the bank's reachable set falls from 40 places to 14 (the beach pocket) and the lead reads 'no known route'. Rendered menus, 5 sonnet samples each: main lead-23 5/5 (score neutral, as in the run, which then looped 6,400 frames through B16-A13); candidate exit-up 5/5 onto C15 (226/0), scored dead ('the forest is north of the village'). Adding the screen beyond to the exit labels ('onto place 226-0, already seen' / 'onto a screen not seen yet') changed nothing on either arm (main lead-23 5/5, candidate exit-up 5/5). conf-c (f5ce, 38,605) is the natural control: its graph already had no way up from A13 and the model still chose 'Leave by the up side' then 'Go to place 208-0'. The way out the runs found later was east, C16 right onto D16 (243/0).",
+    "evidence": "KOHO-226, 0 USD replay plus 20 bank-style calls (0.31 USD). Bank (this checkout) with 4 post-sword states added (3fb8-57003, 3fb8-58132, 1407-50914, f5ce-38605): the candidate changes 2 of 49 lines, both conf-m (reachable 40 to 14, menu loses the remote people and the lead's route); conf-a 1407-50914 is unchanged because its log never cut A13 up from the up landing. Menus were rendered from Bank.policy build_candidates under each code, the current screen's exit lines kept from the recorded prompt; prompts and answers in ~/.capy/work/KOHO-226/ on ABK's Mac. No emulator fork was run: the two slots were held by another thread's confirmation runs. Patch kept off the repository: ~/.capy/work/KOHO-226/ledge-drop.patch."
   }
 ]
