@@ -810,6 +810,78 @@
         "to": 39635
       },
       "source": "scoreboard diagnose stall 31542-39635 of conf-l (8093 frames, 0.42 USD, D15 C15 B15 A15 A14 B14); B15 above the lower sand, the model asked explore down; model decision with its recorded prompt; KOHO-219, 2026-12-02"
+    },
+    {
+      "id": "3fb8-57003",
+      "run": "20261202-031608-3fb8",
+      "lineage": "20261202-031608-3fb8",
+      "frame": 57003,
+      "point": "choose_objective",
+      "place": [
+        242,
+        0
+      ],
+      "screen": "C16",
+      "class": "override",
+      "stall": {
+        "from": 54543,
+        "to": 63446
+      },
+      "source": "scoreboard diagnose stall 54543-63446 of conf-m; first model decisions after the sword, route north over the never-crossed way up from A13 (192/0); model decision with its recorded prompt; KOHO-226, 2026-12-02"
+    },
+    {
+      "id": "3fb8-58132",
+      "run": "20261202-031608-3fb8",
+      "lineage": "20261202-031608-3fb8",
+      "frame": 58132,
+      "point": "choose_skill",
+      "place": [
+        208,
+        0
+      ],
+      "screen": "A14",
+      "class": "override",
+      "stall": {
+        "from": 54543,
+        "to": 63446
+      },
+      "source": "scoreboard diagnose stall 54543-63446 of conf-m; first model decisions after the sword, route north over the never-crossed way up from A13 (192/0); model decision with its recorded prompt; KOHO-226, 2026-12-02"
+    },
+    {
+      "id": "1407-50914",
+      "run": "20261130-214608-1407",
+      "lineage": "20261130-214608-1407",
+      "frame": 50914,
+      "point": "choose_skill",
+      "place": [
+        242,
+        0
+      ],
+      "screen": "C16",
+      "class": "direction",
+      "stall": {
+        "from": 43855,
+        "to": 52179
+      },
+      "source": "scoreboard diagnose stall 43855-52179 of conf-a; first model decisions after the sword, route north over the never-crossed way up from A13 (192/0); model decision with its recorded prompt; KOHO-226, 2026-12-02"
+    },
+    {
+      "id": "f5ce-38605",
+      "run": "20261201-095902-f5ce",
+      "lineage": "20261201-095902-f5ce",
+      "frame": 38605,
+      "point": "choose_objective",
+      "place": [
+        242,
+        0
+      ],
+      "screen": "C16",
+      "class": "direction",
+      "stall": {
+        "from": 36316,
+        "to": 40794
+      },
+      "source": "scoreboard diagnose stall 36316-40794 of conf-c; first model decisions after the sword, route north over the never-crossed way up from A13 (192/0); model decision with its recorded prompt; KOHO-226, 2026-12-02"
     }
   ]
 }
