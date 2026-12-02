@@ -1374,5 +1374,51 @@
     ],
     "verdict": "Refuted at 0 USD (KOHO-245, criterion sha256 6bb90ede). The premise came from a 1,500-frame control (c68d) that ended 200 frames too early: from the A6 (80/0) entry of abbe (91,046) flow-130 with the stub leaves A6 untried under its objective examine-166-16-t116 (a target in 166/16, which holds tries), goes A5, B5, A5 and re-enters A6 from the top at 92,313, where explore walks onto the mushroom and item 12 is gained at 92,746 (cb9b, 3,000 frames). The candidate (1795) tries type 58 at that second entry and gains it at 92,798, 52 frames later. Its 1,500-frame run (c2e7) gained nothing either. The gates moved only post-gain-172 (64/0/4/0/99,325 against 63/0/4/0/99,280: three tries on the way to the hut, in E5, E6 and E7). So the change buys nothing here and costs frames on routes.",
     "evidence": "The try reflex exists unchanged since flow-79/83 (autopilot.rb try_choice, touch_choice). Type 58 is uncatalogued, read as unknown on the A6 card and offered first in the menu (examine-3-2). In 626d (flow-84) the try fired at 91,047 because the objective was the harness explore objective (no target). The flow-130 stub picks up the mushroom from an A6 entry by walking onto it, as b69d did at 93,790. The open gap is upstream: from the 171/10 arrival (abbe 90,582, b045) and on the del-a chain (bc22) the stub goes back up toward its objective, never through the 171/10 down exit into A6. A pickup fact for type 58 cannot reach verified: both old gains (626d, b69d) descend from the same 45ba checkpoint."
+  },
+  {
+    "id": "zero-cap-explores-here-first",
+    "kind": "rule",
+    "stall": {
+      "run": "20261202-223327-3856",
+      "from": 91176,
+      "to": 93582,
+      "class": "direction"
+    },
+    "status": "failed",
+    "change": "Guidance#zero_cap no longer sets context[:aim] to the nearest other place with untried work, so its explore takes the current place's own untried exits before routing (Explore#candidates routes to an aim first). Not shipped.",
+    "trials": [
+      {
+        "run": "20261202-223327-3856",
+        "arm": "baseline",
+        "from": 90582,
+        "frames": 3000,
+        "usd": 0.8613,
+        "calls": 38,
+        "new_places": 1,
+        "longest_stall": 3000
+      },
+      {
+        "run": "20261202-224534-6d67",
+        "arm": "candidate",
+        "from": 90582,
+        "frames": 3000,
+        "usd": 0.2692,
+        "calls": 12,
+        "new_places": 3,
+        "longest_stall": 2468
+      },
+      {
+        "run": "20261202-224534-1c8c",
+        "arm": "candidate",
+        "from": 90582,
+        "frames": 3000,
+        "usd": 0.447,
+        "calls": 21,
+        "new_places": 3,
+        "longest_stall": 2490
+      }
+    ],
+    "verdict": "Inconclusive, not shipped (KOHO-247, criteria ~/.capy/work/KOHO-247/criterion2.txt and criterion3.txt written before play). Both candidate model forks of abbe at 90,582 chose exit-down themselves at their first decision, entered A6 (80/0) at 90,942 and 90,922 and gained item 12 at 92,160 and 92,148, so zero_cap never fired in 171/10 and the change never acted there. Its one firing (1c8c, B5 (65/0) at 93,039) was followed by A5/B5 bounces. The stub test at 91,176 was void: a fork re-asks choose_objective, the stub re-picks person-161-0-t111 and both arms are identical. n = 2 candidate, 1 baseline, one checkpoint lineage (45ba).",
+    "evidence": "Baseline model fork 3856 (flow-130, abbe 90,582): the model picked exit-left, stones blocked its walks, and at 91,176 zero_cap answered 'walk blocked 3 times: explore toward 172-10, the nearest place with untried work' with the down and left sides of 171/10 untried; Link went up to 172/10 and 189/10. Model fork 83b4 (bc22 at 64,986, del-a chain) picked chest-189-10-3-4 (2 moves) and went up. With the model the 171/10 down exit is taken 3 times of 5 at the two points (626d at flow-84, 6d67, 1c8c), and every exit-down reached A6 and the mushroom; the stub's 'goes back up' comes from its canned objective rule (tools/gates/stub.rb picks the first person/examine candidate that Link holds other items for), not from the engine."
   }
 ]
