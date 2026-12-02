@@ -89,12 +89,18 @@ The numbers repeat only at the same code and the same data. Unlike `bin/koholint
 | flow-125 | post-gain-172 | 64 | 0 | 4 | 0 | 99292 |
 | flow-125 | sword-obtained | 33 | 6 | 4 | 0 | — |
 | flow-125 | no-sword-225 | 22 | 3 | 24 | 0 | — |
+| flow-126 | respawn-171 | 68 | 0 | 12 | 0 | 100084 |
+| flow-126 | post-gain-172 | 64 | 0 | 4 | 0 | 99292 |
+| flow-126 | sword-obtained | 33 | 6 | 4 | 0 | — |
+| flow-126 | no-sword-225 | 10 | 0 | 4 | 0 | — |
 
 flow-123 changes no-sword-225 only: explore pushes the B15 urchin through to the lower sand, goes on to C16 (242/0) at 37,794 and gains the sword at 41,177, with no death (flow-122: no sword, 1 death).
 
 flow-124 keeps every number (the item pickup of type 49: its candidate, its touch follow and its objective end).
 
 flow-125 keeps every number (the touch follow replaces the skill of a model call that reads a scene text where the objective's item lies).
+
+flow-126 changes no-sword-225 only: the first B15 explore no longer writes (6,7) as a wall, pushes on into the lower sand and stops on damage at (6,7) (flow-125: budget at (4,6)); the run still reaches B16 (241/0) by the exit at (7,4), but there the nearest exit is the left one, to A16 (240/0), so it never enters C16 in the 12,000 frames (flow-125 entered C16 at 37,837, no sword either). Fewer calls (10 against 22) and less hp lost (4 against 24).
 
 What each number counts, from the fork frame on:
 - **calls:** decisions the stub answered.
