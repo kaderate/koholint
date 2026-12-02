@@ -44,6 +44,18 @@ class NeedsTest < Minitest::Test
     assert_empty Koholint::Needs.open(log)
   end
 
+  # KOHO-203 run 42f2, 250/29: a combat tip read before the sword, not a request.
+  def test_a_milestone_item_never_opens_a_need
+    assert_empty Koholint::Needs.open(talk_log([[[250, 29], 221, "Certains objets remplacent une épée lors d'un combat.", [4]]]))
+  end
+
+  def test_a_need_closes_once_that_person_took_the_item
+    log = talk_log([[RACCOON, 63, POWDER, [1, 4]]])
+    log.give(place: RACCOON, item: 12)
+
+    assert_empty Koholint::Needs.open(log)
+  end
+
   def test_a_short_name_matches_only_whole_words
     refute Koholint::Needs.says?(%w[archer], %w[arc])
     assert Koholint::Needs.says?(%w[un arc], %w[arc])

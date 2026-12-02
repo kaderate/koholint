@@ -1071,6 +1071,31 @@ class DelegatedAutopilotTest < Minitest::Test
     assert_nil take.(named, state(inventory: [13] + Array.new(9, 0))), 'a name not read from a pickup text stays a model choice'
   end
 
+  # Fork 9d84 of ef41 @ 100143: the raccoon's "poudreux" read before the powder, taken once the powder is held.
+  def test_a_need_for_an_item_held_in_its_named_form_is_taken_once_per_item_and_offered_at_most_twice
+    here = [state.room_id, state.map_id]
+    talk = Koholint::TalkLog.new
+    talk.remember(place: here, cell: [3, 4], text: "Et j'aime pas du tout c'qu'est poudreux...", stamp: ['sword', [1, 4], 0], entity: 63)
+    talk.remember(place: here, cell: [5, 5], text: 'Ma poudre a disparu.', stamp: ['sword', [1, 4], 0], entity: 64)
+    @objectives = Koholint::Objectives.new(trace: trace)
+    p = Koholint::Policies::Delegated.new(client: ScriptedClient.new(objective: []), registry: Koholint::Skills::Registry.default, objectives: @objectives, manual: '',
+                                          autopilot: Koholint::Autopilot.new, memory: Koholint::Policies::Memory.new(talk_log: talk))
+    take = ->(now) { p.send(:souvenir_objective, p.decision_point_for(now), now, { grid: }) }
+    powder = state(inventory: [12] + Array.new(9, 0), magic_powder: 32)
+    assert_nil take.(state), 'not while Link does not hold it'
+    assert_nil take.(state(inventory: [12] + Array.new(9, 0), magic_powder: 0)), 'not while he holds it as the mushroom'
+    assert take.(powder)[:autopilot]
+    assert_equal ['need-163-16-t63-i12', { kind: 'person', place: here, type: 63, cell: [3, 4], try: true, item: 12, name: 'magic powder' }], @objectives.current.values_at(:candidate, :target)
+    @objectives.abandon(frame: 200, reason: 'loop')
+    assert_nil take.(powder), 'one take per item: the second person who named the powder stays a model choice'
+    offered = -> { p.send(:build_candidates, powder, { grid: }).map { |c| c[:id] } }
+    assert_includes offered.(), 'need-163-16-t63-i12'
+    @objectives.start(frame: 300, title: 'again', predicate: { kind: 'reach_place', place: here }, candidate: 'need-163-16-t63-i12')
+    @objectives.abandon(frame: 400, reason: 'loop')
+    refute_includes offered.(), 'need-163-16-t63-i12', "after #{Koholint::Needs::TRIES} objectives the need is not offered"
+    assert_includes offered.(), 'need-163-16-t64-i12'
+  end
+
   # Run f089, 172/10: examine-68-0-t53, with no known route, was picked five times and stalled each time.
   def test_a_candidate_no_known_route_reaches_is_not_offered_again_after_it_stalled_until_a_route_appears
     p = autopiloted(ScriptedClient.new(objective: []))

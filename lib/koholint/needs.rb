@@ -2,8 +2,7 @@ require 'koholint/dialogues'
 require 'koholint/items'
 
 module Koholint
-  # A person's text naming an item Link did not hold when it was read opens a need: who, where, the quote and the item. The names are
-  # the item catalogue's (data/items.json). A need is met once that person gave a new text, or took an item, while Link held it.
+  # A person's text naming a catalogued item (no milestone: a tip names the sword) that Link did not hold opens a need.
   module Needs
     STEM_MIN = 5
     TRIES = 2
@@ -12,7 +11,7 @@ module Koholint
     module_function
 
     def names
-      @names ||= Items.catalogue.values.flat_map do |item|
+      @names ||= Items.catalogue.values.reject { |item| item['milestone'] }.flat_map do |item|
         [item, *Array(item['forms'])].flat_map { |named| [named['name'], *Array(named['aliases'])].map { |name| [item['id'], Dialogues.words(name), named['name'], (named['name'] unless named.equal?(item))] } }
       end.uniq.freeze
     end
