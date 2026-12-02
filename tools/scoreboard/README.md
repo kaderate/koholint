@@ -7,6 +7,7 @@ A scripted measurement of how far the agent gets and what it costs, kept in the 
 | `ruby tools/scoreboard/scoreboard.rb measure RUN_DIR... [--json]` | the numbers below, from run folders | nothing |
 | `ruby tools/scoreboard/scoreboard.rb run [--budget USD] [--daily-cap USD] [--from boot\|CHECKPOINT]...` | the standard daily run, appended to the history | up to `--budget` in total (default 4.00) |
 | `ruby tools/scoreboard/scoreboard.rb diagnose RUN_DIR... [--json]` | each stall with its cost and class, ranked by dollars | nothing |
+| `ruby tools/scoreboard/scoreboard.rb needs RUN_DIR... [--json]` | each need of the needs ledger rebuilt from the trace: opened, offered, taken, closed | nothing |
 | `ruby tools/scoreboard/scoreboard.rb funnel [--forks] [--json]` | the frame each run first reached each stage of `funnel.json`, per flow | nothing |
 | `ruby tools/scoreboard/scoreboard.rb pair RUN_DIR --at-frame N --max-dollars USD [--forks N] [--variant REF]` | the candidate forked at a stall's start against a baseline | up to `--max-dollars` per fork |
 | `ruby tools/scoreboard/scoreboard.rb debt [--window N] [--last N]` | the pit index | nothing |
@@ -25,6 +26,10 @@ Per run, from `trace.jsonl` and `manifest.json` (and `summary.json` when it reco
 - `deaths_per_1000f`, `new_places` (new to the run's own prefix) and `new_places_per_usd`.
 - `stalls`: spans of 4000 frames or more with no new place, and the longest span, counted from the run's second place (the intro before it is not a stall) or from the fork frame.
 - `rules`: how many decisions each harness rule family answered, by the decision's justification (`Measure::FAMILIES`; plain engine mechanics and the model's own choices are not counted).
+
+## needs
+
+Per run, each need of the needs ledger (flow-129) rebuilt from `trace.jsonl` with the play code (`Koholint::Needs`), so it reads any old trace. The talk log is replayed after each run of `dialogue` events and each `use_item`: a need is `opened` at the frame `Needs.open` first lists it and `closed` when it leaves the list (`outcome` `given` when that person took the item, else `new_text`). `offered` is the first `decision` whose options carry its candidate `need-R-M-tT-iI`; `taken` lists the objectives started with that candidate (`frame`, `objective`, `autopilot`, and the objective's terminal status as `outcome`). A need still open after `Needs::TRIES` takes reads `tries`; otherwise `open`. Fields per row: `run`, `place`, `label`, `person` (entity type), `item`, `name`, `form`, `quote`, `opened`, `offered`, `taken`, `closed`, `outcome`.
 
 ## funnel
 

@@ -157,9 +157,8 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   holds the item and a known route reaches the person, the menu offers `need-R-M-tT-iI` ("use the <item> Link holds on <who>",
   at most 2, nearest first) with the souvenir target (talk holding it, then `use_item` facing them), and the harness takes it once
   before `auto_objective`, as it takes a souvenir; a loop break's drop is re-offered like a souvenir. A need is closed when that
-  person gives a new text while Link holds the item, takes an item, or after 2 objectives on it. Traced (no play change) as `notable`
-  `need` events: `opened` (person, place, cell, item, form, quote), `offered` (first time its line is built into a candidate list),
-  `taken` (the objective id and whether the harness took it; the objective's own events give its outcome) and `closed` (`given` or `new_text`).
+  person gives a new text while Link holds the item, takes an item, or after 2 objectives on it. `scoreboard needs` rebuilds
+  each need of a trace offline with this code (opened, offered, taken, closed).
 - flow-128: while a side onto an unseen screen (or an untried door, keyed by its cell) has no exit any path reaches over the cells read
   so far, explore walks the frontier before taking any reachable exit, an exit onto an unseen screen included; as soon as every such side
   has a reachable exit, or the frontier is gone, the flow-127 order applies. Before, B16 (241/0) entered at (0,7) with A16 (240/0) and

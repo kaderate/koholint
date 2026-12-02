@@ -58,45 +58,5 @@ module Koholint
         Array(Array(talk[:stamp])[1]).include?(need[:item]) && !Dialogues.known?(talk[:key], talks.first(index).map { |said| said[:key] })
       end
     end
-
-    # The `need` notables of a run: each need opened, offered in a menu, taken as an objective and closed, rebuilt from them on a resume.
-    class Watch
-      def self.from_events(events)
-        new.tap { |watch| events.each { |event| watch.absorb(event['detail']) if event['type'] == 'notable' && event['kind'] == 'need' && event['detail'].is_a?(Hash) } }
-      end
-
-      def initialize
-        @open = {}
-        @offered = Set.new
-      end
-
-      def absorb(detail)
-        detail = detail.transform_keys(&:to_sym)
-        key = detail.values_at(:place, :person, :item)
-        case detail[:event].to_s
-        when 'opened' then @open[key] = detail
-        when 'closed' then @open.delete(key)
-        when 'offered' then @offered << detail[:id]
-        end
-      end
-
-      def notes(talk_log:, candidates:, started:)
-        now = Needs.open(talk_log).to_h { |need| [need.values_at(:place, :entity, :item), need] }
-        notes = now.reject { |key, _| @open.key?(key) }.map do |_, need|
-          { event: 'opened', place: need[:place], person: need[:entity], cell: need[:cell], item: need[:item], name: need[:name], form: need[:form], quote: need[:quote] }
-        end
-        notes += @open.reject { |key, _| now.key?(key) }.map do |key, opened|
-          { event: 'closed', **opened.slice(:place, :person, :item, :name, :form), outcome: talk_log.gave?(key[0], key[2]) ? 'given' : 'new_text' }
-        end
-        notes += candidates.select { |candidate| candidate[:need] && !@offered.include?(candidate[:id]) }.map { |candidate| { event: 'offered', id: candidate[:id], **fields(candidate[:target]) } }
-        notes << { event: 'taken', id: started[:candidate], objective: started[:id], autopilot: started[:autopilot] || false, **fields(started[:target]) } if started && started[:candidate].to_s.start_with?('need-')
-        notes.each { |note| absorb(note) }
-        notes.map { |detail| { kind: 'need', detail: } }
-      end
-
-      private
-
-      def fields(target) = { place: target[:place], person: target[:type], item: target[:item], name: target[:name] }
-    end
   end
 end

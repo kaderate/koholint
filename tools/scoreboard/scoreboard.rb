@@ -6,12 +6,14 @@ require_relative 'debt'
 require_relative 'diagnose'
 require_relative 'funnel'
 require_relative 'measure'
+require_relative 'needs'
 require_relative 'pair'
 require_relative 'run'
 require_relative 'runs'
 
 # ruby tools/scoreboard/scoreboard.rb measure RUN_DIR... [--json]
 # ruby tools/scoreboard/scoreboard.rb diagnose RUN_DIR... [--json]
+# ruby tools/scoreboard/scoreboard.rb needs RUN_DIR... [--json]
 # ruby tools/scoreboard/scoreboard.rb funnel [--forks] [--json] [--runs-root DIR]...
 # ruby tools/scoreboard/scoreboard.rb run [--budget USD] [--daily-cap USD] [--from boot|CHECKPOINT]... [--root DIR] [--history FILE]
 # ruby tools/scoreboard/scoreboard.rb pair RUN_DIR --at-frame N --max-dollars USD [--forks N] [--variant REF] [--root DIR]
@@ -67,6 +69,11 @@ module Scoreboard
       stalls = argv.flat_map { |dir| Diagnose.run(File.expand_path(dir)) }
       out.puts options[:json] ? JSON.pretty_generate(stalls) : Diagnose.table(stalls)
       0
+    when 'needs'
+      abort 'usage: scoreboard needs RUN_DIR...' if argv.empty?
+      rows = argv.flat_map { |dir| Needs.run(File.expand_path(dir)) }
+      out.puts options[:json] ? JSON.pretty_generate(rows) : Needs.table(rows)
+      0
     when 'funnel'
       report = Funnel.report(roots:, forks: options[:forks])
       out.puts options[:json] ? JSON.pretty_generate(report.slice(:summary, :runs)) : Funnel.table(report)
@@ -119,7 +126,7 @@ module Scoreboard
       out.puts(reasons.empty? ? 'no guardrail tripped' : reasons.map { |reason| "ALERT: #{reason}" })
       reasons.empty? ? 0 : 1
     else
-      abort 'usage: scoreboard measure|diagnose|funnel|run|pair|debt|alert|bank'
+      abort 'usage: scoreboard measure|diagnose|needs|funnel|run|pair|debt|alert|bank'
     end
   end
 end
