@@ -1095,6 +1095,21 @@ class ExploreTest < Minitest::Test
     assert_equal({ kind: :exit, row: 3, col: 0, direction: :left }, result[:target], 'with no way onto an unseen screen, the seen one is still taken')
   end
 
+  # B16 (241/0, run 20261202-081207-00a0 at 39638): with A16 and C16 both unseen, the left exit was reachable at once and the right one lay
+  # past cells not read yet; explore left by the left side and the run never came back to C16.
+  def test_an_exit_onto_an_unseen_screen_waits_while_another_unseen_one_lies_past_the_frontier
+    rows = with(CLOSED, [3, 0], '.', [3, 9], '.')
+    exits = [[[3, 0], :left], [[3, 9], :right]]
+    hidden = with(rows, [1, 8], '#', [2, 8], '#', [3, 8], '?', [4, 8], '#', [5, 8], '#', [6, 8], '#')
+    result, = explore(hidden, exits:, explore_log: Koholint::ExploreLog.new, start: [40, 80], limit: 1)
+    assert_equal({ kind: :frontier, row: 3, col: 7, direction: :right }, result[:target])
+    result, = explore(with(hidden, [3, 9], '#'), exits:, explore_log: Koholint::ExploreLog.new, start: [40, 80], limit: 1)
+    assert_equal({ kind: :exit, row: 3, col: 0, direction: :left }, result[:target], 'with no way onto the other unseen screen, the reachable one is taken')
+    split = with(rows, [1, 9], '.', [1, 8], '?', [2, 8], '#')
+    result, = explore(split, exits: exits + [[[1, 9], :right]], explore_log: Koholint::ExploreLog.new, start: [40, 80], limit: 1)
+    assert_equal :exit, result[:target][:kind], 'once each unseen side has a reachable exit, the frontier no longer holds'
+  end
+
   def test_a_way_unreachable_from_the_side_entered_on_two_visits_is_not_routed_through_that_side
     log = Koholint::ExploreLog.new
     walk = ->(from, to, direction) { log.note({ skill: 'walk', params: { direction: }, from: { room: from, map: 0, row: 3, col: 5 }, to: { room: to, map: 0, row: 3, col: 5 } }) }

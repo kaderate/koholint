@@ -1,6 +1,6 @@
 # Agent skills
 
-The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-127`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-128`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 
 - Learned capabilities (`data/capabilities.json`, `bin/koholint capability list`): an `operational` entry is a composite of the skills below, offered in the skill schema and listed under "Learned skills" only while its trigger item is held (flow-49) and its object is on screen (today `sword_on_object_92 row col direction`: stand next to object 92, face it, use the sword, step into its cell). `explore` and `goto` also run it themselves when blocked facing such a cell, and the planner routes through those cells as a last resort. `learn` and `capability publish|retire` are offline commands.
@@ -151,6 +151,11 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   context lists it as "hurt Link for N" (flow-118 removed the refusal of a model attack on it at or below its hit). It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
+- flow-128: while a side onto an unseen screen (or an untried door, keyed by its cell) has no exit any path reaches over the cells read
+  so far, explore walks the frontier before taking any reachable exit, an exit onto an unseen screen included; as soon as every such side
+  has a reachable exit, or the frontier is gone, the flow-127 order applies. Before, B16 (241/0) entered at (0,7) with A16 (240/0) and
+  C16 (242/0) both unseen left by the reachable left exit, while the right exits lay past column 8, not read yet; the run (conf-p, 39,638)
+  never came back to C16.
 - flow-127: explore ranks a reachable untried exit onto an overworld screen the run has already seen (the neighbouring screen of
   data/geometry.json) after the reachable untried exits onto unseen screens, and after the frontier while an untried exit onto an unseen
   screen is still out of reach over the cells read so far (an untried door no path reaches counts as such an exit: what lies behind it

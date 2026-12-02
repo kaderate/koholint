@@ -428,8 +428,10 @@ module Koholint
           end
           back, local = side.(untried(from, path_to)).partition { |candidate| way_back?(candidate) }
           fresh, seen = local.partition { |candidate| !seen_beyond?(candidate) }
+          way = ->(candidate) { candidate[:kind] == :door ? candidate[:cell] : candidate[:direction] }
+          stranded = side.(untried(from, nil)).reject { |candidate| seen_beyond?(candidate) || path_to.(candidate[:cell]) }.map(&way)
+          return order(frontier) if local.any? && frontier.any? && (stranded - fresh.map(&way)).any?
           return order(fresh) if fresh.any?
-          return order(frontier) if seen.any? && frontier.any? && side.(untried(from, nil)).any? { |candidate| !seen_beyond?(candidate) && !path_to.(candidate[:cell]) }
           return order(seen) if seen.any?
 
           pushed = side.(pushes(untried(from, nil).reject { |candidate| way_back?(candidate) }))
