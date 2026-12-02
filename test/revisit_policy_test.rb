@@ -108,6 +108,64 @@ class RevisitPolicyTest < Minitest::Test
     assert_equal :achieved, @objectives.history.last[:outcome]
   end
 
+  ITEM = { slot: 2, type: 49, x: 88, y: 96, cell: [5, 5], kind: :npc, verified: true, moves: false, pickup: 1 }.freeze
+
+  # Run conf-i (KOHO-215), 242/0 at 28667: the owl scene cut the touch toward the item, and the model read its text and explored up, away from the item.
+  def test_a_text_read_where_the_item_of_the_open_objective_lies_gives_way_to_walking_up_to_it
+    [[[163, 16], [ITEM], { skill: 'touch', params: { row: 5, col: 5, type: 49 } }], [[162, 16], [], { skill: 'explore', params: { 'direction' => 'up' } }]].each do |place, entities, expected|
+      read = ok('skill' => 'explore', 'params' => { 'direction' => 'up' }, 'transcription' => 'Come and see me in the forest.', 'speaker' => 'Owl')
+      p = setup_revisit(skill: [read], entities:)
+      @objectives.start(frame: 100, title: 'Take the item at (5,5)', predicate: { kind: 'new_text' }, candidate: 'item-t49',
+                        target: { kind: 'person', place:, type: 49, cell: [5, 5], pickup: true })
+      result = converse(p, text_page(40), from: 230)
+      assert_equal expected, result[:choice]
+      assert_equal 'Come and see me in the forest.', result[:transcription].first[:text]
+      assert_equal 1, @client.calls.size
+      next refute(result[:autopilot]) unless expected[:skill] == 'touch'
+
+      assert_equal [true, 'claude', 'touch'], [result[:autopilot], result[:agent], result[:decision_point].registry.names.join]
+      assert_includes result[:justification], "replaces the model's choice explore"
+      assert_includes @client.calls.last[:prompt], 'your skill choice is replaced by walking up to it'
+      assert_equal({ choice: { skill: 'touch', params: { row: 5, col: 5, type: 49 } } }, p.send(:follow_choice, state(frame: 400)), 'an item target is followed with touch, not talk_to')
+    end
+  end
+
+  def test_the_item_override_needs_a_closed_dialogue_the_item_on_screen_and_a_pickup_target
+    p = setup_revisit(skill: [], entities: [ITEM])
+    p.prepare(context)
+    point = p.instance_variable_get(:@skill_point)
+    model = { choice: { skill: 'explore', params: {} }, justification: 'because' }
+    target = { kind: 'person', place: [163, 16], type: 49, cell: [5, 5], pickup: true }
+    @objectives.start(frame: 100, title: 'Take the item at (5,5)', predicate: { kind: 'new_text' }, candidate: 'item-t49', target:)
+    assert_equal({ skill: 'touch', params: { row: 5, col: 5, type: 49 } }, p.send(:override_for_pickup, model, point, state)[:choice])
+    assert_nil p.send(:override_for_pickup, model, point, state(**OPEN)), 'a dialogue still open is advanced, not replaced'
+    @people = []
+    assert_nil p.send(:override_for_pickup, model, point, state), 'an item not on screen is not followed'
+    @people = [ITEM]
+    p = setup_revisit(skill: [], entities: [ITEM])
+    p.prepare(context)
+    @objectives.start(frame: 100, title: 'Talk to person (type 49)', predicate: { kind: 'new_text' }, candidate: 'person-t49', target: target.except(:pickup))
+    assert_nil p.send(:override_for_pickup, model, point, state), 'a target without the pickup fact keeps the model choice'
+  end
+
+  def test_a_repeated_text_read_where_the_item_lies_gives_way_to_walking_up_to_it_without_pages
+    first = ok('skill' => 'explore', 'params' => { 'direction' => 'up' }, 'transcription' => 'Come and see me in the forest.', 'speaker' => 'Owl')
+    again = ok('skill' => 'explore', 'params' => { 'direction' => 'up' })
+    p = setup_revisit(skill: [first, again], entities: [ITEM])
+    @objectives.start(frame: 100, title: 'Take the item at (5,5)', predicate: { kind: 'new_text' }, candidate: 'item-t49',
+                      target: { kind: 'person', place: [163, 16], type: 49, cell: [5, 5], pickup: true })
+    talk = { choice: { skill: 'talk_to', params: { row: 5, col: 5 } } }
+    item_talked = ->(frame) { p.after_action(choice: talk[:choice], outcome: { stopped_by: 'done', talked: true, entity: { type: 49, slot: 2, kind: 'npc' } }, state: state(frame:, milestone: :shield), frame:) }
+    item_talked.(220)
+    converse(p, text_page(40), from: 230)
+    item_talked.(400)
+    cached = converse(p, text_page(40), from: 410)
+    assert_nil @client.calls.last[:images]
+    assert_includes @client.calls.last[:prompt], 'repeated a text already read'
+    assert_includes @client.calls.last[:prompt], 'your skill choice is replaced by walking up to it'
+    assert_equal [{ skill: 'touch', params: { row: 5, col: 5, type: 49 } }, true], cached.values_at(:choice, :autopilot)
+  end
+
   def test_the_revisit_fires_right_after_a_milestone_change_without_a_model_call
     sheet = ok('skill' => 'explore', 'params' => {}, 'transcription' => 'By the way, something was left on the beach.', 'speaker' => 'Tarkin')
     p = setup_revisit(skill: [walk, sheet, walk])

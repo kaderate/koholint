@@ -85,10 +85,16 @@ The numbers repeat only at the same code and the same data. Unlike `bin/koholint
 | flow-124 | post-gain-172 | 64 | 0 | 4 | 0 | 99292 |
 | flow-124 | sword-obtained | 33 | 6 | 4 | 0 | — |
 | flow-124 | no-sword-225 | 22 | 3 | 24 | 0 | — |
+| flow-125 | respawn-171 | 68 | 0 | 12 | 0 | 100084 |
+| flow-125 | post-gain-172 | 64 | 0 | 4 | 0 | 99292 |
+| flow-125 | sword-obtained | 33 | 6 | 4 | 0 | — |
+| flow-125 | no-sword-225 | 22 | 3 | 24 | 0 | — |
 
 flow-123 changes no-sword-225 only: explore pushes the B15 urchin through to the lower sand, goes on to C16 (242/0) at 37,794 and gains the sword at 41,177, with no death (flow-122: no sword, 1 death).
 
 flow-124 keeps every number (the item pickup of type 49: its candidate, its touch follow and its objective end).
+
+flow-125 keeps every number (the touch follow replaces the skill of a model call that reads a scene text where the objective's item lies).
 
 What each number counts, from the fork frame on:
 - **calls:** decisions the stub answered.
