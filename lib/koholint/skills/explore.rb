@@ -427,7 +427,10 @@ module Koholint
             return order(aimed) if aimed.any?
           end
           back, local = side.(untried(from, path_to)).partition { |candidate| way_back?(candidate) }
-          return order(local) if local.any?
+          fresh, seen = local.partition { |candidate| !seen_beyond?(candidate) }
+          return order(fresh) if fresh.any?
+          return order(frontier) if seen.any? && frontier.any? && side.(untried(from, nil)).any? { |candidate| !seen_beyond?(candidate) && !path_to.(candidate[:cell]) }
+          return order(seen) if seen.any?
 
           pushed = side.(pushes(untried(from, nil).reject { |candidate| way_back?(candidate) }))
           return order(pushed) if pushed.any?
@@ -446,6 +449,9 @@ module Koholint
 
         # A side known only as the assumed way back, never crossed, still counts as untried, after every other reachable piece of work here.
         def way_back?(candidate) = candidate[:kind] == :exit && @log&.side_left?(@place, candidate[:direction]) && !@log.side_crossed?(@place, candidate[:direction])
+
+        # An exit onto a screen already seen leaves after every exit onto an unseen one, even one only the frontier may still reach.
+        def seen_beyond?(candidate) = candidate[:kind] == :exit && (beyond = Geometry.neighbour(@place, candidate[:direction])) && @log&.known?(beyond)
 
         def untried(from, path_to)
           gather(from, path_to) { |cell, direction| exit_kind(cell, direction) } +

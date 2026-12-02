@@ -820,5 +820,61 @@
     ],
     "verdict": "Shipped as flow-126 after review KOHO-221, on a PARTIAL result of the pre-registered criterion (KOHO-220 criterion.txt, sha256 c52fb648). (a2) passes: 0 USD chain replay at conf-l 9e98 31,983, main writes (5,6) at 32,253, the branch walks the lower sand at 32,576. (b) is PARTIAL with one fork per arm: conf-l 31,983 the branch walks the sand at 34,575 and main not in 3,839 frames, but KOHO-219's main arms from 32,450 and 46,389 did walk it, so that difference is within the model's run-to-run noise; conf-j 45,809 neutral (the re-asked model left B15 before any push in both arms, both walked the sand after about 3,400 frames). Gates: 3 identical; no-sword-225 lost its sword path (flow-125: C16 at 37,837 and the sword at 41,177; flow-126: never enters C16 in 12,000 frames, 10/0/4/0, the low numbers come from a stall in A16, not from a gain). Bank identical. Every sand walk sampled (live branch arm 34,575, the gate 37,188, the chain replay 32,576) ends on damage, -4 hp at (6,7).",
     "evidence": "Emulator probes on copies of conf-l 9e98 (B15 225/0, ~/.capy/work/KOHO-220/hold-l.jsonl, watch-l.txt): urchins never move on their own; Link at (117,72) straddling the pair at (104,87)/(120,87) moves both with down+B, entering (5,7) in 176 frames with 0 hp lost (probe only); the recorded explore step stopped at 148 frames (48 + 108 - 8), 2 px short, and wrote (5,7) as a wall; at (4,6) down the urchin pushed half a cell lay in Link's own cell, got the 8-frame limit, and (5,6) was written as a wall. conf-j f872 (hold-j.jsonl): one urchin enters (5,6) in 89 frames; right+B into the other moves nothing in 600 frames. Without the shield the push costs 1 hp. In no-sword-225 the hand-off moved: flow-125's first explore chain hit the 6/6 cap and the stub chose 'go right' in B16 and C16; on flow-126 the damage at 37,188 reset the chain and the autopilot's nearest untried exit in B16 was the left one, to A16 (240/0), where explore stalls at (3,2) from 40,999 to 47,338 (11 budgets, no push-fact creature there)."
+  },
+  {
+    "id": "rank-exits-onto-seen-screens-last",
+    "kind": "rule",
+    "stall": {
+      "run": "20261202-031608-3fb8",
+      "from": 19291,
+      "to": 23411,
+      "class": "direction"
+    },
+    "status": "testing",
+    "change": "flow-127: explore ranks a reachable untried exit onto an overworld screen the log already knows (Geometry.neighbour, data/geometry.json) after the reachable untried exits onto unseen screens, and after the frontier while an untried exit onto an unseen screen is still out of reach over the cells read so far; with nothing else left in the place it is still taken. Before, every reachable untried exit came before every frontier, nearest first.",
+    "trials": [
+      {
+        "run": "20261202-075236-ad64",
+        "arm": "baseline",
+        "from": 19291,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 8,
+        "new_places": 1,
+        "longest_stall": 2499
+      },
+      {
+        "run": "20261202-075504-eb41",
+        "arm": "candidate",
+        "from": 19291,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 18,
+        "new_places": 1,
+        "longest_stall": 2869
+      },
+      {
+        "run": "20261202-041202-54a8",
+        "arm": "baseline",
+        "from": 42504,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 10,
+        "new_places": 2,
+        "longest_stall": 1870
+      },
+      {
+        "run": "20261202-041135-7f19",
+        "arm": "candidate",
+        "from": 42504,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 6,
+        "new_places": 6,
+        "longest_stall": 1646
+      }
+    ],
+    "verdict": null,
+    "evidence": "0 USD. conf-m (3fb8) and conf-n (9dc9) enter B16 (241/0) at (0,7) with A16 (240/0) seen at 16,395 and 39,075 and C16 (242/0) unseen. Candidate dump at 19,291: column 8 of B16 is unread, so the right exits (0,9) and (3,9) have no known path; after two frontier steps to (2,7) the left exits (2,0) and (1,0) become reachable and win over the frontier (2,7) right. conf-g/h entered at (0,4) and their frontier scan reached (3,8) first; conf-i entered at (0,7) and went west too. Gate-stub fork pairs (trials, 0 USD, 3,000 frames each): conf-m 19,291 main (flow-126 code) A16 at 19,598, back through B16 to C16 at 21,790 (hp 16 to 8), candidate (flow-127 code) C16 at 19,422; conf-n 42,504 main A16 at 42,840 (after -4 hp at (2,4)), back to C16 at 44,374, death at 44,655, candidate C16 at 42,665. So the stub gain is about 2,400 and 1,700 frames; the 35,000 frames are the real flow-126 run's. The conf-m candidate's longest_stall is the no_frontier stall at (5,4) in C16 after the owl scene, which flow-126 code shows from the same state. The first conf-m pair (1,200 vs 3,000 frames, run before the criterion) was replaced by this one. The 4 stub gates keep their flow-126 numbers (no-sword-225 enters B16 with A16 unseen, so the rule does not fire there). Bank output identical (47 lines; it lacks the current screen's exits). Replay over 917 traces: 2,878 of 14,929 distinct exit-target explores (191 at flow >= 123) aimed at an exit onto a seen screen while the survey listed a side onto an unseen one, an upper bound of the choices the rule can change; no live paid fork was run."
   }
 ]
