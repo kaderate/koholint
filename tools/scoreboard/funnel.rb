@@ -54,6 +54,8 @@ module Scoreboard
       start = Measure.fork_frame(manifest)
       rooms = data['stages'].select { |stage| stage['kind'] == 'walked' }.map { |stage| %("room":#{stage['place'][0]},) }.uniq
       places = {}
+      entries = []
+      held = {}
       items = []
       actions = []
       usd = 0.0
@@ -63,24 +65,33 @@ module Scoreboard
         type = head[1]
         frame = head[2].to_i
         last = frame if frame > last
+        enter = lambda do |match|
+          place = [match[1].to_i, match[2].to_i]
+          places[place] ||= frame
+          entries << [frame, place] unless entries.last&.last == place
+        end
         case type
         when 'perception'
           next unless line[/"game_mode":(\d+)/, 1].to_i == Measure::PLAY_MODE
 
           place = line.match(/"room_id":(\d+),"map_id":(\d+)/)
-          places[[place[1].to_i, place[2].to_i]] ||= frame if place
+          enter.(place) if place
+          buttons = line.match(/"item_a":(\d+),"item_b":(\d+)/)
+          slots = line[/"inventory":\[([\d,]*)\]/, 1].to_s.split(',')
+          [*buttons&.captures, *slots].map(&:to_i).reject(&:zero?).each { |id| held[id] ||= frame }
         when 'place_card'
           place = line.match(/"place":\[(\d+),(\d+)\]/)
-          places[[place[1].to_i, place[2].to_i]] ||= frame if place
+          enter.(place) if place
         when 'item_gained'
           items << [frame, line[/"item":(\d+)/, 1].to_i]
+          line[/"held":\[([\d,]*)\]/, 1].to_s.split(',').map(&:to_i).each { |id| held[id] ||= frame }
         when 'action'
           actions << [frame, JSON.parse(line)['result'] || {}] if rooms.any? { |room| line.include?(room) }
         when 'decision'
           usd += line.scan(/"cost_usd":([-\d.eE+]+)/).last&.first.to_f if frame >= start
         end
       end
-      { manifest:, start:, places:, items:, actions:, usd: usd.round(4), last: }
+      { manifest:, start:, places:, entries:, held:, items:, actions:, usd: usd.round(4), last: }
     end
 
     def run(dir, data = load)
@@ -88,14 +99,24 @@ module Scoreboard
       manifest, places = scanned.values_at(:manifest, :places)
       frames = {}
       named = {}
+      held_by = []
+      unknown = data['stages'].select { |stage| stage['kind'] == 'dungeon' && dungeon_maps.empty? }.map { |stage| stage['id'] }
       data['stages'].each do |stage|
+        id = stage['id']
         after = stage['after'] && frames[stage['after']]
-        frames[stage['id']] = stage['after'] && after.nil? ? nil : reached(stage, scanned, after || 0)
-        named[stage['id']] = scanned[:items].find { |frame, _| frame == frames[stage['id']] }&.last if stage['kind'] == 'item' && frames[stage['id']]
+        next if unknown.include?(id) || (stage['after'] && after.nil?)
+
+        frames[id] = reached(stage, scanned, after || 0)
+        named[id] = scanned[:items].find { |frame, _| frame == frames[id] }&.last if stage['kind'] == 'item' && frames[id]
+        bound = scanned[:held][stage['item']] if stage['item'] && frames[id].nil?
+        next unless bound && bound >= (after || 0)
+
+        frames[id] = bound
+        held_by << id
       end
       parent = manifest['parent'].is_a?(Hash) ? manifest['parent'] : nil
       { run: File.basename(dir), tag: manifest['tag'], flow: manifest['flow_version'], parent: parent&.slice('id', 'frame'), frames: scanned[:last], usd: scanned[:usd],
-        stages: frames, items: named.compact,
+        stages: data['stages'].to_h { |stage| [stage['id'], frames[stage['id']]] }, items: named.compact, held_by:, unknown:,
         places_at: data['places_at'].to_h { |at| [at, scanned[:last] >= at ? places.count { |_, frame| frame <= at } : nil] } }
     end
 
@@ -103,13 +124,11 @@ module Scoreboard
       places = scanned[:places]
       case stage['kind']
       when 'place'
-        frame = places[stage['place']]
-        frame if frame && frame >= after
+        scanned[:entries].find { |frame, place| place == stage['place'] && frame >= after }&.first
       when 'new_place'
         places.values.select { |frame| frame > after }.min
       when 'dungeon'
-        maps = Koholint::PlaceKinds.catalogue.select { |_, entry| entry['kind'] == 'dungeon' }.keys
-        places.select { |place, frame| maps.include?(place[1]) && frame >= after }.values.min
+        scanned[:entries].find { |frame, place| dungeon_maps.include?(place[1]) && frame >= after }&.first
       when 'item'
         scanned[:items].find { |frame, item| frame >= after && (stage['item'] ? item == stage['item'] : !stage['except'].to_a.include?(item)) }&.first
       when 'walked'
@@ -122,12 +141,14 @@ module Scoreboard
       end
     end
 
+    def dungeon_maps = Koholint::PlaceKinds.catalogue.select { |_, entry| entry['kind'] == 'dungeon' }.keys
+
     def median(values, digits: 0)
       return nil if values.empty?
 
       sorted = values.sort
       mid = sorted.size / 2
-      sorted.size.odd? ? sorted[mid] : ((sorted[mid - 1] + sorted[mid]) / 2.0).round(digits)
+      (sorted.size.odd? ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2.0).round(digits)
     end
 
     def flow_number(flow) = flow.to_s[/\d+/].to_i
@@ -136,9 +157,17 @@ module Scoreboard
     def summary(results, data)
       results.reject { |result| result[:parent] }.group_by { |result| result[:flow] }.sort_by { |flow, _| flow_number(flow) }.map do |flow, runs|
         { flow:, runs: runs.size, frames: median(runs.map { |result| result[:frames] }), usd: median(runs.map { |result| result[:usd] }, digits: 2),
-          stages: data['stages'].to_h { |stage| reach = runs.filter_map { |result| result[:stages][stage['id']] }; [stage['id'], { reached: reach.size, median: median(reach) }] },
-          places_at: data['places_at'].to_h { |at| [at, median(runs.filter_map { |result| result[:places_at][at] })] } }
+          stages: data['stages'].to_h { |stage| [stage['id'], stage_summary(stage['id'], runs)] },
+          places_at: data['places_at'].to_h { |at| counts = runs.filter_map { |result| result[:places_at][at] }; [at, { runs: counts.size, median: median(counts) }] } }
       end
+    end
+
+    # A stage no run can reach yet is n/a; a frame known only as an upper bound (held by then) counts as reached but not in the median.
+    def stage_summary(id, runs)
+      return { na: true } if runs.all? { |result| result[:unknown].include?(id) }
+
+      reach = runs.select { |result| result[:stages][id] }
+      { reached: reach.size, median: median(reach.reject { |result| result[:held_by].include?(id) }.map { |result| result[:stages][id] }) }
     end
 
     def report(roots: Runs::ROOTS, forks: false)
@@ -152,17 +181,31 @@ module Scoreboard
       data = report[:data]
       labels = data['stages'].map { |stage| stage['label'] }
       ats = data['places_at'].map { |at| "@#{at / 1000}k" }
-      cell = ->(value) { value.nil? ? 'none' : value }
-      lines = ["Per flow, from-boot runs: stage reached/runs, median frame of those that reached it; @Nk: median places seen at frame N (runs that got there).", '',
+      lines = ["Per flow, from-boot runs: stage reached/runs, median frame of those that reached it; @Nk: median places seen at frame N (runs that got there).",
+               'n/a: the stage cannot fire yet; <=F: the item was first seen held at F, its gain is not in the trace.', '',
                "| flow | runs | frames | usd | #{labels.join(' | ')} | #{ats.join(' | ')} |", "|#{'---|' * (4 + labels.size + ats.size)}"]
       report[:summary].each do |row|
-        stages = data['stages'].map { |stage| s = row[:stages][stage['id']]; s[:reached].zero? ? "0/#{row[:runs]}" : "#{s[:reached]}/#{row[:runs]} #{s[:median]}" }
-        lines << "| #{row[:flow]} | #{row[:runs]} | #{row[:frames]} | #{row[:usd]} | #{stages.join(' | ')} | #{data['places_at'].map { |at| row[:places_at][at] || '-' }.join(' | ')} |"
+        stages = data['stages'].map do |stage|
+          s = row[:stages][stage['id']]
+          next 'n/a' if s[:na]
+
+          [("#{s[:reached]}/#{row[:runs]}"), s[:median]].compact.join(' ')
+        end
+        ats = data['places_at'].map { |at| s = row[:places_at][at]; s[:median] ? "#{s[:median]} (#{s[:runs]})" : '-' }
+        lines << "| #{row[:flow]} | #{row[:runs]} | #{row[:frames]} | #{row[:usd]} | #{stages.join(' | ')} | #{ats.join(' | ')} |"
       end
       lines += ['', "| run | tag | flow | from | frames | usd | #{labels.join(' | ')} | #{ats.join(' | ')} |", "|#{'---|' * (6 + labels.size + ats.size)}"]
       report[:runs].each do |result|
         from = result[:parent] ? "#{result[:parent]['id']}@#{result[:parent]['frame']}" : 'boot'
-        stages = data['stages'].map { |stage| frame = result[:stages][stage['id']]; item = result[:items][stage['id']]; frame && item && stage['item'].nil? ? "#{frame} (#{item})" : cell.(frame) }
+        stages = data['stages'].map do |stage|
+          id = stage['id']
+          frame = result[:stages][id]
+          next 'n/a' if result[:unknown].include?(id)
+          next 'none' unless frame
+          next "<=#{frame}" if result[:held_by].include?(id)
+
+          result[:items][id] && stage['item'].nil? ? "#{frame} (#{result[:items][id]})" : frame
+        end
         lines << "| #{result[:run]} | #{result[:tag]} | #{result[:flow]} | #{from} | #{result[:frames]} | #{result[:usd]} | #{stages.join(' | ')} | #{data['places_at'].map { |at| result[:places_at][at] || '-' }.join(' | ')} |"
       end
       lines.join("\n")

@@ -51,6 +51,7 @@ class FunnelTest < Minitest::Test
     Dir.mktmpdir do |root|
       result = Scoreboard::Funnel.run(beach(root), data)
       assert_equal({ 'sand' => 500, 'b16' => 600, 'c16' => 700, 'sword' => 900, 'after_sword' => 1000, 'a10' => 1000, 'key_item' => 1100, 'dungeon' => nil }, result[:stages])
+      assert_equal [[], ['dungeon']], result.values_at(:held_by, :unknown)
       assert_equal({ 'sword' => 1, 'key_item' => 12 }, result[:items])
       assert_equal({ 150 => 1, 650 => 3, 5000 => nil }, result[:places_at])
       assert_equal [1200, 0.25], result.values_at(:frames, :usd)
@@ -68,6 +69,36 @@ class FunnelTest < Minitest::Test
     end
   end
 
+  def test_a_place_after_a_stage_counts_a_revisit
+    Dir.mktmpdir do |root|
+      dir = make_run(root, '20261202-000006-ffff', flow: 'flow-9') do |trace|
+        perceive(trace, 100, 144)
+        perceive(trace, 150, 145)
+        trace.emit(:item_gained, frame: 200, item: 1, name: 'sword', place: [145, 0], held: [1])
+        perceive(trace, 300, 145)
+        perceive(trace, 400, 144)
+      end
+      assert_equal [200, nil, 400], Scoreboard::Funnel.run(dir, data)[:stages].values_at('sword', 'after_sword', 'a10')
+    end
+  end
+
+  def test_an_item_held_without_its_gain_reads_as_an_upper_bound
+    Dir.mktmpdir do |root|
+      dir = make_run(root, '20261202-000007-abab', flow: 'flow-9', parent: { 'id' => 'old', 'frame' => 50 }) do |trace|
+        perceive(trace, 100, 144)
+        perceive(trace, 300, 145, 'item_a' => 1, 'item_b' => 0)
+        perceive(trace, 400, 146)
+        trace.emit(:item_gained, frame: 500, item: 12, name: 'mushroom', place: [146, 0], held: [1, 4, 12])
+      end
+      result = Scoreboard::Funnel.run(dir, data)
+      assert_equal [300, 400, 500], result[:stages].values_at('sword', 'after_sword', 'key_item')
+      assert_equal ['sword'], result[:held_by]
+      table = Scoreboard::Funnel.table({ summary: [], runs: [result], data: })
+      assert_includes table, '| <=300 | 400 |'
+      assert_includes table, '| n/a |'
+    end
+  end
+
   def test_the_summary_counts_from_boot_runs_per_flow_and_takes_medians
     Dir.mktmpdir do |root|
       runs = [beach(root, '20261202-000001-aaaa'), beach(root, '20261202-000003-cccc', flow: 'flow-10'),
@@ -77,6 +108,8 @@ class FunnelTest < Minitest::Test
       assert_equal [['flow-9', 1], ['flow-10', 2]], summary.map { |row| [row[:flow], row[:runs]] }
       assert_equal({ reached: 1, median: 900 }, summary.last[:stages]['sword'])
       assert_equal 0.13, summary.last[:usd]
+      assert_equal({ na: true }, summary.last[:stages]['dungeon'])
+      assert_equal({ runs: 1, median: 3 }, summary.last[:places_at][650])
     end
   end
 

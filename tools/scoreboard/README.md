@@ -32,15 +32,15 @@ Every run folder under the runs roots, read by string scans of its trace (about 
 
 | kind | fields | event |
 |---|---|---|
-| `place` | `place` [room, map] | the place first seen (a `place_card`, or a perception in play mode, as `measure` counts places) |
+| `place` | `place` [room, map] | an entry into the place (a `place_card`, or a perception in play mode, as `measure` counts places, on a change of place), so with `after` a revisit counts |
 | `walked` | `place`, `rows` | an action whose `from`, `to` or `crossed` cells (crossed only when it starts there) lie on those rows of that place |
-| `item` | `item`, or `except` [ids] | an `item_gained` of that item, or of any item not listed |
+| `item` | `item`, or `except` [ids] | an `item_gained` of that item, or of any item not listed. With `item`, when no gain is in the trace (an old lineage's prefix may lack it) but the item shows held (an `item_gained` `held` list, a perception's A, B or inventory slots), the stage reads `<=F`, F the first frame it shows held: an upper bound, counted as reached, left out of the median, and used as the frame for the stages after it |
 | `new_place` | `after` | the first place first seen after that stage |
-| `dungeon` | | the first place on a map `data/place_kinds.json` catalogues as `dungeon` (none yet) |
+| `dungeon` | | the first entry into a map `data/place_kinds.json` catalogues as `dungeon`; `n/a` while none is catalogued (today) |
 
 Any stage may carry `after`, an earlier stage: it is then reached only at or after that stage's frame, and never while that stage is not. `places_at` gives the frames at which the places seen are counted (`-` for a run that ended before).
 
-The output is one table per flow over its from-boot runs (a fork inherits its parent's stages): runs, median frames and dollars, per stage the runs that reached it over the runs and the median frame of those, and the median places at each frame; then one row per from-boot run (`--forks` adds the forks, `from` naming the parent and frame), `none` for a stage not reached, an `except` item stage followed by the item id. Dollars are the run's own decisions. On the from-zero runs of KOHO-222 and KOHO-225 every frame equals the one those reports give by hand.
+The output is one table per flow over its from-boot runs (a fork inherits its parent's stages): runs, median frames and dollars, per stage the runs that reached it over the runs and the median frame of those, and the median places at each frame with the number of runs that got there in brackets; then one row per from-boot run (`--forks` adds the forks, `from` naming the parent and frame), `none` for a stage not reached, an `except` item stage followed by the item id. Dollars are the run's own decisions. On the from-zero runs of KOHO-222 and KOHO-225 every frame equals the one those reports give by hand.
 
 ## diagnose
 
