@@ -191,14 +191,16 @@ Each row is checked against the code by `test/docs_test.rb`.
 |---|---|---|
 | `Engine::AGENT_FAILURE_LIMIT` | 5 | consecutive fallbacks (invalid or failed answers) stop the run as `agent_failures` |
 | `Engine::ENGINE_ERROR_LIMIT` | 5 | consecutive engine exceptions before the model call stop the run as `engine_errors` |
-| `Engine::AGENT_REFUSAL_LIMIT` | 10 | consecutive refusals (an answer the harness rejects: unknown candidate, predicate already true…) stop the run as `agent_refusals`; any other answer resets the count |
+| `Engine::AGENT_REFUSAL_LIMIT` | 10 | consecutive refusals (an answer the harness rejects: unknown candidate, predicate already true…) stop the run as `agent_refusals`; a non-refused answer resets the count, autopilot decisions and engine errors leave it |
 | `Engine::NOT_READY_STUCK_FRAMES` | 600 | frames not ready in a row stop the run as `not_ready_stuck` |
 | `Engine::STUCK_UNKNOWN_FRAMES` | 600 | frames in an unknown mode stop the run as `unknown_mode_stuck` |
 | `Objectives::STALL_FRAMES` | 3600 | frames without measured progress abandon an objective as `stall` |
 | `Objectives::OWN_FRAMES` | 1800 | the same for a place-naming objective the model wrote itself, with no candidate |
-| `LoopWatch::ENTRIES` | 4 | entries of a known place without a new place, within `WINDOW_FRAMES` (3600), make a loop break |
+| `LoopWatch::ENTRIES` | 4 | entries of a known place without a new place, within `LoopWatch::WINDOW_FRAMES`, make a loop break |
+| `LoopWatch::WINDOW_FRAMES` | 3600 | the window of those entries |
 | `ZeroWatch::LIMIT` | 3 | identical results of at most one frame in one place make the harness answer the next skill decision |
-| `Autopilot::CHAIN_LIMIT` | 6 | harness explores in a row before the model decides again (also `CHAIN_FRAMES`, 2400) |
+| `Autopilot::CHAIN_LIMIT` | 6 | harness explores in a row before the model decides again, or after `Autopilot::CHAIN_FRAMES` |
+| `Autopilot::CHAIN_FRAMES` | 2400 | frames since the model's last call after which it decides again |
 | `Keyframes::EVERY` | 1800 | frames between keyframes |
 | `Readiness::STABLE_FRAMES` | 2 | frames the ready signals hold before Link counts as ready |
 

@@ -68,7 +68,7 @@ Classes and what each points to:
 
 | Class | Meaning | Points to |
 |---|---|---|
-| `direction` | no idea where to go: no lead, or leads never turned into objectives | story objectives from texts, the map's marks (ROADMAP 1, 8) |
+| `direction` | no idea where to go: no lead, or leads never turned into objectives | story objectives from texts, the map's marks (ROADMAP 1, 5, 8) |
 | `override` | the model chose something sensible and a rule replaced or pre-empted it, or the model was never asked | step 3 |
 | `model` | the model was asked, had what it needed, and chose badly | the prompt and the context, an A/B on the model |
 | `fact` | a wrong or missing fact about a thing: hostile, solid, pushable, where an exit leads | a learner (step 4) |

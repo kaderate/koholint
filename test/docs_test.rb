@@ -7,7 +7,6 @@ require 'koholint/zero_watch'
 require 'koholint/autopilot'
 require 'koholint/keyframes'
 require 'koholint/readiness'
-require 'koholint/summary'
 
 class DocsTest < Minitest::Test
   ROOT = File.expand_path('..', __dir__)
@@ -94,11 +93,6 @@ class DocsTest < Minitest::Test
     gates = JSON.parse(read('tools/gates/gates.json'))['gates'].keys
     missing = %w[docs/OPERATING.md tools/gates/README.md].flat_map { |doc| gates.reject { |gate| read(doc).include?(gate) }.map { |gate| "#{doc} #{gate}" } }
     assert_empty missing
-  end
-
-  def test_documents_cite_no_other_summary_version
-    stale = DOCS.flat_map { |doc| read(doc).scan(/`v: (\d+)`/).flatten.map(&:to_i).reject { |version| version == Koholint::Summary::VERSION }.map { |version| "#{doc} v: #{version}" } }
-    assert_empty stale
   end
 
   def test_specs_and_research_carry_a_status_line

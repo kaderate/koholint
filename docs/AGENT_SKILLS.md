@@ -157,7 +157,7 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   holds the item and a known route reaches the person, the menu offers `need-R-M-tT-iI` ("use the <item> Link holds on <who>",
   at most 2, nearest first) with the souvenir target (talk holding it, then `use_item` facing them), and the harness takes it once
   before `auto_objective`, as it takes a souvenir; a loop break's drop is re-offered like a souvenir. A need is closed when that
-  person gives a new text while Link holds the item, takes an item, or after 2 objectives on it. `scoreboard needs` rebuilds
+  person gives a new text while Link holds the item, takes an item, or after 2 objectives on it. A need counts only while Link holds the item in the form its text named: the raccoon of B6 (81/0) names the powder, and Link holding the mushroom (the same item id) must not take that need, as a match under any form did at the fork frame of the respawn-171 and post-gain-172 gates. `scoreboard needs` rebuilds
   each need of a trace offline with this code (opened, offered, taken, closed).
 - flow-128: while a side onto an unseen screen (or an untried door, keyed by its cell) has no exit any path reaches over the cells read
   so far, explore walks the frontier before taking any reachable exit, an exit onto an unseen screen included; as soon as every such side
