@@ -7,4 +7,4 @@ Setup: `bin/koholint ab-plan runs/20261024-184627-b97e --at-frame 6100 --forks 3
 | autopilot | 3 | 9000 | 0.5985 | 0.0665 | 4.44 | 0.78 | 7.67 | 0 | 43 |
 | off | 3 | 9000 | 0.9412 | 0.1046 | 7.33 | 0.67 | 5.78 | 0 | 0 |
 
-Pre-registered criterion: cost per 1000 frames <= 50 % of `off` and places per 1000 frames >= 90 %. Result: cost ratio 0.636 (miss), places ratio 1.17 (pass). Decision: keep the autopilot on; tune toward 50 % (ROADMAP item 1). Caveats: 3 runs per arm, one zone, caps unmeasured.
+Pre-registered criterion: cost per 1000 frames <= 50 % of `off` and places per 1000 frames >= 90 %. Result: cost ratio 0.636 (miss), places ratio 1.17 (pass). Decision: keep the autopilot on; tune toward 50 %. Caveats: 3 runs per arm, one zone, caps unmeasured.
