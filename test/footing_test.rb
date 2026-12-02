@@ -59,7 +59,7 @@ class FootingTest < Minitest::Test
     assert_equal [:right], wait_with(footing, grid, state(x: 68, y: 26, timer: 20)).next_input(state(x: 68, y: 26, timer: 20))
   end
 
-class UnsureGrid < Grid
+  class UnsureGrid < Grid
     def passable(*) = :unknown
   end
 
@@ -113,5 +113,20 @@ class UnsureGrid < Grid
     near = walk.(78)
     assert_nil near.next_input(state(x: 78, y: 26))
     assert_equal :hole, near.result[:stopped_by]
+  end
+
+  def test_an_attack_lineup_step_into_a_hole_object_ends_the_attack
+    live = footing(objects.tap { |rows| rows[1][5] = HOLE })
+    x, y = Koholint::Geometry.center_of(1, 8)
+    foe = { slot: 3, type: 9, x:, y:, status: 5, health: 1, cell: [1, 8], kind: :enemy, contact: 9 }
+    armed = ->(at) { Koholint::GameState.new(**state(x: at, y: 26).to_h.merge(item_a: 1, milestone: :sword)) }
+    attack = Koholint::Skills::Registry.default.start('attack', armed.(72), { row: 1, col: 8 }, { footing: live, grid: Grid.new, entities: -> { [foe] } })
+    at = 72
+    while (buttons = attack.next_input(armed.(at)))
+      at += 1 if buttons.include?(:right)
+      at -= 1 if buttons.include?(:left)
+      break if at > 90
+    end
+    assert_equal [:hole, 78], [attack.result(armed.(at))[:stopped_by], at]
   end
 end

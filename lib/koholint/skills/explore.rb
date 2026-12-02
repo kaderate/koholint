@@ -44,16 +44,13 @@ module Koholint
       end
 
       class Leg < Goto::Run
-        def initialize(planner:, clearing: nil, cross_margin: true, room_objects: nil, **rest)
+        def initialize(planner:, clearing: nil, room_objects: nil, **rest)
           @shared = planner
           @shared_clearing = clearing
-          @cross_margin = cross_margin
           super(context: { room_objects: }, **rest)
         end
 
         private
-
-        def cross_margin? = @cross_margin
 
         def planner_for(_context) = @shared
 

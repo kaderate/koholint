@@ -189,7 +189,7 @@ class AttackTest < Minitest::Test
     assert_equal [true, { row: 4, col: 2 }], result.values_at(:killed, :standing_cell)
   end
 
-    def test_an_enemy_that_comes_nearer_than_the_target_is_struck_instead
+  def test_an_enemy_that_comes_nearer_than_the_target_is_struck_instead
     result, = fight([4, 6], [enemy(4, 6), enemy(2, 2, slot: 4)])
     assert_equal [true, 4], [result[:killed], result[:target][:slot]]
   end

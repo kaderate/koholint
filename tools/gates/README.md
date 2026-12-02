@@ -29,6 +29,8 @@ The numbers repeat only at the same code and the same data. Unlike `bin/koholint
 
 `expected.json` holds them per `flow_version` and gate; what moved a number is in the pull request that moved it.
 
+flow-130 moved respawn-171 to 62 calls at ≤8 hp: explore leaves 189/10 sooner, enemies further on are in other phases and one extra 4 hp hit crosses the 8 hp line, so the stub's wait loop in 162/14 after the delivery counts as low-hp calls. No hole and no fall; the delivery still happens, 55 frames earlier.
+
 What each number counts, from the fork frame on:
 - **calls:** decisions the stub answered.
 - **calls at ≤8 hp:** those taken at 8 hp or less.
