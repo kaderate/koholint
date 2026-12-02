@@ -59,6 +59,15 @@ class FootingTest < Minitest::Test
     assert_equal [:right], wait_with(footing, grid, state(x: 68, y: 26, timer: 20)).next_input(state(x: 68, y: 26, timer: 20))
   end
 
+class UnsureGrid < Grid
+    def passable(*) = :unknown
+  end
+
+  # 189/10 (chain of run 20261130-202218-7d93 at 63251, frame 64200): the crumbling floor around Link read passable unknown, so no step off.
+  def test_floor_that_gives_way_is_floor_to_step_onto_when_the_grid_is_unsure
+    assert_equal [:left], wait_with(footing, UnsureGrid.new, state(x: 68, y: 26, timer: 27)).next_input(state(x: 68, y: 26, timer: 27))
+  end
+
   def test_a_hole_that_opened_since_the_skill_planned_is_no_floor_to_step_onto
     live = footing(objects.tap { |rows| rows[1][3] = HOLE })
     assert_equal [:up], wait_with(live, Grid.new, state(x: 68, y: 26, timer: 26)).next_input(state(x: 68, y: 26, timer: 26))

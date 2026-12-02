@@ -1,6 +1,6 @@
 # Agent skills
 
-The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-129`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-130`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 
 - Learned capabilities (`data/capabilities.json`, `bin/koholint capability list`): an `operational` entry is a composite of the skills below, offered in the skill schema and listed under "Learned skills" only while its trigger item is held (flow-49) and its object is on screen (today `sword_on_object_92 row col direction`: stand next to object 92, face it, use the sword, step into its cell). `explore` and `goto` also run it themselves when blocked facing such a cell, and the planner routes through those cells as a last resort. `learn` and `capability publish|retire` are offline commands.
@@ -9,10 +9,10 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   (`notable` `not_ready_wait` for waits over 5 frames; the run stops with `not_ready_stuck` after 600 frames).
 - `explore [direction]` (relaunched by the autopilot after benign stops, see Running in [OPERATING.md](OPERATING.md)) explores by itself: it walks to the nearest
   untried border exit (a side never left from this place) or untried door (walking up into it), else toward the nearest
-  place it has taken an exit to that still has untried exits or doors (flow-67: the cells beside a learned hole, a look Link fell
-  through more often than he walked onto it, are no frontier and are crossed by explore or goto only when no other route
-  exists, though a goal there is still reached (flow-70: never on the way to a frontier, neither when explore picks it
-  nor on the leg that walks there, so a frontier only reachable past a hole is left unexplored); flow-72: a cell Link already walked into is never a frontier, even one explore treats as pushable (the cell of an uncleared capability target or of a still enemy), so explore no longer steps back and forth across it; flow-66: a door already walked through is never a frontier,
+  place it has taken an exit to that still has untried exits or doors (the cells beside a learned hole, a look Link fell
+  through more often than he walked onto it, are crossed by goto and explore only when no other route exists, a preference of
+  the planner; flow-130 deleted the flow-67/70 rules that made them no frontier and kept frontier legs off them, so a frontier beside a
+  hole or reached past one is work like any other); flow-72: a cell Link already walked into is never a frontier, even one explore treats as pushable (the cell of an uncleared capability target or of a still enemy), so explore no longer steps back and forth across it; flow-66: a door already walked through is never a frontier,
   even when it is no door object, and routes go through it like a door object;
   flow-55: or, if surveyed before the capability existed, a tile
   the capability has cleared elsewhere, listed with its source in the route's `clearable`; inferred from the trace when a run is forked or resumed, not during a live run's first visit), else to the nearest frontier (a known cell next to
@@ -50,7 +50,7 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   from inside the enemy's touch, its `contact_px` or 9 px when unmeasured, plus 2, and when backing off is walled it lines
   up on the other axis); it stops
   `done` (`killed`), `damage`, `refused` (no sword on A or B), `no_target`, `target_gone` (flow-53: also when a knockback puts it off the grid), `no_kill`, `out_of_reach`, `hole`
-  (flow-90: a lineup step would enter a hole) or `frame_cap`, and reports `strikes` and `hits`. flow-61: its target is the thing nearest the cell (an enemy only on a tie),
+  (a step would enter a hole that opened after the skill planned, as for every skill) or `frame_cap`, and reports `strikes` and `hits`. flow-61: its target is the thing nearest the cell (an enemy only on a tie),
   and when Link already stands on or next to the target's cell he strikes from there instead of walking to another cell
   next to it, which the pieces of a split enemy can all block. flow-65: after an attack that stops `done` or `target_gone`,
   the harness attacks the nearest other `enemy` within 2 cells itself, or an unidentified type already struck in this
@@ -151,6 +151,11 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   context lists it as "hurt Link for N" (flow-118 removed the refusal of a model attack on it at or below its hit). It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
+- flow-130: the cave 189/10 opens. Three changes, each needed on the chain of run 20261130-202218-7d93 at 63,251 (KOHO-245): frontiers
+  beside a hole are frontiers and their legs may cross the hole margin (flow-67/70 rules deleted); the attack lineup no longer stops
+  before a step toward a hole cell (flow-90 `hole_ahead?` deleted; type 25 enemies sit on holes); and a skill's step off floor that gives
+  way counts a crumbling cell as floor to step onto even when the grid reads it passable unknown (`Footing#crumbling?` in
+  `safe_floor?`): crumbling floor read unknown on every side, so Link stood on (1,3) through an attack until it gave way.
 - flow-129: needs ledger (`needs.rb`). A text a person said that names an item of `data/items.json` (a name, alias or form; a
   one-word name of 5 letters or more also matches a word built on it, as "poudre" in "poudreux"), read while Link did not hold
   that item, is a need: the person, place and cell, the item and the sentence that names it, rebuilt from the talk log. Once Link
@@ -381,7 +386,7 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   attack stopped `damage` twice, or once at half health or below (above it only enemies with verified sword hits; flow-100; model calls in between included), and never again a slot an attack missed there (`blocked`, `no_path`, `out_of_reach`, `no_kill`, `hole`)
   or the slot just struck; a fight on sight never starts the flow-65 chain of fights after a kill.
   The attack strikes from where Link stands when its target is within 2 cells of him, turns to any enemy that comes nearer than its
-  target within 2 cells, and stops `hole` before a lineup step enters a hole. Explore stops `fell` as soon as Link starts to fall.
+  target within 2 cells (flow-130: its lineup no longer refuses a step toward a hole cell, so an enemy sitting on a hole is struck from beside it). Explore stops `fell` as soon as Link starts to fall.
   An untried exit or door that no path reaches and that is not the way back is reported `unreachable`, so it is cut, except in a
   room with crumbling floor, whose holes come and go. The least-visited place explore heads for skips one whose landing from here
   is a pocket.

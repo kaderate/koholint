@@ -184,22 +184,12 @@ class AttackTest < Minitest::Test
     refute_equal({ row: 3, col: 6 }, result[:standing_cell])
   end
 
-  class HoleGrid < FakeGrid
-    def initialize(holes) = @holes = holes
-    def hole?(row, col) = @holes.include?([row, col])
-  end
-
   def test_strikes_from_where_link_stands_when_the_enemy_is_within_two_cells
     result, = fight([4, 4], [enemy(4, 4)])
     assert_equal [true, { row: 4, col: 2 }], result.values_at(:killed, :standing_cell)
   end
 
-  def test_the_lineup_stops_before_its_next_pixels_enter_a_hole
-    result, = fight([4, 4], [enemy(4, 4)], grid: HoleGrid.new([[4, 3]]))
-    assert_equal [:hole, 0], result.values_at(:stopped_by, :strikes)
-  end
-
-  def test_an_enemy_that_comes_nearer_than_the_target_is_struck_instead
+    def test_an_enemy_that_comes_nearer_than_the_target_is_struck_instead
     result, = fight([4, 6], [enemy(4, 6), enemy(2, 2, slot: 4)])
     assert_equal [true, 4], [result[:killed], result[:target][:slot]]
   end

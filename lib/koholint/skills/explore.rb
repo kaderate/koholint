@@ -309,7 +309,7 @@ module Koholint
           else
             row, col = @target[:cell]
             @leg = Leg.new(skill: 'goto', params: { row:, col: }, state:, target: @target[:cell], planner: @planner, clearing: @clearing,
-                           cross_margin: @target[:kind] != :frontier, room_objects: @room_objects)
+                           room_objects: @room_objects)
             @leg.triggers = @triggers
           end
           nil
@@ -421,7 +421,7 @@ module Koholint
           return order(clear) if clear.any?
 
           objects = object_cells
-          frontier = side.(gather(from, safe_to) { |cell, direction| frontier_kind(cell, direction) unless objects.include?(Geometry.step(cell, direction)) })
+          frontier = side.(gather(from, path_to) { |cell, direction| frontier_kind(cell, direction) unless objects.include?(Geometry.step(cell, direction)) })
           return order(frontier) if frontier.any? && opened?
 
           if @aim[:place] && @aim[:place] != @place
@@ -474,7 +474,7 @@ module Koholint
           path_to = ->(cell) { @planner.path(from: @cell, to: cell) }
           safe_to = ->(cell) { @planner.path(from: @cell, to: cell, cross_margin: false) }
           untried(@cell, path_to).any? || clearable(@cell, safe_to).any? || pushes(untried(@cell, nil), @cell).any? ||
-            ((opened? || untried(@cell, nil).any?) && gather(@cell, safe_to) { |cell, direction| frontier_kind(cell, direction) unless object_cells.include?(Geometry.step(cell, direction)) }.any?)
+            ((opened? || untried(@cell, nil).any?) && gather(@cell, path_to) { |cell, direction| frontier_kind(cell, direction) unless object_cells.include?(Geometry.step(cell, direction)) }.any?)
         end
 
         def object_cells = @clearing ? @clearing.cells.keys : []
@@ -614,7 +614,7 @@ module Koholint
           ahead = Geometry.step(cell, direction) or return nil
           return nil if @doors.include?(ahead) || (direction == :up && @doors.include?(cell))
           return nil if direction == :up && [cell, ahead].any? { |at| @log&.door_edge?(@place, at) }
-          return nil if @walked.include?(ahead) || [cell, ahead].any? { |at| @known.hole_margin.include?(at) }
+          return nil if @walked.include?(ahead)
 
           :frontier if !@walls.include?(ahead) && (@pushable.include?(ahead) || @pushable.include?([ahead, direction]) ||
                                                   (!@known.static_sprite(*ahead) && UNKNOWN.include?(@known.passable(*ahead, direction))))

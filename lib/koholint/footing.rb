@@ -23,5 +23,7 @@ module Koholint
     end
 
     def hole?(state, cell) = state.place == @place && Entities.object_catalogue.dig(@objects&.dig(*cell), :kind) == :hole
+
+    def crumbling?(state, cell) = state.place == @place && !Entities.object_catalogue.dig(@objects&.dig(*cell), :give_way).nil?
   end
 end

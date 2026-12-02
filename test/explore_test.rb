@@ -93,12 +93,10 @@ class ExploreTest < Minitest::Test
     def hole_margin = @margin
   end
 
-  def test_a_step_into_a_cell_beside_a_hole_is_no_frontier
+  def test_a_step_into_a_cell_beside_a_hole_is_a_frontier
     rows = with(CLOSED, [4, 7], '?')
     result, = explore(rows, grid: HoledMapGrid.new(rows, [[4, 7]]))
-    assert_equal :no_frontier, result[:stopped_by]
-    assert_nil result[:target]
-    refute_includes result[:crossed], [4, 6, :right]
+    assert_equal({ kind: :frontier, row: 4, col: 6, direction: :right }, result[:target])
   end
 
   def test_a_leg_to_a_frontier_never_plans_across_the_margin_from_any_cell
@@ -113,13 +111,10 @@ class ExploreTest < Minitest::Test
     end
   end
 
-  def test_a_frontier_reached_only_past_a_hole_is_not_a_target
+  def test_a_frontier_reached_only_past_a_hole_margin_is_a_target
     rows = with(CLOSED, [1, 6], '#', [2, 6], '#', [4, 6], '#', [5, 6], '#', [6, 6], '#', [5, 8], '?')
-    plain, = explore(rows, limit: 400)
-    assert_equal :frontier, plain[:target]&.dig(:kind), plain.inspect
     holed, = explore(rows, grid: HoledMapGrid.new(rows, [[3, 6]]), limit: 400)
-    assert_nil holed[:target], holed.inspect
-    assert_equal :no_frontier, holed[:stopped_by]
+    assert_equal :frontier, holed[:target]&.dig(:kind), holed.inspect
   end
 
   def test_a_blocked_step_into_the_unknown_is_a_blocked_edge_and_the_next_frontier_is_tried

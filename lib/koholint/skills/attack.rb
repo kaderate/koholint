@@ -148,7 +148,6 @@ module Koholint
                  elsif @facing != facing then along > closest || @rushed ? facing : Geometry::OPPOSITE.fetch(facing)
                  end
           return begin_swing unless move
-          return finish(:hole) if hole_ahead?(state, move)
           return finish(:out_of_reach) if (@lineup += 1) > LINEUP_FRAMES
 
           note_backoff(state, along < closest && move == Geometry::OPPOSITE.fetch(facing), horizontal)
@@ -165,13 +164,6 @@ module Koholint
 
           @axis = horizontal ? :vertical : :horizontal
           @backoff = 0
-        end
-
-        # Lining up moves Link a few pixels at a time with no plan, so it checks the cell his next pixels enter.
-        def hole_ahead?(state, move)
-          dx, dy = Geometry::DELTAS.fetch(move).reverse
-          ahead = Geometry.cell_for(state.x.to_i + (dx * Geometry::CELL / 2), state.y.to_i + (dy * Geometry::CELL / 2))
-          ahead && @grid.respond_to?(:hole?) && @grid.hole?(*ahead)
         end
 
         # An enemy that comes closer to Link than the target is the one to strike: it touches first.
