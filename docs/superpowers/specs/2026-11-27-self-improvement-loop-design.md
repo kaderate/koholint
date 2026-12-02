@@ -1,24 +1,8 @@
 # Self-improvement loop: find the blocker, judge honestly, delete, then learn (2026-11-27)
 
-Status: proposed. Step 1 is done below as a blocker report from existing runs; steps 2 and 3 are to build; step 4 and sections 5 and 7 are parked. The owner paused new flows on 2026-11-27 pending this spec.
+Status: partly built, the judge never. Step 1 is done (the diagnosis became `diagnose`); step 2's judge was not built: a candidate is compared by `pair` (capped forks against a baseline) and its trials and verdict go to `data/improvements.json` (`tools/scoreboard/README.md`), with the $0 stub gates as the regression check. Step 4 and sections 5 and 7 stay parked.
 
 This is a handoff document. An agent that has read `AGENTS.md`, `ARCHITECTURE.md` and this file should be able to build steps 2 and 3, one pull request each, without asking what was meant. Where the text says "confirm in code", the fact was not checked when this was written (main at `5e0a7ded`, flow-116). Every figure comes from a run or a pull request; runs are named by their id suffix and live under `~/.capy/work/runs/` on the owner's Mac.
-
-## Where this stands
-
-| What | State | Evidence |
-|---|---|---|
-| flow-112 (#119) | deletes the one-heart autopilot hold | motivated by 5 held-out forks at one heart: 3.58 USD, 0 new places (KOHO-150). Not validated as a fix: in 27ab (flow-115) the beach stall still made 441 calls in 25,845 frames, 411 at one heart |
-| flow-113 (#122) | no fight on sight and no `attack` offer without a sword | shield push on urchins measured on a stub copy of 6913 @40280. Not validated: 27ab reached the same urchin screens and did not pass (pushes moved 0 to 4 px, KOHO-167) |
-| flow-114 (#124) | `explore(direction)` takes only work on that side, else stops `nothing_toward` | paid: used in 944a, 3d74 and 391b, `nothing_toward` 3, 3 and 6 times; every case read was true (KOHO-163) |
-| flow-115 (#125) | objectives expire after 3600 frames without measured progress; lib net -31 | paid: fired in none of 944a, 3d74, 391b; in 27ab 2 objectives expired while `guarded` abandoned 547 |
-| flow-116 (#128) | a model's own place objective hands over to the harness's exit taking after 1800 frames | no paid run yet |
-| Tools | `tools/gates` (#118: 3 checkpoints, 2 on one run `abbe`, one stub play each); `tools/scoreboard` (#120, #123: measure, run, debt, alert) | merged |
-| Paid evidence, flows 110 to 115 | 6 runs off the C7..F7 stretch: 6913, b32c, 944a, 3d74, 391b, 27ab; 143,489 frames, 24.01 USD, 0 deaths, shield only, no new key item | `scoreboard measure` on the six runs |
-| Learning path | 1 hypothesis shape in `lib/koholint/learn.rb`; `data/capabilities.json` 1 `operational` entry of 11; `suggestions.md` written by nothing | main |
-| What the owner decides next | step 2 at 0 USD; then a budget for the paid 3-vs-3 confirmations of step 3 | section 10 |
-
-From now on no flow merges without a from-zero run or an off-stretch gate that improves, and every task runs in a fresh thread.
 
 ## 1. Goal, and why this order
 
@@ -84,12 +68,12 @@ Classes and what each points to:
 
 | Class | Meaning | Points to |
 |---|---|---|
-| `direction` | no idea where to go: no lead, or leads never turned into objectives | story objectives from texts, the map's marks (ROADMAP 1(e), 3) |
+| `direction` | no idea where to go: no lead, or leads never turned into objectives | story objectives from texts, the map's marks (ROADMAP 1, 5, 8) |
 | `override` | the model chose something sensible and a rule replaced or pre-empted it, or the model was never asked | step 3 |
 | `model` | the model was asked, had what it needed, and chose badly | the prompt and the context, an A/B on the model |
 | `fact` | a wrong or missing fact about a thing: hostile, solid, pushable, where an exit leads | a learner (step 4) |
 | `skill` | the right intention and no skill able to carry it out | a skill or a learned capability |
-| `perception` | the engine did not see what was on screen or read a text wrongly | perception (ROADMAP 4) |
+| `perception` | the engine did not see what was on screen or read a text wrongly | perception (ROADMAP 9) |
 
 Tests, fixed before the count: `direction` and `model` together under half of the lost frames means the work is not only objectives and context; `fact` and `skill` together under a fifth means step 4 builds no learner.
 
@@ -127,7 +111,7 @@ It filters candidates; it never decides one (principle 4).
 
 **Bounded refusals.** The second target comes from the `override` row: every protective refusal is bounded, by a window or a count, and yields to the model's choice, as objective expiry (flow-115) and the model objective hand-over (flow-116) already do. Measured candidates: guarded place (101) 547 in 27ab, zero cap 189 in 27ab and 16 in 6913, heart pickup / disengage (94) 106, hostile no standing (100) 16, retreat (100) 4 in each of 6913 and 27ab, and the one-heart walls. This is a target for deletion or tightening, not a new rule to write now.
 
-**Process.** A candidate is a branch that deletes or bounds one family. It goes through the judge of step 2 on every gate; not `worse`, it is confirmed by a paid 3-vs-3 (`ab-plan`, `ab-report`) from one stretch checkpoint and one off-stretch checkpoint, and by the merge rule of "Where this stands". Not worse there: delete the code and its tests in one pull request with a flow bump and the new gate numbers. Worse: the rule stays, with its measured reason in `tools/gates/README.md`.
+**Process.** A candidate is a branch that deletes or bounds one family. It goes through the judge of step 2 on every gate; not `worse`, it is confirmed by a paid 3-vs-3 (`ab-plan`, `ab-report`) from one stretch checkpoint and one off-stretch checkpoint. Not worse there: delete the code and its tests in one pull request with a flow bump and the new gate numbers. Worse: the rule stays, with its measured reason in `tools/gates/README.md`.
 
 **Done when.** Every candidate above has a verdict, and `scoreboard debt` shows fewer branch conditions than at the start.
 
