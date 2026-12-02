@@ -12,7 +12,6 @@ module Scoreboard
     REQUIRED = { 'place' => %w[place], 'walked' => %w[place rows], 'item' => [], 'new_place' => %w[after], 'dungeon' => [] }.freeze
     HEAD = /"type":"(\w+)","frame":(\d+)/
     JUSTIFICATION = /"justification":"((?:[^"\\]|\\.)*)"/
-    MECHANICS = ['dialogue advance', 'locked wait', 'boot script', 'game over continue', 'screen settle'].freeze
     DECIDERS = %i[model harness replacement].freeze
     Invalid = Class.new(StandardError)
 
@@ -63,6 +62,7 @@ module Scoreboard
       actions = []
       decisions = []
       objectives = []
+      other = 0
       usd = 0.0
       last = 0
       File.foreach(File.join(dir, 'trace.jsonl')) do |line|
@@ -96,33 +96,34 @@ module Scoreboard
           next unless frame >= start
 
           usd += line.scan(/"cost_usd":([-\d.eE+]+)/).last&.first.to_f
-          decisions << [frame, decider(line)]
+          who, name = decider(line)
+          decisions << [frame, who]
+          other += 1 if name == 'other harness text'
         when 'objective'
           objectives << (line.include?('"autopilot":true') ? :harness : :model) if frame >= start && line.include?('"status":"started"')
         end
       end
-      { manifest:, start:, places:, entries:, held:, items:, actions:, usd: usd.round(4), last:, share: share(decisions, objectives, last) }
+      { manifest:, start:, places:, entries:, held:, items:, actions:, usd: usd.round(4), last:, share: share(decisions, objectives, last, other) }
     end
 
     # Who decided, as reports/qui-joue.md classes it: the model, a harness rule, a harness answer that replaces the model's, a plain mechanic, a failed call.
+    # Returns the decider and the Measure family name.
     def decider(line)
-      return :failed if line.include?('"fallback":true')
+      return [:failed, nil] if line.include?('"fallback":true')
 
       agent = line[/"agent":"(\w+)"/, 1]
       justification = line[JUSTIFICATION, 1].to_s
-      return :replacement if agent == 'claude' && justification.include?("replaces the model's")
+      return [:replacement, nil] if agent == 'claude' && justification.include?("replaces the model's")
 
       kind, name = Measure.family(justification, agent)
-      return :model if kind == 'model'
-
-      MECHANICS.include?(name) ? :mechanical : :harness
+      [{ 'model' => :model, 'mechanic' => :mechanical }.fetch(kind, :harness), name]
     end
 
     # A decision drives the frames up to the next one; an objective is the harness's when the autopilot set it, else the model's (menu or own words).
-    def share(decisions, objectives, last)
+    def share(decisions, objectives, last, other)
       frames = Hash.new(0)
       decisions.each_with_index { |(frame, who), index| frames[who] += (decisions[index + 1]&.first || last) - frame }
-      { decisions: decisions.map(&:last).tally, frames: frames.to_h, objectives: objectives.tally }
+      { decisions: decisions.map(&:last).tally, frames: frames.to_h, objectives: objectives.tally, other: }
     end
 
     def run(dir, data = load)
@@ -190,17 +191,22 @@ module Scoreboard
         { flow:, runs: runs.size, frames: median(runs.map { |result| result[:frames] }), usd: median(runs.map { |result| result[:usd] }, digits: 2),
           stages: data['stages'].to_h { |stage| [stage['id'], stage_summary(stage['id'], runs)] },
           places_at: data['places_at'].to_h { |at| counts = runs.filter_map { |result| result[:places_at][at] }; [at, { runs: counts.size, median: median(counts) }] },
-          share: runs.map { |result| result[:share] }.reduce { |sum, share| sum.merge(share) { |_, a, b| a.merge(b) { |_, x, y| x + y } } } }
+          share: runs.map { |result| result[:share] }.reduce { |sum, share| sum.merge(share) { |_, a, b| a.is_a?(Hash) ? a.merge(b) { |_, x, y| x + y } : a + b } } }
       end
     end
 
-    # Percent of play decisions, play frames and objectives started: model/harness/replacement, objectives model/harness.
+    # Play decisions, then percent of play decisions, play frames and objectives started: model/harness/replacement, objectives model/harness.
+    # A run with no model call (a scripted agent or a stub) has no share.
     def share_cells(share)
-      percent = lambda do |counts, keys|
-        total = keys.sum { |key| counts[key].to_i }
-        total.zero? ? '-' : keys.map { |key| (100.0 * counts[key].to_i / total).round }.join('/')
+      counts = share[:decisions]
+      n = DECIDERS.sum { |key| counts[key].to_i }
+      return [n, '-', '-', '-'] if %i[model replacement failed].sum { |key| counts[key].to_i }.zero?
+
+      percent = lambda do |values, keys|
+        total = keys.sum { |key| values[key].to_i }
+        total.zero? ? '-' : keys.map { |key| (100.0 * values[key].to_i / total).round }.join('/')
       end
-      [percent.(share[:decisions], DECIDERS), percent.(share[:frames], DECIDERS), percent.(share[:objectives], %i[model harness])]
+      [n, percent.(counts, DECIDERS), percent.(share[:frames], DECIDERS), percent.(share[:objectives], %i[model harness])]
     end
 
     # A stage no run can reach yet is n/a; a frame known only as an upper bound (held by then) counts as reached but not in the median.
@@ -249,10 +255,12 @@ module Scoreboard
         end
         lines << "| #{result[:run]} | #{result[:tag]} | #{result[:flow]} | #{from} | #{result[:frames]} | #{result[:usd]} | #{stages.join(' | ')} | #{data['places_at'].map { |at| result[:places_at][at] || '-' }.join(' | ')} |"
       end
-      lines += ['', 'Model share: % of play decisions and of play frames decided by model/harness/replacement (dialogue pages, scene and screen waits, boot script, game over and failed calls left out), % of objectives started by model/harness.',
-                '', '| flow | runs | decisions | frames | objectives |', '|---|---|---|---|---|']
+      lines += ['', 'Model share: n play decisions; % of play decisions and of play frames decided by model/harness/replacement (dialogue pages, scene and screen waits, boot script, game over and failed calls left out), % of objectives started by model/harness; - when no model was called (scripted agents, stubs).',
+                '', '| flow | runs | n | decisions | frames | objectives |', '|---|---|---|---|---|---|']
       lines += report[:summary].map { |row| "| #{row[:flow]} | #{row[:runs]} | #{share_cells(row[:share]).join(' | ')} |" }
-      lines += ['', '| run | tag | flow | from | decisions | frames | objectives |', '|---|---|---|---|---|---|---|']
+      others = report[:summary].select { |row| row[:share][:other].positive? }
+      lines += ['', "Harness decisions no family of Measure names ('other harness text', counted as harness): #{others.sum { |row| row[:share][:other] }}#{others.empty? ? '' : " (#{others.map { |row| "#{row[:flow]} #{row[:share][:other]}" }.join(', ')})"}."]
+      lines += ['', '| run | tag | flow | from | n | decisions | frames | objectives |', '|---|---|---|---|---|---|---|---|']
       lines += report[:runs].map do |result|
         from = result[:parent] ? "#{result[:parent]['id']}@#{result[:parent]['frame']}" : 'boot'
         "| #{result[:run]} | #{result[:tag]} | #{result[:flow]} | #{from} | #{share_cells(result[:share]).join(' | ')} |"

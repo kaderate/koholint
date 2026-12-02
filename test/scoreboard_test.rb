@@ -421,7 +421,8 @@ class ScoreboardTest < Minitest::Test
     assert_equal ['rule', 'souvenir (102)'], Scoreboard::Measure.family('take souvenir-80-0', 'delegated')
     assert_equal %w[model model], Scoreboard::Measure.family('anything', 'claude')
     assert_equal ['rule', 'harness override of model'], Scoreboard::Measure.family("harness replaces the model's choice", 'claude')
-    assert_equal ['base', 'boot script'], Scoreboard::Measure.family('boot script', 'start_game')
+    assert_equal ['mechanic', 'boot script'], Scoreboard::Measure.family('boot script', 'start_game')
+    assert_equal ['mechanic', 'screen settle'], Scoreboard::Measure.family('dialogue: waiting for the screen to settle', 'delegated')
     assert_equal ['rule', 'other harness text'], Scoreboard::Measure.family('new words', 'delegated')
   end
 end

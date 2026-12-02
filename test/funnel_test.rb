@@ -130,6 +130,7 @@ class FunnelTest < Minitest::Test
         decide(trace, 550, "revisit npc: entity type 62 at (3,5), round 1 (replaces the model's choice advance_dialogue)", agent: 'claude')
         decide(trace, 600, 'call cancelled', agent: 'claude', fallback: true)
         decide(trace, 630, 'map: waiting for the screen to settle')
+        decide(trace, 900, 'new words')
         trace.emit(:stop, frame: 1000, reason: 'dollars')
       end, make_run(root, '20261202-000009-efef', flow: 'flow-9', parent: { 'id' => 'x', 'frame' => 200 }) do |trace|
         decide(trace, 100, 'Old choice', agent: 'claude')
@@ -137,14 +138,15 @@ class FunnelTest < Minitest::Test
         trace.emit(:stop, frame: 300, reason: 'dollars')
       end]
       own, fork = dirs.map { |dir| Scoreboard::Funnel.run(dir, data) }
-      assert_equal({ decisions: { mechanical: 3, harness: 1, model: 1, replacement: 1, failed: 1 }, frames: { mechanical: 520, harness: 300, model: 100, replacement: 50, failed: 30 },
-                     objectives: { harness: 1, model: 1 } }, own[:share])
-      assert_equal({ decisions: { harness: 1 }, frames: { harness: 100 }, objectives: {} }, fork[:share])
-      assert_equal %w[33/33/33 22/67/11 50/50], Scoreboard::Funnel.share_cells(own[:share])
+      assert_equal({ decisions: { mechanical: 3, harness: 2, model: 1, replacement: 1, failed: 1 }, frames: { mechanical: 420, harness: 400, model: 100, replacement: 50, failed: 30 },
+                     objectives: { harness: 1, model: 1 }, other: 1 }, own[:share])
+      assert_equal({ decisions: { harness: 1 }, frames: { harness: 100 }, objectives: {}, other: 0 }, fork[:share])
+      assert_equal [4, '25/50/25', '18/73/9', '50/50'], Scoreboard::Funnel.share_cells(own[:share])
       report = Scoreboard::Funnel.summary([own, fork], data)
       table = Scoreboard::Funnel.table({ summary: report, runs: [own, fork], data: })
-      assert_includes table, '| flow-9 | 1 | 33/33/33 | 22/67/11 | 50/50 |'
-      assert_includes table, '| 20261202-000009-efef | efef | flow-9 | x@200 | 0/100/0 | 0/100/0 | - |'
+      assert_includes table, '| flow-9 | 1 | 4 | 25/50/25 | 18/73/9 | 50/50 |'
+      assert_includes table, "Harness decisions no family of Measure names ('other harness text', counted as harness): 1 (flow-9 1)."
+      assert_includes table, '| 20261202-000009-efef | efef | flow-9 | x@200 | 1 | - | - | - |'
     end
   end
 

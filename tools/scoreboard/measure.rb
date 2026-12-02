@@ -12,10 +12,10 @@ module Scoreboard
     ONE_HEART = 8
     STALL_FRAMES = 4000
     INTRO_PLACES = 2
-    # First match wins. A 'base' family is a plain engine mechanic; a 'rule' family is a harness rule added by a flow.
+    # First match wins. A 'mechanic' family decides nothing (pages, waits, the boot script); a 'base' family is engine play; a 'rule' family is a harness rule added by a flow.
     FAMILIES = [
-      ['base', 'dialogue advance', '\\Aautomatic dialogue advance'], ['base', 'locked wait', '\\Alocked:'], ['base', 'boot script', '\\Aboot script'],
-      ['base', 'game over continue', '\\Agame over: save and continue'], ['base', 'screen settle', '\\Amap: waiting for the screen'], ['base', 'revisit npc', '\\Arevisit npc'], ['base', 'engage sign', '\\Aengage sign'],
+      ['mechanic', 'dialogue advance', '\\Aautomatic dialogue advance'], ['mechanic', 'locked wait', '\\Alocked:'], ['mechanic', 'boot script', '\\Aboot script'],
+      ['mechanic', 'game over continue', '\\Agame over: save and continue'], ['mechanic', 'screen settle', '\\A\\w+: waiting for the screen'], ['base', 'revisit npc', '\\Arevisit npc'], ['base', 'engage sign', '\\Aengage sign'],
       ['rule', 'heal give-back (109)', '\\Athe heal is over'], ['rule', 'heal detour (101/105)', 'crosses enemies: heal in|largest hit measured|heal in \\d+-\\d+ first'],
       ['rule', 'loop break (100/101)', '\\Aloop in'], ['rule', 'loop re-offer (101)', '\\Athe loop is cut'], ['rule', 'souvenir (102)', 'souvenir-'],
       ['rule', 'offspring fight (110)', 'not identified, taken for an enemy'],
