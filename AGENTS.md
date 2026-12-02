@@ -27,7 +27,7 @@ High-level architecture: `ARCHITECTURE.md` (update it in the same commit as any 
   (distinct from-boot ancestors); trials from one lineage stay `observed`. Measured edges, observed or verified, fill only ways a
   run never crossed, are labelled with their status in the prompt, and join the exits digest.
 - How to play is public knowledge and may be used freely, in code, data and prompts: controls, menus, map, save and game-over screens, dialogue, interactions with people, signs and objects, item use, general mechanics. Where to go and what to do next (routes, solutions, item locations, the order of the game) is a walkthrough and stays out: it is observed or read from in-game texts. Anything measurable is measured; a value taken from general knowledge enters data files as a hypothesis with its source and is verified by a probe.
-- What remains to do lives in `ROADMAP.md` (only what is left; delete items as they land, git is the history).
+- What remains to do lives in `ROADMAP.md` (only what is left, each item with its evidence and the test that closes it; delete items as they land, git is the history).
 - Runs are committed only as the light bundle written by `bin/koholint archive`; prompts, keyframes and saves stay local.
 - Playing and evolving the flow are separate: a run only emits `suggestions.md`. `learn` and `capability` are offline
   commands; a run never calls them.

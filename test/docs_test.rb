@@ -1,4 +1,13 @@
 require_relative 'test_helper'
+require 'json'
+require 'koholint/engine'
+require 'koholint/objectives'
+require 'koholint/loop_watch'
+require 'koholint/zero_watch'
+require 'koholint/autopilot'
+require 'koholint/keyframes'
+require 'koholint/readiness'
+require 'koholint/summary'
 
 class DocsTest < Minitest::Test
   ROOT = File.expand_path('..', __dir__)
@@ -72,6 +81,24 @@ class DocsTest < Minitest::Test
     assert_empty ahead
     stated = DOCS.flat_map { |doc| read(doc).scan(/(?:\bcurrently\W{0,3}|FLOW_VERSION\D{0,20}?)(flow-\d+)/).flatten }
     assert_empty stated.reject { |flow| flow == Koholint::FLOW_VERSION }
+  end
+
+  def test_the_limits_table_states_the_constants_of_the_code
+    rows = read('ARCHITECTURE.md').scan(/^\| `([A-Z]\w+(?:::[A-Z_]+)+)` \| (\d+) \|/)
+    refute_empty rows
+    wrong = rows.reject { |name, value| Koholint.const_get(name) == value.to_i }.map(&:first)
+    assert_empty wrong
+  end
+
+  def test_the_gates_are_named_where_the_docs_list_them
+    gates = JSON.parse(read('tools/gates/gates.json'))['gates'].keys
+    missing = %w[docs/OPERATING.md tools/gates/README.md].flat_map { |doc| gates.reject { |gate| read(doc).include?(gate) }.map { |gate| "#{doc} #{gate}" } }
+    assert_empty missing
+  end
+
+  def test_documents_cite_no_other_summary_version
+    stale = DOCS.flat_map { |doc| read(doc).scan(/`v: (\d+)`/).flatten.map(&:to_i).reject { |version| version == Koholint::Summary::VERSION }.map { |version| "#{doc} v: #{version}" } }
+    assert_empty stale
   end
 
   def test_specs_and_research_carry_a_status_line

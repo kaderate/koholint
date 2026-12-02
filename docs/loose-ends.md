@@ -1,4 +1,4 @@
-# Loose ends and measured limits (moved out of the roadmap, 2026-11-05)
+# Loose ends and measured limits
 
 Details behind the one-line items of `ROADMAP.md`: what was measured, in which run, and what stays unmeasured. Update an entry when a limit is measured or fixed; delete it when it is gone.
 

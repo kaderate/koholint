@@ -440,9 +440,7 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   a `notable` `revisit` event (`{npc|sign, round, outcome}`). Each new place also gets a `place_card` (people, enemies,
   creatures, signs, objects, exits) kept in `world.json` `places`. A conversation is identified by a signature of its pages' text pixels; a conversation
   already read is not sent to the model again (its stored text is reused, `dialogue` events with `cached: true`).
-- Answers and fallbacks: an invalid model answer falls back deterministically to a 30-frame wait, and 5 fallbacks in a row stop the run
-  (`agent_failures`); an engine exception before the model call is an `engine_error` fallback counted apart, 5 in a row stopping the run as
-  `engine_errors`. Autopilot decisions leave both counts untouched; loop and stall abandonment still apply to them.
+- Answers and fallbacks: an invalid model answer falls back deterministically to a 30-frame wait, and an engine exception before the model call is an `engine_error` fallback counted apart; how many in a row stop the run is in the limits table of `ARCHITECTURE.md`. Autopilot decisions leave both counts untouched; loop and stall abandonment still apply to them.
 - Screens and locks: once the run has played, a menu, map, save or uncatalogued screen goes to the model with its own skills only, after a
   deterministic wait while it is still opening. A `cutscene` (the dying animation included) waits like `locked`, in waits that end the frame
   Link is free (flow-50). A hold that outlasts the 900-frame wait cap emits one `notable` `lock_cap`, and the model decides from then on.

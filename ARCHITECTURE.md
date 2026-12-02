@@ -53,7 +53,7 @@ phase it routes to (`boot`, `loading`, `playing`, `locked`, `dialogue`, `cutscen
 
 **Readiness gate** — `readiness.rb`: in `playing` and `loading` Link is ready when the `ready` signals of the play mode hold
 for 2 frames. Before each iteration the engine steps journalled empty frames until ready (recorded as `not_ready_frames`) and
-stops with `not_ready_stuck` after 600. Skills are never interrupted mid-scroll; the next iteration waits.
+stops with `not_ready_stuck` after `Engine::NOT_READY_STUCK_FRAMES` (limits table below). Skills are never interrupted mid-scroll; the next iteration waits.
 
 **Place cards** — `place_card.rb`: on the first ready frame of each visit of a place, the engine emits a `place_card` (people,
 enemies, creatures, unknown entities, signs, objects, doors, chests, exits). `world.json` `places` is built from these cards and
@@ -115,7 +115,7 @@ Every policy inherits the no-op hooks of `policies/base.rb` (`observe`, `prepare
   visible heart below full health, fights on sight, only with the sword on A or B, through a `fight` hook in the skill context that explore checks every frame the enemies one strike or two
   verified strikes kill and the moving creatures a hit left in an enemy's slot; its fight memories live for the session, so a resume or a fork
   starts with none) and automatic
-  objectives. An invalid answer falls back to a wait; 5 fallbacks in a row stop the run.
+  objectives. An invalid answer falls back to a wait; the limits table below stops a run that keeps failing.
 - `policies/start_game.rb` runs the intro and wraps the policy of every CLI run, forwarding the hooks to it.
 - `policies/walk_and_talk.rb` is the deterministic baseline.
 - `loop_watch.rb` and `zero_watch.rb` detect loops across places, and skills that keep ending at once or moves that walk no cell.
@@ -167,6 +167,40 @@ writes game state; it writes only `star.json`, `summary.json`'s `starred`, `note
 `bench exits`. `docs/OPERATING.md` documents each.
 
 **Measurement tools** (`tools/`, offline, outside `lib/`) — `tools/gates/` forks each checkpoint run of `gates.json`, plays it for 12000 frames with a stub in place of the model and compares five numbers (calls, calls at 8 hp or less, hp lost, deaths, first delivery) with `tools/gates/expected.json` for the current `FLOW_VERSION`; `test/gates_test.rb` fails while a flow has no numbers. `tools/scoreboard/` measures how far a run got and what it cost (progress vector, rates, harness rules fired), plays the standard run within a daily dollar cap, computes the pit index and alerts on the guardrails. `funnel.rb` reads every run under the runs roots in seconds and gives, per run and per flow (from-boot runs only), the first frame of each stage of `tools/scoreboard/funnel.json` (place, walked cells, item, first new place after a stage, dungeon map), each with its provenance and validated on load, plus places seen at fixed frames and dollars. `needs.rb` rebuilds each need of a run (opened, offered, taken, closed) from its trace with the play code. The improvement loop's tools sit there too: `diagnose.rb` gives each stall of Measure a class (direction, override, skill...) from plain templates and ranks the stalls by dollars, `pair.rb` forks a run at a stall's start and resumes the candidate in 2 or 3 capped forks against a baseline, and `improvements.rb` validates `data/improvements.json`, the registry of candidates with the stall each targets, its trials and verdict. `bank.rb` is the offline decision bench over `data/stall_states.json`, model decisions frozen inside stalls of archived runs (run, frame, screen, class), each checked to resolve to its trace line: `bank` rebuilds the policy's memory from the trace before each decision under the current code and prints the reachable places, the untried work, a route probe, the policy's own decision chain stopped where it would call the model, and the menu, at no cost; `bank choose` sends each state's recorded prompt to the model a few times and scores every answer against the run's own way out of the stall. None of them changes how a run plays. Their commands and fields are in their READMEs.
+
+## Loops
+
+| Loop | Where | What drives it |
+|---|---|---|
+| Frames | `engine.rb` | readiness wait, then perception, decision, skill frames; the budget is checked after every frame |
+| Skill | `skills/` | one input per frame until the skill reports how it stopped (`done`, `blocked`, `no_path`, …) |
+| Decision | `policies/delegated.rb` (`decide_with`) | the harness answers first, in a fixed order; otherwise the model, validated, with a deterministic fallback |
+| Objectives | `objectives.rb` | started, achieved, abandoned or failed from a predicate the harness checks; an objective without progress is abandoned (limits below) |
+| Exploration | `skills/explore.rb`, `explore_log.rb` | frontier, exits and routes over the places walked; the exit graph raises `puzzle` events |
+| Dialogue | `policies/delegated/dialogue.rb`, `talk_log.rb` | pages stitched into texts, a person exhausted after a talk that gives nothing new |
+| Run life | `run.rb`, `keyframes.rb` | `run`, `resume`, `fork`, `branch`; keyframes and checkpoints; a resume checks the digests above |
+| Measure | `tools/scoreboard/`, `tools/gates/` | `measure`, `funnel`, `diagnose`, `bank` over runs on disk; the $0 gates at every flow bump |
+| Improvement | `data/improvements.json`, `tools/scoreboard/pair.rb` | a stall from `diagnose`, a candidate, capped forks against a baseline, a verdict in the registry; `learn` and `capability` for items on objects |
+| CI | `.github/workflows/ci.yml` | `rake test:ci` on every change, the whole suite with the ROM in 4 shards unless only docs changed |
+
+## Limits that stop or break a loop
+
+Each row is checked against the code by `test/docs_test.rb`.
+
+| Constant | Value | What it does |
+|---|---|---|
+| `Engine::AGENT_FAILURE_LIMIT` | 5 | consecutive fallbacks (invalid or failed answers) stop the run as `agent_failures` |
+| `Engine::ENGINE_ERROR_LIMIT` | 5 | consecutive engine exceptions before the model call stop the run as `engine_errors` |
+| `Engine::AGENT_REFUSAL_LIMIT` | 10 | consecutive refusals (an answer the harness rejects: unknown candidate, predicate already true…) stop the run as `agent_refusals`; any other answer resets the count |
+| `Engine::NOT_READY_STUCK_FRAMES` | 600 | frames not ready in a row stop the run as `not_ready_stuck` |
+| `Engine::STUCK_UNKNOWN_FRAMES` | 600 | frames in an unknown mode stop the run as `unknown_mode_stuck` |
+| `Objectives::STALL_FRAMES` | 3600 | frames without measured progress abandon an objective as `stall` |
+| `Objectives::OWN_FRAMES` | 1800 | the same for a place-naming objective the model wrote itself, with no candidate |
+| `LoopWatch::ENTRIES` | 4 | entries of a known place without a new place, within `WINDOW_FRAMES` (3600), make a loop break |
+| `ZeroWatch::LIMIT` | 3 | identical results of at most one frame in one place make the harness answer the next skill decision |
+| `Autopilot::CHAIN_LIMIT` | 6 | harness explores in a row before the model decides again (also `CHAIN_FRAMES`, 2400) |
+| `Keyframes::EVERY` | 1800 | frames between keyframes |
+| `Readiness::STABLE_FRAMES` | 2 | frames the ready signals hold before Link counts as ready |
 
 ## Data flow of one decision
 
