@@ -101,6 +101,7 @@ module Koholint
           @knocked_edges = []
           @since_knock = KNOCK_FRAMES + 1
           @crossed = []
+          @frontier_first = []
           @excluded = @log ? @log.dialogue_frontiers(@place) : []
           # Runs without the capability logged clearable objects as walls.
           @failed = @log ? @log.failed_clears(@place) : []
@@ -132,6 +133,7 @@ module Koholint
           merged[:failed_push] = @failed_push if @failed_push
           merged[:too_heavy] = @too_heavy if @too_heavy
           merged[:dialogue_frontier] = @dialogue_frontier if @dialogue_frontier
+          merged[:notables] = [{ kind: 'frontier_first', detail: { place: @place, firings: @frontier_first } }] if @frontier_first.any?
           merged[:stone_search] = 'cut short' if @search_cut
           merged[:cause] = @fail_cause if @stopped_by == :blocked && @fail_cause
           merged[:untried_objects] = @untried.map { |row, col| { row:, col: } } if @stopped_by == :untried_object
@@ -430,7 +432,12 @@ module Koholint
           fresh, seen = local.partition { |candidate| !seen_beyond?(candidate) }
           way = ->(candidate) { candidate[:kind] == :door ? candidate[:cell] : candidate[:direction] }
           stranded = side.(untried(from, nil)).reject { |candidate| seen_beyond?(candidate) || path_to.(candidate[:cell]) }.map(&way)
-          return order(frontier) if local.any? && frontier.any? && (stranded - fresh.map(&way)).any?
+          unreached = stranded - fresh.map(&way)
+          if local.any? && frontier.any? && unreached.any?
+            firing = { cell: from, sides: unreached }
+            @frontier_first << firing.merge(frame: @last&.frame) unless @frontier_first.any? { |done| done.slice(:cell, :sides) == firing }
+            return order(frontier)
+          end
           return order(fresh) if fresh.any?
           return order(seen) if seen.any?
 

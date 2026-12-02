@@ -9,11 +9,11 @@ module Koholint
   module Summary
     STALL_FRAMES = 3600
     HP_PER_HEART = Perception::HP_PER_HEART.to_f
-    DIAGNOSTIC_NOTABLE_KINDS = %w[damage death grid_overlay_stuck lead_leak lead_rejected not_ready_wait revisit stuck unknown_mode].freeze
+    DIAGNOSTIC_NOTABLE_KINDS = %w[damage death frontier_first grid_overlay_stuck lead_leak lead_rejected need not_ready_wait revisit stuck unknown_mode].freeze
     TERMINAL = %w[achieved abandoned failed].freeze
     DETERMINISTIC_AGENTS = %w[start_game walk_and_talk engine learner].freeze
     FILE = 'summary.json'.freeze
-    VERSION = 11
+    VERSION = 12
     LEAD_TIERS = %w[high normal low tip].freeze
     MANIFEST_KEYS = %w[flow_version tag harness_sha prompts_sha model autopilot capabilities].freeze
 
@@ -158,6 +158,8 @@ module Koholint
         deaths: events.count { |e| e['type'] == 'notable' && e['kind'] == 'death' },
         damage_events: events.count { |e| e['type'] == 'notable' && e['kind'] == 'damage' },
         stuck_events: events.count { |e| e['type'] == 'notable' && e['kind'] == 'stuck' },
+        frontier_first: events.sum { |e| e['type'] == 'notable' && e['kind'] == 'frontier_first' ? Array(e.dig('detail', 'firings')).size : 0 },
+        needs: events.filter_map { |e| e.dig('detail', 'event') if e['type'] == 'notable' && e['kind'] == 'need' }.tally,
         chests_opened: events.count { |e| e['type'] == 'chest_opened' },
         rupees: events.reverse_each.find { |e| e['type'] == 'perception' && e.dig('state', 'rupees') }&.dig('state', 'rupees'),
         **autopilot(events.select { |e| e['type'] == 'decision' }) }

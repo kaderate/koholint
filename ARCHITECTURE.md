@@ -82,7 +82,7 @@ stitches dialogue pages into texts. Their behaviour per flow is in `docs/AGENT_S
 contradicts its hypothesis (the assumed way back, or the neighbouring screen from `data/geometry.json`) raises a `puzzle`
 event; a second destination through the same way is a contradiction. Explore reads the same neighbouring screen to rank a place's untried
 exits: one onto a screen the log already knows comes after the work toward an unseen one, and while a side onto an unseen screen has no
-reachable exit yet, explore reads the frontier before taking any exit.
+reachable exit yet, explore reads the frontier before taking any exit (each firing is traced as a `frontier_first` notable).
 
 **Exit bench** (offline, `bench.rb`, `exits.rb`, `data/exits.json`) — `koholint bench exits` forks a run at each visit of a
 puzzle place and measures each way with a `Bench::ExitTrial` policy and no model call. Trials keep their context and lineage;
@@ -123,7 +123,7 @@ Every policy inherits the no-op hooks of `policies/base.rb` (`observe`, `prepare
 **Candidates** — `candidates.rb` builds the `choose_objective` menu: people, signs and unidentified things here, exits and
 doors, chests, known places with untried work, people and signs of other places from their last card, unidentified things
 seen still in one place, people who asked Link for something (`need` leads), people whose text named an item Link now holds
-(`needs.rb`, from the talk log and the item names of `data/items.json`; taken once by the harness), places that leads point to, and souvenirs: a person whose
+(`needs.rb`, from the talk log and the item names of `data/items.json`; taken once by the harness; `Needs::Watch` traces each need opened, offered, taken and closed as a `need` notable), places that leads point to, and souvenirs: a person whose
 text in another branch names an item Link holds, in place of that person's own candidate. When no route reaches untried work it adds the sides of the whole-island sheet (`ExploreLog#sheet`:
 the 12 nearest known places with a side never crossed or a way given up, routes ignored), listed in their own prompt block; a side picked
 there is routed to with every cut lifted (`route(lift: true)`). Each candidate has an id, a label, a predicate and a `target`; an unknown id is a refusal.
@@ -140,7 +140,7 @@ results, plan, and the whole-island sheet with the texts read in each place, `Ta
 and latency.
 
 **Run storage** — `run.rb`: `runs/<id>/` holds `manifest.json` (flow version, ROM hash, harness sha and dirty flag, model,
-autopilot, capabilities and exits digests, souvenirs cutoff and digest), `inputs.log`, `trace.jsonl` (events validated by `trace.rb`; a model `decision` under the autopilot carries `autopilot_hold`), `keyframes/`,
+autopilot, capabilities and exits digests, souvenirs cutoff and digest), `inputs.log`, `trace.jsonl` (events validated by `trace.rb`; a model `decision` under the autopilot carries `autopilot_hold`; the `notables` a skill's result returns are written as `notable` events after its `action`), `keyframes/`,
 `save/`, `screens/` (one capture per place, observability only), `world.json` (`goal`, `leads`, `places`, `pickups`), `summary.json`
 (written by `summary.rb` from the trace at every stop), `activity.json`, `suggestions.md`, `star.json` and `notes.md`; `prompts/` (what the agent saw at each decision, local only) and `run.lock` are not part of the run's content.
 `budget.rb` enforces frames, minutes, dollars and steps. `archive.rb` keeps a light bundle per run in git. A run resumes only

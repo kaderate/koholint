@@ -56,6 +56,35 @@ class NeedsTest < Minitest::Test
     assert_empty Koholint::Needs.open(log)
   end
 
+  def test_the_watch_notes_each_need_opened_offered_taken_and_closed_once
+    log = talk_log([[RACCOON, 63, POWDER, [1, 4]]])
+    watch = Koholint::Needs::Watch.new
+    use = { id: 'need-81-0-t63-i12', need: true, target: { kind: 'person', place: RACCOON, type: 63, cell: [3, 7], try: true, item: 12, name: 'magic powder' } }
+    events = ->(notes) { notes.map { |note| [note[:kind], note[:detail][:event]] } }
+
+    opened = watch.notes(talk_log: log, candidates: [], started: nil)
+    assert_equal [%w[need opened]], events.(opened)
+    assert_equal({ event: 'opened', place: RACCOON, person: 63, cell: [3, 7], item: 12, name: 'magic powder', form: 'magic powder', quote: "Et j'aime pas du tout c'qu'est poudreux..." }, opened.first[:detail])
+    assert_empty watch.notes(talk_log: log, candidates: [], started: nil)
+
+    taken = watch.notes(talk_log: log, candidates: [use], started: { id: 'obj-7', candidate: use[:id], target: use[:target], autopilot: true })
+    assert_equal [%w[need offered], %w[need taken]], events.(taken)
+    assert_equal({ event: 'taken', id: use[:id], objective: 'obj-7', autopilot: true, place: RACCOON, person: 63, item: 12, name: 'magic powder' }, taken.last[:detail])
+    assert_empty watch.notes(talk_log: log, candidates: [use], started: nil)
+
+    log.give(place: RACCOON, item: 12)
+    closed = watch.notes(talk_log: log, candidates: [], started: nil)
+    assert_equal [{ event: 'closed', place: RACCOON, person: 63, item: 12, name: 'magic powder', form: 'magic powder', outcome: 'given' }], closed.map { |note| note[:detail] }
+  end
+
+  def test_a_resumed_watch_does_not_note_again_what_the_trace_holds
+    log = talk_log([[RACCOON, 63, POWDER, [1, 4]]])
+    notes = Koholint::Needs::Watch.new.notes(talk_log: log, candidates: [], started: nil)
+    events = notes.map { |note| JSON.parse(JSON.generate({ type: 'notable', kind: note[:kind], detail: note[:detail] })) }
+
+    assert_empty Koholint::Needs::Watch.from_events(events).notes(talk_log: log, candidates: [], started: nil)
+  end
+
   def test_a_short_name_matches_only_whole_words
     refute Koholint::Needs.says?(%w[archer], %w[arc])
     assert Koholint::Needs.says?(%w[un arc], %w[arc])

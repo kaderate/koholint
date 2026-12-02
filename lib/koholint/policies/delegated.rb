@@ -84,6 +84,7 @@ module Koholint
         @souvenirs_taken = memory.souvenirs_taken.dup
         @loop_watch = memory.loop_watch
         @zero_watch = memory.zero_watch
+        @needs_watch = memory.needs_watch
         @candidates = []
         @budget = budget
         @autopilot = autopilot
@@ -180,6 +181,7 @@ module Koholint
         @explore_log.use_bench(Exits.for_context(@exits, Exits.context(state))) if @exits
         @puzzles_offered = []
         entry = @puzzle_ask if decision_point.name == :choose_objective
+        before = @objectives.current&.dig(:id)
         result = decide_with(decision_point, state, context)
         @puzzle_ask = nil if entry
         result = result.merge(puzzles_offered: @puzzles_offered) unless @puzzles_offered.empty?
@@ -188,7 +190,8 @@ module Koholint
         news = !Array(result[:leads]).empty? || !result[:goal].nil?
         @autopilot&.model_called(state:, objective: @objectives.current, news:) if @asked
         @zero_watch.news! if news
-        notes = @revisit.notes + @notes
+        started = @objectives.current unless @objectives.current&.dig(:id) == before
+        notes = @revisit.notes + @notes + @needs_watch.notes(talk_log: @talk_log, candidates: @candidates, started:)
         @notes = []
         puzzles = @explore_log.new_puzzles(place: state.place, cell: state.cell)
         result = result.merge(puzzles:) unless puzzles.empty?
