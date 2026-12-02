@@ -104,6 +104,11 @@ The numbers repeat only at the same code and the same data. Unlike `bin/koholint
 | flow-128 | sword-obtained | 33 | 6 | 4 | 0 | — |
 | flow-128 | no-sword-225 | 20 | 14 | 20 | 0 | — |
 | flow-128 | b16-seen-west | 95 | 0 | 0 | 0 | — |
+| flow-129 | respawn-171 | 68 | 0 | 12 | 0 | 100084 |
+| flow-129 | post-gain-172 | 64 | 0 | 4 | 0 | 99292 |
+| flow-129 | sword-obtained | 33 | 6 | 4 | 0 | — |
+| flow-129 | no-sword-225 | 20 | 14 | 20 | 0 | — |
+| flow-129 | b16-seen-west | 95 | 0 | 0 | 0 | — |
 
 flow-123 changes no-sword-225 only: explore pushes the B15 urchin through to the lower sand, goes on to C16 (242/0) at 37,794 and gains the sword at 41,177, with no death (flow-122: no sword, 1 death).
 
@@ -116,6 +121,8 @@ flow-126 changes no-sword-225 only, and the gate loses its sword path: flow-125 
 flow-127 keeps every number. In no-sword-225 A16 is still unseen when the run enters B16 (38,314), so the exit onto it is not an exit onto a seen screen and the run still turns west; the B16 hand-off of conf-m and conf-n (A16 already seen) is covered by the gate flow-127 adds, b16-seen-west: conf-m entering B16 (241/0) at (0,7), no sword, A16 seen, C16 (242/0) not. On flow-126 code it goes west to A16 at 19,598 and reaches C16 only at 21,790 by way of B16 again, then leaves north and dies (24 calls, 7 at ≤8 hp, 16 hp lost, 1 death). On flow-127 it enters C16 at 19,422, and the stub's talk to the sword at (5,5) plays the owl scene. The stub never takes the item objective, though, and from (5,4) explore then stops `no_frontier` in one frame until the end. The 95 calls come from that stall, and flow-126 code stops the same way from the same state.
 
 flow-128 changes no-sword-225 only, and the gate gets its sword path back. The new clause fires first in C15 (226/0) at 35,915: it walks the frontier instead of the reachable right exit and takes the same exit about 270 frames and 4 hp later (24 to 20 at 36,285). Link loses 4 more in B15 (37,120), so 8 of the 20 hp are lost before B16. The gate enters B16 (241/0) at (0,4) (x 78) at 37,863 with A16 (240/0) and C16 (242/0) both unseen; flow-127 took the left exit there and stalled in A16. flow-128 reads the frontier, nearest first from Link: two of its three B16 explores stop on damage (16 to 8 hp in 87 frames). It enters C16 at 38,291 and gains the sword at 40,851, then goes on to D16, E16, E15, F15, F16 and 254/16, with no death. The higher numbers (20 calls, 14 at ≤8 hp, 20 hp lost) come from those hits and from the rest of the 12,000 frames at 4 hp (one more hit in C16, 8 to 4).
+
+flow-129 keeps every number. In respawn-171 and post-gain-172 Link holds item 12 as the mushroom while the raccoon of B6 (81/0) named the powder, so no need is actionable; a first build that matched the item under any form took that need at the fork frame and delivered 833 and 166 frames later (100,917 and 99,458), which is why a need is actionable only in the form its text named.
 
 What each number counts, from the fork frame on:
 - **calls:** decisions the stub answered.

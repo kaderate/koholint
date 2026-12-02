@@ -122,7 +122,8 @@ Every policy inherits the no-op hooks of `policies/base.rb` (`observe`, `prepare
 
 **Candidates** — `candidates.rb` builds the `choose_objective` menu: people, signs and unidentified things here, exits and
 doors, chests, known places with untried work, people and signs of other places from their last card, unidentified things
-seen still in one place, people who asked Link for something (`need` leads), places that leads point to, and souvenirs: a person whose
+seen still in one place, people who asked Link for something (`need` leads), people whose text named an item Link now holds
+(`needs.rb`, from the talk log and the item names of `data/items.json`; taken once by the harness), places that leads point to, and souvenirs: a person whose
 text in another branch names an item Link holds, in place of that person's own candidate. When no route reaches untried work it adds the sides of the whole-island sheet (`ExploreLog#sheet`:
 the 12 nearest known places with a side never crossed or a way given up, routes ignored), listed in their own prompt block; a side picked
 there is routed to with every cut lifted (`route(lift: true)`). Each candidate has an id, a label, a predicate and a `target`; an unknown id is a refusal.

@@ -126,7 +126,7 @@ module Koholint
       key = Dialogues.key(text)
       return if key.empty? || !cell.all?(Integer)
 
-      @texts << { place:, cell:, key:, stamp:, entity:, conversation:, speaker: }.compact
+      @texts << { place:, cell:, key:, stamp:, entity:, conversation:, speaker:, text: Dialogues.clean(text) }.compact
     end
 
     def store_pages(conversation, pages)
@@ -190,6 +190,8 @@ module Koholint
     def read(place, text) = (@read[place] |= [text] if place && !text.to_s.strip.empty?)
 
     def texts_in(place) = @read.fetch(place, [])
+
+    def talks = @texts
 
     def talks_with(place, type) = @texts.select { |talk| talk[:place] == place && talk[:entity] == type }
 

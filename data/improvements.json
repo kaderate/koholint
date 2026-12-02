@@ -947,5 +947,51 @@
     "trials": [],
     "verdict": "Failed criterion (b): the memory gets truer but the model's choice at the decisive post-sword state gets no better. At conf-m 57,003 (C16, first objective after the sword) main offers lead-23 'go to Foret Enchantee (144-0), 8 moves away' over a route that climbs A13 (192/0) up, a way crossed only downward (A12 to A13 at 15,064 and 50,569, never back); the candidate drops that edge, the bank's reachable set falls from 40 places to 14 (the beach pocket) and the lead reads 'no known route'. Rendered menus, 5 sonnet samples each: main lead-23 5/5 (score neutral, as in the run, which then looped 6,400 frames through B16-A13); candidate exit-up 5/5 onto C15 (226/0), scored dead ('the forest is north of the village'). Adding the screen beyond to the exit labels ('onto place 226-0, already seen' / 'onto a screen not seen yet') changed nothing on either arm (main lead-23 5/5, candidate exit-up 5/5). conf-c (f5ce, 38,605) is the natural control: its graph already had no way up from A13 and the model still chose 'Leave by the up side' then 'Go to place 208-0'. The way out the runs found later was east, C16 right onto D16 (243/0).",
     "evidence": "KOHO-226, 0 USD replay plus 20 bank-style calls (0.31 USD). Bank (this checkout) with 4 post-sword states added (3fb8-57003, 3fb8-58132, 1407-50914, f5ce-38605): the candidate changes 2 of 49 lines, both conf-m (reachable 40 to 14, menu loses the remote people and the lead's route); conf-a 1407-50914 is unchanged because its log never cut A13 up from the up landing. Menus were rendered from Bank.policy build_candidates under each code, the current screen's exit lines kept from the recorded prompt; prompts and answers in ~/.capy/work/KOHO-226/ on ABK's Mac. No emulator fork was run: the two slots were held by another thread's confirmation runs. Patch kept off the repository: ~/.capy/work/KOHO-226/ledge-drop.patch."
+  },
+  {
+    "id": "needs-ledger-held-item-take",
+    "kind": "rule",
+    "stall": {
+      "run": "20261202-090829-dc55",
+      "from": 100143,
+      "to": 109000,
+      "class": "direction"
+    },
+    "status": "testing",
+    "change": "flow-129: a person's text naming a catalogued item (data/items.json, milestone items excluded) read while Link did not hold it opens a need, rebuilt from the talk log; once the item is held in the form the text named and a route reaches the person, the menu offers need-R-M-tT-iI and the harness takes it once per item before auto_objective (talk holding it, then use_item facing them); offered at most 2 objectives.",
+    "trials": [
+      {
+        "run": "20261202-090829-dc55",
+        "arm": "baseline",
+        "from": 100143,
+        "frames": 8857,
+        "usd": 1.01,
+        "calls": 49,
+        "new_places": 0,
+        "longest_stall": 8857
+      },
+      {
+        "run": "20261202-092711-9d84",
+        "arm": "candidate",
+        "from": 100143,
+        "frames": 6000,
+        "usd": 0.3633,
+        "calls": 17,
+        "new_places": 0,
+        "longest_stall": 6000
+      },
+      {
+        "run": "20261202-111850-4df3",
+        "arm": "candidate",
+        "from": 100143,
+        "frames": 6000,
+        "usd": 0.4569,
+        "calls": 18,
+        "new_places": 0,
+        "longest_stall": 6000
+      }
+    ],
+    "verdict": null,
+    "evidence": "KOHO-230, review KOHO-232. Rung 1 of the KOHO-228 ladder (ef41 @ 100143, flow-101 checkpoint, one lineage). Baseline dc55 (flow-127) used the powder twice in the hut and never visited B6 (81/0). Candidate 9d84 ran the pre-rebase harness 2d2d94e3 (uncommitted, with a find line since dropped): need taken at 100148, first objective abandoned for puzzle at 103520 and restarted, powder used on the raccoon at 103905 (19 to 18), new text 104484; the model also used the powder once in the hut at 100460. Candidate 4df3 ran the head 86ae8568 clean: need taken at 100148, abandoned for puzzle at 103699 and restarted, powder used at 104110 (20 to 19), new raccoon text at 104689 « J'ai croqué dans un champignon. Et j'suis devenu un raton-laveur! ». The only effect seen is that changed text: 0 new places in 6000 frames on both. Bank: the 49 states byte-identical, dc55-100148 and dc55-104199 answered by the take. Over 676 traces only 4 distinct needs exist; 2 are not requests (Tarkin's mushroom mention at C10, kept; a sword tip at 250/29, now skipped as a milestone item). A find line for needs not held was never picked (0 of 12, 0.12 USD) and is not shipped."
   }
 ]
