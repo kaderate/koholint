@@ -10,7 +10,8 @@ require 'koholint/policies/delegated'
 require 'koholint/skills/composite'
 
 module Gates
-  # The $0 stand-in for the model: it picks a souvenir, else a person or thing Link holds other items for, else a new place; it tries the
+  # The $0 stand-in for the model: it picks a souvenir, else a person or thing Link holds other items for (an untried exit of this place
+  # first when that one is elsewhere), else a new place; it tries the
   # objective's person (talk, then touch), closes map and menu screens, and otherwise explores.
   class Stub
     EXPLORE = { 'skill' => 'explore', 'params' => {}, 'transcription' => '' }.freeze
@@ -28,7 +29,9 @@ module Gates
     end
 
     def objective(prompt)
-      pick = prompt[/^- (souvenir-[\w-]+): /, 1] || prompt[/^- ((?:person|examine|need)-[\w-]+): .*Link holds other items/, 1]
+      held = prompt[/^- (?:person|examine|need)-[\w-]+: .*Link holds other items.*$/]
+      exit = prompt[/^- (exit-\w+): (?!.*the way back)/, 1] if held&.match?(/ moves? away|no known route/)
+      pick = prompt[/^- (souvenir-[\w-]+): /, 1] || exit || held&.[](/\A- ([\w-]+):/, 1)
       pick ? { 'candidate' => pick } : { 'title' => 'go right', 'predicate' => { 'kind' => 'new_place' } }
     end
 
