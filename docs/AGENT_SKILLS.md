@@ -153,7 +153,7 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
 - flow-126: a moving skill's push hold counts every creature with a `push` fact that Link presses against, found by pixels (on his
   heading side, within a cell along and less than a cell across) as well as on the cell ahead, and their holds add up. Two urchins side by
-  side move together at half speed (176 frames a cell against 89 for one, 0 hp, KOHO-220), and one pushed part way still lies in Link's
+  side move together at half speed (176 frames a cell against 89 for one, 0 hp in the emulator probe, KOHO-220), and one pushed part way still lies in Link's
   own cell. Before, explore's step gave up 2 px short after 148 frames on the pair (conf-l 32450) and after 8 still frames on the half-pushed
   one (conf-l, (4,6) down), and wrote B15's lower-sand cells (5,6) and (5,7) as walls for good.
 - flow-125: when a scene cuts the walk to an item lying on the ground (the open objective's target carries a verified `pickup` fact and

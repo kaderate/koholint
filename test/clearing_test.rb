@@ -106,4 +106,27 @@ class ClearingTest < Minitest::Test
     host.send(:pushable_of, { held: [1, 4], entities: -> { [pair.last.merge(x: 140)] } })
     assert_equal 8, host.send(:still_limit, at, :down, 8), 'a creature a cell aside is not pushed'
   end
+
+  def test_one_creature_pushed_part_way_holds_from_links_own_cell
+    at = Koholint::GameState.new(**state.to_h.merge(x: 108, y: 72))
+    urchin = { kind: 'enemy', push: 100, x: 104, y: 86 }
+    urchin[:cell] = Koholint::Geometry.cell_for(urchin[:x], urchin[:y])
+    host = Koholint::Skills::Execution.new(skill: 'goto', params: {}, state: at)
+    host.send(:pushable_of, { held: [1, 4], entities: -> { [urchin] } })
+    assert_equal at.cell, urchin[:cell]
+    assert_equal 100 + Koholint::Skills::Execution::PUSH_MARGIN, host.send(:still_limit, at, :down, 8)
+  end
+
+  def test_a_creature_diagonally_ahead_counts_only_less_than_a_cell_across
+    at = Koholint::GameState.new(**state.to_h.merge(x: 117, y: 72))
+    host = Koholint::Skills::Execution.new(skill: 'goto', params: {}, state: at)
+    near = { kind: 'enemy', push: 100, x: 130, y: 88 }
+    far = near.merge(x: 133)
+    [near, far].each { |e| e[:cell] = Koholint::Geometry.cell_for(e[:x], e[:y]) }
+    assert_equal [5, 8], near[:cell]
+    host.send(:pushable_of, { held: [1, 4], entities: -> { [near] } })
+    assert_equal 100 + Koholint::Skills::Execution::PUSH_MARGIN, host.send(:still_limit, at, :down, 8), '13 px across still touches Link'
+    host.send(:pushable_of, { held: [1, 4], entities: -> { [far] } })
+    assert_equal 8, host.send(:still_limit, at, :down, 8)
+  end
 end
