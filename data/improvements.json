@@ -1338,5 +1338,41 @@
     ],
     "verdict": "Published (KOHO-245; merged as flow-130 in #173). Cave: on del-a 7d93 at 63,251 the candidate enters 172/10 and 171/10 with 0 hp lost where main leaves 189/10 by the walk-in side; gates explained in #173. Risk surface (criterion sha256 f1d0ab68, written before play): stub fork pairs flow-129 9ba17129 against flow-130 0f8c2852, 3,000 frames, at the reviewer's picks long-b e329 32,702 (C13 194/0), pair 2d0b 29,091 (B13 193/0) and conf-o d3ae 36,450 (B13): every pair is identical event for event after the fork (same actions, positions and hp; hashes match), with the same fell stop in each (194/0 (1,1) at 32,966; 193/0 (7,0) at 29,399; 193/0 (3,3) at 36,845), the same death in the 2d0b pair, the same 7 hp lost and the same new places. So the deleted rules never fired at those points: no extra death, fall or hp, no fewer places. Not shown: a point where a frontier beside a hole in B13 or C13 is the one explore picks, the model, 115/0.",
     "evidence": "KOHO-245 chain replays of del-a 7d93 at 63,251 (gate stub, 3,000 frames, one emulator at a time, criterion ~/.capy/work/KOHO-245/criterion2.txt). The full set of the cave line (margin, attack refusal, floor-gave-way pending, type 25 moves true) failed (b037): explore stops enemy on crumbling floor (1,3), the attack holds Link there, the floor gives way at 64,222. A debug replay showed Execution#step_off never fired: every neighbour of (1,3) read passable unknown, so safe_floor? found no floor. Adding the crumbling-cell acceptance (54f3) entered 172/10 at 64,377 and 171/10 at 64,859, 0 hp lost, no give-way. Deletion arms from it: without type 25 moves (a030) and without the pending rule (8e46) still reach 172/10; without the attack deletion (e326), without the margin deletion (6ead) or without the step-off change (d8d7) none does. The subset on main 9ba17129 (bc22) enters 189/10 63,557, 172/10 64,538, 171/10 64,986, 0 hp lost, no fall. Gates at flow-130: sword-obtained, no-sword-225 and b16-seen-west identical; post-gain-172 63/0/4/0/99,280 (was 64/0/4/0/99,292); respawn-171 67/62/16/0/100,029 (was 68/0/12/0/100,084). Review KOHO-246: flow-129 already killed the same two type 25 (96,657 and 96,723); explore now leaves 189/10 in 268 frames instead of 332, so Link reaches C7 (98/0) 62 frames earlier and later enemies are in other phases: two extra type 11 hits in C5 (66/0) and D5 (67/0), no hole, no fall; the 62 low-hp calls are one extra 4 hp hit crossing the 8 hp line, about 60 of them the stub's post-delivery wait loop in 162/14; no fell stop in any of the five gates and the same single hole stop before and after; the delivery is 55 frames earlier, no death. Untried risk surface: the places where falls cluster (B13 (193/0), C13 (194/0), 115/0), where frontiers beside holes now count; to run after merge: a stub fork pair at a B13 or C13 visit and one at another lineage's 189/10 entry. One lineage and one point; A6 (80/0) not reached in 3,000 frames."
+  },
+  {
+    "id": "tries-on-the-way-to-a-remote-target",
+    "kind": "rule",
+    "stall": {
+      "run": "20261202-204829-c68d",
+      "from": 91047,
+      "to": 92546,
+      "class": "direction"
+    },
+    "status": "failed",
+    "change": "Autopilot#try_choice and #touch_choice held only by an objective whose target lies in this place or names no place, instead of by any objective with a target (gate of f2f8836c7, 2026-11-20), so never-tried things are tried on the way to a target elsewhere. Not shipped.",
+    "trials": [
+      {
+        "run": "20261202-222029-cb9b",
+        "arm": "baseline",
+        "from": 91046,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 12,
+        "new_places": 2,
+        "longest_stall": 2294
+      },
+      {
+        "run": "20261202-213505-1795",
+        "arm": "candidate",
+        "from": 91046,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 11,
+        "new_places": 2,
+        "longest_stall": 2354
+      }
+    ],
+    "verdict": "Refuted at 0 USD (KOHO-245, criterion sha256 6bb90ede). The premise came from a 1,500-frame control (c68d) that ended 200 frames too early: from the A6 (80/0) entry of abbe (91,046) flow-130 with the stub leaves A6 untried under its objective examine-166-16-t116 (a target in 166/16, which holds tries), goes A5, B5, A5 and re-enters A6 from the top at 92,313, where explore walks onto the mushroom and item 12 is gained at 92,746 (cb9b, 3,000 frames). The candidate (1795) tries type 58 at that second entry and gains it at 92,798, 52 frames later. Its 1,500-frame run (c2e7) gained nothing either. The gates moved only post-gain-172 (64/0/4/0/99,325 against 63/0/4/0/99,280: three tries on the way to the hut, in E5, E6 and E7). So the change buys nothing here and costs frames on routes.",
+    "evidence": "The try reflex exists unchanged since flow-79/83 (autopilot.rb try_choice, touch_choice). Type 58 is uncatalogued, read as unknown on the A6 card and offered first in the menu (examine-3-2). In 626d (flow-84) the try fired at 91,047 because the objective was the harness explore objective (no target). The flow-130 stub picks up the mushroom from an A6 entry by walking onto it, as b69d did at 93,790. The open gap is upstream: from the 171/10 arrival (abbe 90,582, b045) and on the del-a chain (bc22) the stub goes back up toward its objective, never through the 171/10 down exit into A6. A pickup fact for type 58 cannot reach verified: both old gains (626d, b69d) descend from the same 45ba checkpoint."
   }
 ]
