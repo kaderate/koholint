@@ -878,6 +878,62 @@
     "evidence": "0 USD. conf-m (3fb8) and conf-n (9dc9) enter B16 (241/0) at (0,7) with A16 (240/0) seen at 16,395 and 39,075 and C16 (242/0) unseen. Candidate dump at 19,291: column 8 of B16 is unread, so the right exits (0,9) and (3,9) have no known path; after two frontier steps to (2,7) the left exits (2,0) and (1,0) become reachable and win over the frontier (2,7) right. conf-g/h entered at (0,4) and their frontier scan reached (3,8) first; conf-i entered at (0,7) and went west too. Gate-stub fork pairs (trials, 0 USD, 3,000 frames each): conf-m 19,291 main (flow-126 code) A16 at 19,598, back through B16 to C16 at 21,790 (hp 16 to 8), candidate (flow-127 code) C16 at 19,422; conf-n 42,504 main A16 at 42,840 (after -4 hp at (2,4)), back to C16 at 44,374, death at 44,655, candidate C16 at 42,665. So the stub gain is about 2,400 and 1,700 frames; the 35,000 frames are the real flow-126 run's. The conf-m candidate's longest_stall is the no_frontier stall at (5,4) in C16 after the owl scene, which flow-126 code shows from the same state. The first conf-m pair (1,200 vs 3,000 frames, run before the criterion) was replaced by this one. The 4 stub gates keep their flow-126 numbers (no-sword-225 enters B16 with A16 unseen, so the rule does not fire there). Bank output identical (47 lines; it lacks the current screen's exits). Replay over 917 traces: 2,878 of 14,929 distinct exit-target explores (191 at flow >= 123) aimed at an exit onto a seen screen while the survey listed a side onto an unseen one, an upper bound of the choices the rule can change; no live paid fork was run."
   },
   {
+    "id": "frontier-before-an-exit-while-an-unseen-side-is-unreached",
+    "kind": "rule",
+    "stall": {
+      "run": "20261202-081207-00a0",
+      "from": 39638,
+      "to": 51732,
+      "class": "direction"
+    },
+    "status": "testing",
+    "change": "flow-128: while a side onto an unseen screen (or an untried door, keyed by its cell) has no exit any path reaches over the cells read so far, explore walks the frontier before taking any reachable exit, an exit onto an unseen screen included; as soon as every such side has a reachable exit, or the frontier is gone, the flow-127 order applies. Before, a reachable exit onto an unseen screen came before every frontier, nearest first.",
+    "trials": [
+      {
+        "run": "20261202-085953-e4ab",
+        "arm": "baseline",
+        "from": 39638,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 3,
+        "new_places": 6,
+        "longest_stall": 1228
+      },
+      {
+        "run": "20261202-090541-f183",
+        "arm": "candidate",
+        "from": 39638,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 7,
+        "new_places": 7,
+        "longest_stall": 1088
+      },
+      {
+        "run": "20261202-090233-aa4f",
+        "arm": "baseline",
+        "from": 23809,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 11,
+        "new_places": 3,
+        "longest_stall": 2084
+      },
+      {
+        "run": "20261202-090541-00a0",
+        "arm": "candidate",
+        "from": 23809,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 7,
+        "new_places": 7,
+        "longest_stall": 1259
+      }
+    ],
+    "verdict": null,
+    "evidence": "0 USD. conf-p (00a0, flow-127) and conf-i (9e65, flow-124) enter B16 (241/0) at (0,7) with A16 (240/0) and C16 (242/0) both unseen. Candidate dump at 39,638: column 8 of B16 is unread, so the right exits (0,9) and (3,9) have no known path while the left exits are reachable at once (path 9), and flow-127 ranks them before the frontier. Gate-stub fork pairs (trials, 3,000 frames each): conf-p 39,638 main (flow-127 code) A16 at 39,941, then A15, A14, B14, B13, C13, D13, no C16; candidate C16 at 39,854 (hp 20 to 16 in C16), then D16, E16, E15, F15, F16. conf-i 23,809 main A16 at 24,195, back to B16 at 25,479, C16 at 26,279 (hp 16 to 8); candidate C16 at 23,941, then D16, E16, E15, F15, F16 (one hit, 16 to 12). A first form that held the frontier while any unseen exit was unreached (arms 991c at 39,638 and 456b at 23,809, not counted) read the whole beach after reaching (3,9) because (0,9) right was still unreached, lost 16 hp and died in C16 at 41,573; the side test replaced it before any gate. Gates: four keep their flow-127 numbers; no-sword-225 now enters C16 at 38,291 and gains the sword at 40,851 (20/14/20/0 against 10/0/4/0). Bank identical (51 lines; it has no grid, so it cannot see explore's ranking). Replay over 1,337 traces: 416 of 11,577 distinct undirected exit-target explores (121 at flow >= 123) aimed at an exit onto an unseen screen while the survey listed another side onto an unseen one, an upper bound of the choices the rule can change (reachability is not in the trace). No live paid fork was run: the B16 decision is the autopilot's."
+  },
+  {
     "id": "drop-ledge-way-back-from-own-landing",
     "kind": "rule",
     "stall": {
