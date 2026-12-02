@@ -1074,7 +1074,7 @@
       "to": 68633,
       "class": "direction"
     },
-    "status": "testing",
+    "status": "failed",
     "change": "Delete the flow-67/70 hole-margin exclusions for frontiers: a frontier from or into a cell beside a hole is a frontier, and the frontier gather, the pending survey and the frontier leg plan with the margin as the planner last route tier (cross_margin true) instead of never crossing it. The footing guard (a step into a hole ends the skill) and the fell stop stay. Patch: ~/.capy/work/KOHO-238/hole-margin-frontiers.patch (4 lines in explore.rb, not shipped).",
     "trials": [
       {
@@ -1096,9 +1096,121 @@
         "calls": 84,
         "new_places": 3,
         "longest_stall": 1494
+      },
+      {
+        "run": "20261202-140524-362b",
+        "arm": "baseline",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 23,
+        "new_places": 3,
+        "longest_stall": 1455
+      },
+      {
+        "run": "20261202-140259-9e20",
+        "arm": "candidate",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 84,
+        "new_places": 3,
+        "longest_stall": 1493
       }
     ],
-    "verdict": null,
-    "evidence": "KOHO-238, 0 USD chain replays (gate stub, 3,000 frames; calls counted as choose_skill decisions, stub). Baseline walks 3 cells of 189/10 and leaves in its first call. Candidate walks 14: (6,2)-(6,1), up the left column to (1,1), along the top row to (1,5), next to the untried up exit (0,4); the frontier-before-exit clause (#164) fires there because the other sides have no path, so it probes frontiers instead of taking (0,4); an enemy (type 25, attack refused with hole 3 times) knocks Link into the hole (2,5) at 64,045 (-4 hp), he lands at the entry, two still type 25 sprites now block row 6 and the left column, the call reads pending false and leaves by the way back. Neither arm reaches 172/10; both then reach D6 (83/0) and D7 (99/0); the candidate loses 8 hp. Not run: a held-out lineage (b69d has no keyframes, its fork replays from boot: stopped after 25 minutes), the fork pair, the gates (respawn-171 and post-gain-172 start in this cave system) and the bank."
+    "verdict": "Failed at 0 USD (KOHO-241, criterion sha256 f0fb63eb written before any play): the candidate replayed at current main (9e20) is identical to 4544 event for event, so the chain is deterministic. It never leaves the cave system by another side than the walk-in down (pass condition: 172/10 or the up exit (0,4)) and costs 84 calls and 8 hp against 23 and 0 for the baseline 362b, with the same 3 new places. Gates, other chains and the fork pair were not run, as pre-registered. Falls are rare and cheap over 740 traces (17 by perception signature: 2 before flow-67, 1 in 67-89, 14 since flow-90; 4 hp and 97 not-ready frames each, respawn at the room entry), so the margin is a survival rule that buys little, but deleting it alone does not open this cave.",
+    "evidence": "KOHO-238, 0 USD chain replays (gate stub, 3,000 frames; calls counted as choose_skill decisions, stub). Baseline walks 3 cells of 189/10 and leaves in its first call. Candidate walks 14: (6,2)-(6,1), up the left column to (1,1), along the top row to (1,5), next to the untried up exit (0,4); the frontier-before-exit clause (#164) fires there because the other sides have no path, so it probes frontiers instead of taking (0,4); attack refuses the type 25 enemies, which sit on hole cells, 6 times with stop hole; at 64,045 explore itself steps into the hole (2,5) probing the frontier (2,5) down (stop fell, -4 hp, 97 frames), he lands at the entry, two still type 25 sprites now block row 6 and the left column, the call reads pending false and leaves by the way back. Neither arm reaches 172/10; both then reach D6 (83/0) and D7 (99/0); the candidate loses 8 hp. Not run: a held-out lineage (b69d has no keyframes, its fork replays from boot: stopped after 25 minutes), the fork pair, the gates (respawn-171 and post-gain-172 start in this cave system) and the bank."
+  },
+  {
+    "id": "frontiers-and-attacks-beside-holes",
+    "kind": "rule",
+    "stall": {
+      "run": "20261130-202218-7d93",
+      "from": 50502,
+      "to": 68633,
+      "class": "direction"
+    },
+    "status": "failed",
+    "change": "frontiers-beside-holes-are-frontiers plus deleting attack hole_ahead?, the refusal of a lineup step whose next pixels enter a hole cell, so an enemy sitting on a hole can be struck from beside it. Patch: ~/.capy/work/KOHO-241/margin-and-attack-over-holes.patch (explore.rb 4 lines, attack.rb 8 lines deleted, not shipped).",
+    "trials": [
+      {
+        "run": "20261202-140524-362b",
+        "arm": "baseline",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 23,
+        "new_places": 3,
+        "longest_stall": 1455
+      },
+      {
+        "run": "20261202-140727-c033",
+        "arm": "candidate",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 46,
+        "new_places": 3,
+        "longest_stall": 1640
+      }
+    ],
+    "verdict": "Failed at 0 USD (KOHO-241, criterion addendum sha256 c476bc73 written after step 1 failed and before this play): the candidate kills two type 25 enemies with one strike each (63,643 and 63,768, no fall), then a scene and dialogue at (1,2) and an attack that lines up into a hole at 64,305 (out_of_reach, -4 hp, respawn at the entry (7,5)); the next explore stalls and leaves by the walk-in down with pending false. No 172/10, no up exit. 46 calls and 4 hp against 23 and 0; same 3 new places.",
+    "evidence": "KOHO-241 chain replays of del-a 7d93 at 63,251 (gate stub, 3,000 frames, one emulator at a time). Better than the frontier-only deletion (46 calls and 4 hp against 84 and 8) but worse than main on every count and no new place; the cave exit up (0,4) still has no path when the call gives up. Why (0,4) has no path (KOHO-241, explore dumps in a replay of the same chain, 5243): (0,4) is a real exit (b69d crossed (1,3) right, (1,4) up and left by (0,4) up to 172/10 at 90,196 in 41 frames). Before the fall, (1,4) is unknown (look a31c4a36 never walked in this lineage) and the explore planner (free_only) routes over known cells only, so (0,4) is reached only after the frontier (1,3) right is probed; that probe stopped on enemy after 8 frames (64,184; danger zones cover the top row), and the attack that followed kept Link standing on (1,3), a crumbling floor (object 223, gives way at crumble_timer 40): floor_gave_way (1,3) at 64,208, fall, respawn at the entry. After that (1,3) is a hole object (174), (1,4), (1,5) and (2,4) stay unknown, no frontier or exit up has a path, and the call at 64,552 reads pending false and leaves. The room restores the floor on re-entry (entities.json object 223), but pending false makes 189/10 no work, so no route returns."
+  },
+  {
+    "id": "floor-gave-way-keeps-place-pending",
+    "kind": "rule",
+    "stall": {
+      "run": "20261130-202218-7d93",
+      "from": 50502,
+      "to": 68633,
+      "class": "direction"
+    },
+    "status": "failed",
+    "change": "Explore::Run#pending? (explore.rb:470) returns true when @crumbling.any? (a crumbling floor of this place was seen giving way, explore.rb:92) and untried(@cell, nil).any?, as candidates already exempts stranded exits (explore.rb:450). One line; built in throwaway worktrees only.",
+    "trials": [
+      {
+        "run": "20261202-140524-362b",
+        "arm": "baseline",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 23,
+        "new_places": 3,
+        "longest_stall": 1455
+      },
+      {
+        "run": "20261202-142113-3d1a",
+        "arm": "candidate",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 23,
+        "new_places": 3,
+        "longest_stall": 1455
+      },
+      {
+        "run": "20261202-140727-c033",
+        "arm": "baseline",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 46,
+        "new_places": 3,
+        "longest_stall": 1640
+      },
+      {
+        "run": "20261202-141844-10ee",
+        "arm": "candidate",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 46,
+        "new_places": 3,
+        "longest_stall": 1640
+      }
+    ],
+    "verdict": "Failed at 0 USD (KOHO-241, criterion 2 sha256 9484ec92 written before building). Census: floor_gave_way after a fork point occurs in 2 distinct cases over the traces, 2f4f (flow-102, 95,635, (4,1) in 189/10, last explore already pending true, returned at 95,819) and the step-2 chain itself (64,208, (1,3)); no flow-129 trace has one, so (b) had no case to test. (a) On main (3d1a) the rule is a no-op, identical to 362b: no floor gives way there. On step 2 (10ee) the run is identical to c033: the rule does not fire, because at the last call (64,552) untried(@cell, nil) is empty although @crumbling holds 19 cells: a type 25 standing still on the exit cell (0,4) makes it a static sprite, so Known#known? is false and gather (explore.rb:572-574) skips it; the exit (0,4) is no longer an untried exit at all.",
+    "evidence": "KOHO-241 dumps in 189/10 (chain 7d93 at 63,251 with frontiers-and-attacks-beside-holes): the up exit (0,4) lost its only known access when the crumbling floor (1,3) gave way under Link at 64,208 during an attack after an enemy stop; the next call read pending false at 64,552 with (0,4) untried. One room, one lineage; whether a re-entry then reaches (0,4) is not shown. KOHO-241 criterion 2: debug line in pending? on the step-2 + rule chain: @crumbling empty until the give-way, then 19 cells; untried at 63,617-64,184 [(0,4) up, (7,4) down, (7,5) down], at 64,552 []. Explore dump 5243 at 64,423: static sprites (0,3), (0,4), (2,6); (0,4) passable unknown on every side."
   }
 ]
