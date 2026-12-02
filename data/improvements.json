@@ -1049,5 +1049,56 @@
     ],
     "verdict": "Failed criterion (b) before any paid run (KOHO-237 criterion.txt, sha256 069e38a6): 0 USD chain replays of del-a 7d93 (gate stub, explore {} by default, 3,000 frames, runs in runs/KOHO-237/chain). At 63,251 main also enters 189/10, at 63,557 against 63,605 for the candidate: the exclusion lasts one call and the stub's next explore {} retries the frontier, which the leg reaches through (5,5)-(5,7)-(4,7). At 56,348 neither arm aims at C7 (98/0) (3,7) up: on flow-129 both route away by the left exit (97, 96, 112, ...) and the frontier is never a target, identical in both arms. The live fork pair (c) was not run. In del-a the frontier was lost because the call ended no_frontier and the model then chose explore right, and because a frontier is no work of a place across calls (survey pending false), not because the exclusion is permanent.",
     "evidence": "KOHO-237. Trace: del-a 56,508 stopped enemy (writes no wall: stop_now(:enemy)); the next explore {} at 57,270 had its leg to (3,7) up blocked at (3,4) right, excluded the target, then walked (5,7)-(4,7)-(3,7)-(3,8) to probe (3,8) up and right, never (3,7) up; 63,358 the same block at (3,4) and (4,4) right, no_frontier. Replay over 734 traces (35,278 distinct explore calls): 2,111 calls had a leg block, 778 ended with a frontier target lost after one, 346 of them stood on the frontier's stand cell later in the same call, 142 crossed into the frontier's cell later in the same trace. Damage walls: 652 written, 54 later walked; walls in enemy-stopped calls: 79, 0 later walked. Downstream, in both chain arms at 63,251: on entering 189/10 explore probes three walls around the landing, then leaves at once by the walk-in way back (7,4) down; that call's survey reads pending false although the up exit (0,4) is untried, so 189/10 is no work and no later call returns (b69d, flow-82, re-entered it at 89,696 and went on to 172/10, 171/10 and A6 (80/0))."
+  },
+  {
+    "id": "walk-in-way-back-is-no-untried-exit",
+    "kind": "rule",
+    "stall": {
+      "run": "20261130-202218-7d93",
+      "from": 50502,
+      "to": 68633,
+      "class": "direction"
+    },
+    "status": "failed",
+    "change": "Candidate A of KOHO-237: the way back through the edge a door or walk-in entry lands by ranks as a way back, not as an untried exit, and a place stays pending while any of its exits is untried.",
+    "trials": [],
+    "verdict": "Refuted at 0 USD before any play of the candidate (KOHO-238): explore dumps in a chain replay of del-a 7d93 at 63,251 show that in 189/10 every frontier that leads on is hidden by the hole margin (hole objects 174/175 at (2,2), (2,5), (2,6), (3,2), (5,2), (5,3), (5,4) put (6,2), (6,3), (6,4) and the whole left column and top row in the margin), so after three walls the call has no frontier and no reachable exit but the way back. Ranking the way back last still leaves by it (order(back) is the last reachable work), and keeping the place pending only sends routes back to a room whose explore finds nothing.",
+    "evidence": "KOHO-238. 189/10 call at 63,557-63,626: frontiers with a cross_margin false path were only (7,5) right, (6,5) right, (7,4) left (all walls); untried exits (0,4) up with no path, (7,4) and (7,5) down reachable; pending false because untried(@cell, path_to) is empty once the down side is in @exits and no frontier has a safe path. Replay over 734 traces: 78 distinct first calls after a walk-in entry leave by the walk-in way back while another side is surveyed, 40 of them in 189/10; pending false in 32, returned later in 42. In 189/10 every such leave before flow-67 read pending true; every one since flow-90 (holes read from room objects) reads pending false."
+  },
+  {
+    "id": "frontiers-beside-holes-are-frontiers",
+    "kind": "rule",
+    "stall": {
+      "run": "20261130-202218-7d93",
+      "from": 50502,
+      "to": 68633,
+      "class": "direction"
+    },
+    "status": "testing",
+    "change": "Delete the flow-67/70 hole-margin exclusions for frontiers: a frontier from or into a cell beside a hole is a frontier, and the frontier gather, the pending survey and the frontier leg plan with the margin as the planner last route tier (cross_margin true) instead of never crossing it. The footing guard (a step into a hole ends the skill) and the fell stop stay. Patch: ~/.capy/work/KOHO-238/hole-margin-frontiers.patch (4 lines in explore.rb, not shipped).",
+    "trials": [
+      {
+        "run": "20261202-130314-a409",
+        "arm": "baseline",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 23,
+        "new_places": 3,
+        "longest_stall": 1622
+      },
+      {
+        "run": "20261202-132030-4544",
+        "arm": "candidate",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 84,
+        "new_places": 3,
+        "longest_stall": 1494
+      }
+    ],
+    "verdict": null,
+    "evidence": "KOHO-238, 0 USD chain replays (gate stub, 3,000 frames; calls counted as choose_skill decisions, stub). Baseline walks 3 cells of 189/10 and leaves in its first call. Candidate walks 14: (6,2)-(6,1), up the left column to (1,1), along the top row to (1,5), next to the untried up exit (0,4); the frontier-before-exit clause (#164) fires there because the other sides have no path, so it probes frontiers instead of taking (0,4); an enemy (type 25, attack refused with hole 3 times) knocks Link into the hole (2,5) at 64,045 (-4 hp), he lands at the entry, two still type 25 sprites now block row 6 and the left column, the call reads pending false and leaves by the way back. Neither arm reaches 172/10; both then reach D6 (83/0) and D7 (99/0); the candidate loses 8 hp. Not run: a held-out lineage (b69d has no keyframes, its fork replays from boot: stopped after 25 minutes), the fork pair, the gates (respawn-171 and post-gain-172 start in this cave system) and the bank."
   }
 ]
