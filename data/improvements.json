@@ -834,17 +834,17 @@
     "change": "flow-127: explore ranks a reachable untried exit onto an overworld screen the log already knows (Geometry.neighbour, data/geometry.json) after the reachable untried exits onto unseen screens, and after the frontier while an untried exit onto an unseen screen is still out of reach over the cells read so far; with nothing else left in the place it is still taken. Before, every reachable untried exit came before every frontier, nearest first.",
     "trials": [
       {
-        "run": "20261202-034945-3173",
+        "run": "20261202-075236-ad64",
         "arm": "baseline",
         "from": 19291,
-        "frames": 1200,
+        "frames": 3000,
         "usd": 0,
-        "calls": 3,
-        "new_places": 0,
-        "longest_stall": 1200
+        "calls": 8,
+        "new_places": 1,
+        "longest_stall": 2499
       },
       {
-        "run": "20261202-035353-40c6",
+        "run": "20261202-075504-eb41",
         "arm": "candidate",
         "from": 19291,
         "frames": 3000,
@@ -875,6 +875,6 @@
       }
     ],
     "verdict": null,
-    "evidence": "0 USD. conf-m (3fb8) and conf-n (9dc9) enter B16 (241/0) at (0,7) with A16 (240/0) seen at 16,395 and 39,075 and C16 (242/0) unseen. Candidate dump at 19,291: column 8 of B16 is unread, so the right exits (0,9) and (3,9) have no known path; after two frontier steps to (2,7) the left exits (2,0) and (1,0) become reachable and win over the frontier (2,7) right. conf-g/h entered at (0,4) and their frontier scan reached (3,8) first; conf-i entered at (0,7) and went west too. Gate-stub fork pairs (trials, 0 USD): conf-m 19,291 main A16 at 19,598, candidate C16 at 19,422; conf-n 42,504 main A16 at 42,840 (after -4 hp at (2,4)), candidate C16 at 42,665. The 4 stub gates keep their flow-126 numbers (no-sword-225 enters B16 with A16 unseen, so the rule does not fire there). Bank output identical (47 lines; it lacks the current screen's exits). Replay over 917 traces: 2,878 of 14,929 distinct exit-target explores (191 at flow >= 123) aimed at an exit onto a seen screen while the survey listed a side onto an unseen one, an upper bound of the choices the rule can change; no live paid fork was run."
+    "evidence": "0 USD. conf-m (3fb8) and conf-n (9dc9) enter B16 (241/0) at (0,7) with A16 (240/0) seen at 16,395 and 39,075 and C16 (242/0) unseen. Candidate dump at 19,291: column 8 of B16 is unread, so the right exits (0,9) and (3,9) have no known path; after two frontier steps to (2,7) the left exits (2,0) and (1,0) become reachable and win over the frontier (2,7) right. conf-g/h entered at (0,4) and their frontier scan reached (3,8) first; conf-i entered at (0,7) and went west too. Gate-stub fork pairs (trials, 0 USD, 3,000 frames each): conf-m 19,291 main (flow-126 code) A16 at 19,598, back through B16 to C16 at 21,790 (hp 16 to 8), candidate (flow-127 code) C16 at 19,422; conf-n 42,504 main A16 at 42,840 (after -4 hp at (2,4)), back to C16 at 44,374, death at 44,655, candidate C16 at 42,665. So the stub gain is about 2,400 and 1,700 frames; the 35,000 frames are the real flow-126 run's. The conf-m candidate's longest_stall is the no_frontier stall at (5,4) in C16 after the owl scene, which flow-126 code shows from the same state. The first conf-m pair (1,200 vs 3,000 frames, run before the criterion) was replaced by this one. The 4 stub gates keep their flow-126 numbers (no-sword-225 enters B16 with A16 unseen, so the rule does not fire there). Bank output identical (47 lines; it lacks the current screen's exits). Replay over 917 traces: 2,878 of 14,929 distinct exit-target explores (191 at flow >= 123) aimed at an exit onto a seen screen while the survey listed a side onto an unseen one, an upper bound of the choices the rule can change; no live paid fork was run."
   }
 ]

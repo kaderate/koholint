@@ -153,7 +153,8 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
 - flow-127: explore ranks a reachable untried exit onto an overworld screen the run has already seen (the neighbouring screen of
   data/geometry.json) after the reachable untried exits onto unseen screens, and after the frontier while an untried exit onto an unseen
-  screen is still out of reach over the cells read so far; with nothing else left here it is still taken. Before, B16 (241/0) entered at
+  screen is still out of reach over the cells read so far (an untried door no path reaches counts as such an exit: what lies behind it
+  is never a seen screen); with nothing else left here it is still taken. Before, B16 (241/0) entered at
   (0,7) left by its left exit to A16 (240/0), seen 2,900 frames earlier, because its right exit onto C16 (242/0) lay past column 8, not
   read yet (conf-m 19291, conf-n 42504; C16 came 35,000 frames later in conf-m).
 - flow-126: a moving skill's push hold counts every creature with a `push` fact that Link presses against, found by pixels (on his
