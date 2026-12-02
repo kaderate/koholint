@@ -452,7 +452,7 @@ module Koholint
         # A side known only as the assumed way back, never crossed, still counts as untried, after every other reachable piece of work here.
         def way_back?(candidate) = candidate[:kind] == :exit && @log&.side_left?(@place, candidate[:direction]) && !@log.side_crossed?(@place, candidate[:direction])
 
-        # An exit onto a screen already seen leaves after every exit onto an unseen one; any exit waits while a side onto an unseen screen has no reachable exit and the frontier may reach one.
+        # An exit onto a screen already seen leaves after every exit onto an unseen one, even one only the frontier may still reach.
         def seen_beyond?(candidate) = candidate[:kind] == :exit && (beyond = Geometry.neighbour(@place, candidate[:direction])) && @log&.known?(beyond)
 
         def untried(from, path_to)
