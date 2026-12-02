@@ -258,6 +258,29 @@ class EngineTest < Minitest::Test
     end
   end
 
+  class Noting
+    def name = 'noting'
+
+    def normalize(_params) = {}
+
+    def start(state, _params, _context = {})
+      Koholint::Skills::Wait::Run.new(skill: name, params: {}, state:, duration: 1).tap do |execution|
+        execution.define_singleton_method(:result) { |*args| super(*args).merge(notables: [{ kind: 'frontier_first', detail: { place: [241, 0], firings: [] } }]) }
+      end
+    end
+  end
+
+  def test_notables_a_skill_returns_become_notable_events_after_its_action
+    skip_without_rom!
+    with_run do |_dir, run|
+      policy = ScriptedPolicy.new([{ skill: 'noting', params: {} }], Koholint::Skills::Registry.new([Noting.new]))
+      Koholint::Engine.new(run:, policy:, budget: Koholint::Budget.new, keyframe_every: 100_000).send(:iterate)
+      action, note = events(run).select { |e| %w[action notable].include?(e['type']) }
+      refute action['result'].key?('notables')
+      assert_equal ['frontier_first', action['frame'], { 'place' => [241, 0], 'firings' => [] }], note.values_at('kind', 'frame', 'detail')
+    end
+  end
+
   def test_activity_ends_stopped_and_is_never_read_by_verify_or_resume
     skip_without_rom!
     with_run do |_dir, run|

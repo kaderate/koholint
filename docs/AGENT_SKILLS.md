@@ -157,12 +157,14 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   holds the item and a known route reaches the person, the menu offers `need-R-M-tT-iI` ("use the <item> Link holds on <who>",
   at most 2, nearest first) with the souvenir target (talk holding it, then `use_item` facing them), and the harness takes it once
   before `auto_objective`, as it takes a souvenir; a loop break's drop is re-offered like a souvenir. A need is closed when that
-  person gives a new text while Link holds the item, takes an item, or after 2 objectives on it.
+  person gives a new text while Link holds the item, takes an item, or after 2 objectives on it. `scoreboard needs` rebuilds
+  each need of a trace offline with this code (opened, offered, taken, closed).
 - flow-128: while a side onto an unseen screen (or an untried door, keyed by its cell) has no exit any path reaches over the cells read
   so far, explore walks the frontier before taking any reachable exit, an exit onto an unseen screen included; as soon as every such side
   has a reachable exit, or the frontier is gone, the flow-127 order applies. Before, B16 (241/0) entered at (0,7) with A16 (240/0) and
   C16 (242/0) both unseen left by the reachable left exit, while the right exits lay past column 8, not read yet; the run (conf-p, 39,638)
-  never came back to C16.
+  never came back to C16. Traced (no play change) as one `notable` `frontier_first` per explore that fired it: the place and each distinct
+  firing (Link's cell, the sides still waiting, the frame).
 - flow-127: explore ranks a reachable untried exit onto an overworld screen the run has already seen (the neighbouring screen of
   data/geometry.json) after the reachable untried exits onto unseen screens, and after the frontier while an untried exit onto an unseen
   screen is still out of reach over the cells read so far (an untried door no path reaches counts as such an exit: what lies behind it

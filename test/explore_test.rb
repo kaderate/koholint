@@ -1103,8 +1103,13 @@ class ExploreTest < Minitest::Test
     hidden = with(rows, [1, 8], '#', [2, 8], '#', [3, 8], '?', [4, 8], '#', [5, 8], '#', [6, 8], '#')
     result, = explore(hidden, exits:, explore_log: Koholint::ExploreLog.new, start: [40, 80], limit: 1)
     assert_equal({ kind: :frontier, row: 3, col: 7, direction: :right }, result[:target])
+    note, = result[:notables]
+    assert_equal 1, result[:notables].size
+    assert_equal ['frontier_first', [:right]], [note[:kind], note[:detail][:firings].map { |firing| firing[:sides] }.uniq.flatten]
+    assert note[:detail][:place] && note[:detail][:firings].all? { |firing| firing[:cell].is_a?(Array) && firing[:frame].is_a?(Integer) }, note.inspect
     result, = explore(with(hidden, [3, 9], '#'), exits:, explore_log: Koholint::ExploreLog.new, start: [40, 80], limit: 1)
     assert_equal({ kind: :exit, row: 3, col: 0, direction: :left }, result[:target], 'with no way onto the other unseen screen, the reachable one is taken')
+    assert_nil result[:notables]
     split = with(rows, [1, 9], '.', [1, 8], '?', [2, 8], '#')
     result, = explore(split, exits: exits + [[[1, 9], :right]], explore_log: Koholint::ExploreLog.new, start: [40, 80], limit: 1)
     assert_equal :exit, result[:target][:kind], 'once each unseen side has a reachable exit, the frontier no longer holds'

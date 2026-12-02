@@ -139,7 +139,9 @@ module Koholint
       if choice.key?(:skill)
         activity(:acting, "acting: #{choice[:skill]}", skill: choice[:skill], params: choice[:params])
         outcome = execute(choice, state, chosen.registry, context)
+        notes = outcome.is_a?(Hash) ? Array(outcome.delete(:notables)) : []
         @run.trace.emit(:action, frame: @emulator.frame, skill: choice[:skill], params: choice[:params], result: outcome)
+        notes.each { |note| @run.trace.emit(:notable, frame: @emulator.frame, kind: note[:kind], detail: note[:detail]) }
         after = Perception.read(@emulator)
         @builder&.note_push(after, outcome[:too_heavy]) if outcome.is_a?(Hash) && outcome[:too_heavy]
         @policy.after_action(choice:, outcome:, state: after, frame: @emulator.frame)
