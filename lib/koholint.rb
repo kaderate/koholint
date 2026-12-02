@@ -2,7 +2,7 @@ require 'koholint/config'
 
 module Koholint
   VERSION = '2.0.0'
-  FLOW_VERSION = 'flow-129'
+  FLOW_VERSION = 'flow-130'
 
   class Error < StandardError; end
 

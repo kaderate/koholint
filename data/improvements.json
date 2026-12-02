@@ -1227,5 +1227,56 @@
     "trials": [],
     "verdict": "Refuted at 0 USD on the traces (KOHO-243), no fork run. The need already reaches the model: in long-b (flow-129) the harness's try-never-tried talk to type 64 in 162/14 at 93,870 read « Pour ma poudre, il me faut le Champignon de la forêt. » (93,933, lead-45 high), the model wrote the goal 'Get forest mushroom, bring to witch (162) for powder, use powder on raccoon, get forest key' at 94,222 and kept it in every later prompt, and set 'Find a new place in the forest' at 99,833. What is missing is a way to the mushroom: item 12 lies in A6 (80/0) at (3,2) as uncatalogued type 58, and every old gain came from entering A6 (from cave 171/10's down exit or from A5 above), after which a harness reflex took it with no need or goal: 626d (flow-84) 'try the never-tried entity type 58 at (3,2)' at 91,047, text 91,353, gain 91,615; b69d (flow-82 stub) explore walking onto it from the cell above at 93,790. No from-boot run of flow-118 or later entered 172/10, 171/10, A5 (64/0) or A6; long-b entered 189/10 once (75,720), and the bank rebuild at 99,833, 107,399 and 118,169 finds no untried work in its 21 reachable places. A 'find mushroom' objective has no place to aim at, so it reduces to the 'find a new place' the model already chose.",
     "evidence": "Trace lines: checkpoint lineage 45ba (flow-61) C7 (98/0) 89,329 -> 189/10 89,590 -> 172/10 90,232 -> 171/10 90,582, all autopilot explore chains; fork 626d model 'Leave by the down side' 90,587 -> A6 91,047. Powder: ef41 (flow-101 stub, fork of abbe at 94,304) objective souvenir-162-14-t64 'Bring the champignon to person (type 64)' walked 172/10 -> 189/10 -> C7 -> C6 -> D6 -> C5 -> D5 -> E5 -> E6 -> E7 -> F7 -> 162/14 (98,894), delivery text 99,500, powder 100,134. long-b at 99,833 is offered side-65-0-left (B5's left side, toward A5) and never takes it; in B5 (83,907-84,160) the explore survey lists the left exits (2,0), (5,0), (6,0) but every explore from the right-side entry crosses back to C5 within 9 frames (4 bounces), as if the left part of B5 were cut off from its right column. Reach table and probe script: ~/.capy/work/KOHO-243/ (reach.rb, probe.rb, tl.rb)."
+  },
+  {
+    "id": "b5-bushes-cut-by-the-sword",
+    "kind": "rule",
+    "stall": {
+      "run": "20261202-142801-e329",
+      "from": 83907,
+      "to": 84204,
+      "class": "direction"
+    },
+    "status": "failed",
+    "change": "Explore treats a cuttable bush cell between Link and an untried exit as passable after a sword strike, so B5 (65/0) opens its left part (exits to A5 (64/0)) from the right-side entry (4,9).",
+    "trials": [],
+    "verdict": "Refuted at 0 USD (KOHO-245) before any change: the two dark cells of column 7 that cut B5 in two, (4,7) and (5,7), are room object 232, which is a hole, not a bush. Probe on long-b keyframe 83,906: holding left from (4,9) Link reaches x 119 in (4,7) at 83,997, link_motion_state 6 (falling) until 84,087, and respawns at the entry (149,83) with hp 8 to 4 at 84,099. The vision grid already reads them as holes (look 25ff6f8f, learned by falls) and explore reported left and down unreachable at 84,022. A sword-on-object-232 trial set (learner steps, 10 trials in B5, C13 (194/0), B13 (193/0)) gave 3 not_solid and 7 unreached. The leafy plants of B5 are object 92 (sword_on_object_92, already operational) and block nothing.",
+    "evidence": "Room objects of B5 from kf-000083906 of long-b: (2,6)-(3,7) trees 134/135/141/140, (4,7) and (5,7) object 232, (6,7) 143, so the left part (cols 0-6) joins the right column only through holes; it is reached from A5 or B6 (81/0). Object 232 also lies in B13, C13, D8 (115/0), E5 (68/0), F7 (101/0) and A5. Scripts: ~/.capy/work/KOHO-245/objs.rb, walk.rb, probe232.rb."
+  },
+  {
+    "id": "cave-holes-attacks-and-crumbling-step-off",
+    "kind": "rule",
+    "stall": {
+      "run": "20261130-202218-7d93",
+      "from": 50502,
+      "to": 68633,
+      "class": "direction"
+    },
+    "status": "testing",
+    "change": "flow-130: frontiers-and-attacks-beside-holes (frontier hole-margin rules of flow-67/70 and attack hole_ahead? of flow-90 deleted) plus one change to the flow-91 step off: safe_floor? also accepts a crumbling cell (catalogue give_way) when the grid reads it passable unknown.",
+    "trials": [
+      {
+        "run": "20261202-140524-362b",
+        "arm": "baseline",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 23,
+        "new_places": 3,
+        "longest_stall": 1455
+      },
+      {
+        "run": "20261202-200619-bc22",
+        "arm": "candidate",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 62,
+        "new_places": 3,
+        "longest_stall": 1161
+      }
+    ],
+    "verdict": null,
+    "evidence": "KOHO-245 chain replays of del-a 7d93 at 63,251 (gate stub, 3,000 frames, one emulator at a time, criterion ~/.capy/work/KOHO-245/criterion2.txt). The full set of the cave line (margin, attack refusal, floor-gave-way pending, type 25 moves true) failed (b037): explore stops enemy on crumbling floor (1,3), the attack holds Link there, the floor gives way at 64,222. A debug replay showed Execution#step_off never fired: every neighbour of (1,3) read passable unknown, so safe_floor? found no floor. Adding the crumbling-cell acceptance (54f3) entered 172/10 at 64,377 and 171/10 at 64,859, 0 hp lost, no give-way. Deletion arms from it: without type 25 moves (a030) and without the pending rule (8e46) still reach 172/10; without the attack deletion (e326), without the margin deletion (6ead) or without the step-off change (d8d7) none does. The subset on main 9ba17129 (bc22) enters 189/10 63,557, 172/10 64,538, 171/10 64,986, 0 hp lost, no fall. Gates at flow-130: sword-obtained, no-sword-225 and b16-seen-west identical; post-gain-172 63/0/4/0/99,280 (was 64/0/4/0/99,292); respawn-171 67/62/16/0/100,029 (was 68/0/12/0/100,084). Review KOHO-246: flow-129 already killed the same two type 25 (96,657 and 96,723); explore now leaves 189/10 in 268 frames instead of 332, so Link reaches C7 (98/0) 62 frames earlier and later enemies are in other phases: two extra type 11 hits in C5 (66/0) and D5 (67/0), no hole, no fall; the 62 low-hp calls are one extra 4 hp hit crossing the 8 hp line, about 60 of them the stub's post-delivery wait loop in 162/14; no fell stop in any of the five gates and the same single hole stop before and after; the delivery is 55 frames earlier, no death. Untried risk surface: the places where falls cluster (B13 (193/0), C13 (194/0), 115/0), where frontiers beside holes now count; to run after merge: a stub fork pair at a B13 or C13 visit and one at another lineage's 189/10 entry. One lineage and one point; A6 (80/0) not reached in 3,000 frames."
   }
 ]

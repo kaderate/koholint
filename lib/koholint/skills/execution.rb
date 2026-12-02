@@ -231,7 +231,7 @@ module Koholint
       def safe_floor?(state, cell)
         return false unless @footing_grid
 
-        Geometry::DIRECTIONS.any? { |way| @footing_grid.passable(*cell, way) == :yes } && !@footing.hole?(state, cell) && !(@footing_grid.respond_to?(:hole?) && @footing_grid.hole?(*cell))
+        (@footing.crumbling?(state, cell) || Geometry::DIRECTIONS.any? { |way| @footing_grid.passable(*cell, way) == :yes }) && !@footing.hole?(state, cell) && !(@footing_grid.respond_to?(:hole?) && @footing_grid.hole?(*cell))
       end
 
       def danger_of(context) = context[:entities] && -> { Entities.danger_cells(Array(context[:entities].call)) }
