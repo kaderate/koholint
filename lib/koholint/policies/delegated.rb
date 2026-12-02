@@ -417,7 +417,7 @@ module Koholint
         end
         @candidates = Candidates.build(place:, grid: context[:grid], explore_log: @explore_log, talk_log: @talk_log, leads: @leads, cards: @cards,
                                        entities: @entities, signs:, stamp: stamp(state), link: state.cell, souvenirs: @souvenirs,
-                                       item_names: @item_names)
+                                       item_names: @item_names, forms: Needs.forms(state))
         @sheet = @explore_log.route(place) ? [] : @explore_log.sheet(place).first(Agents::Context::ISLAND_PLACES)
         @candidates += Candidates.sides(@sheet)
         # A candidate no known route reaches is not offered again after its objective stalled, until a route to it appears.
@@ -428,6 +428,7 @@ module Koholint
         recent = @objectives.history.filter_map { |done| done[:candidate] if done[:reason] == 'stall' && state.frame - done[:ended_frame] < Objectives::STALL_FRAMES }
         @candidates.reject! { |candidate| recent.include?(candidate[:id]) }
         @candidates.reject! { |candidate| candidate[:id].start_with?('person-', 'examine-') && @hurts.hit(candidate.dig(:target, :type)) }
+        @candidates.reject! { |candidate| candidate[:need] && @objectives.history.count { |done| done[:candidate] == candidate[:id] } >= Needs::TRIES }
         @candidates.each { |candidate| offer_puzzle(candidate[:target][:place]) if candidate[:id].start_with?('puzzle-') }
         @candidates
       end

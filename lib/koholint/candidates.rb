@@ -2,6 +2,7 @@ require 'koholint/entities'
 require 'koholint/geometry'
 require 'koholint/items'
 require 'koholint/leads'
+require 'koholint/needs'
 require 'koholint/place_card'
 require 'koholint/place_kinds'
 require 'koholint/talk_log'
@@ -9,15 +10,18 @@ require 'koholint/talk_log'
 module Koholint
   module Candidates
     PER_KIND = 4
+    PER_NEED = 2
     HERE_WORTH = %i[never new changed].freeze
     AWAY_WORTH = %i[never new].freeze
 
     module_function
 
-    def build(place:, grid:, explore_log:, talk_log:, leads:, cards: {}, entities: [], signs: [], stamp: nil, link: nil, souvenirs: [], item_names: {})
+    def build(place:, grid:, explore_log:, talk_log:, leads:, cards: {}, entities: [], signs: [], stamp: nil, link: nil, souvenirs: [], item_names: {}, forms: {})
       hops = explore_log.hops(place)
       named = ->(where) { leads.name_of(where) }
-      needs = needs(place, hops, leads, talk_log, named, stamp)
+      use = wants(place, hops, talk_log, named, forms)
+      same = ->(a, b) { a[:target].values_at(:place, :type) == b[:target].values_at(:place, :type) }
+      needs = use + needs(place, hops, leads, talk_log, named, stamp).reject { |need| use.any? { |wanted| same.(wanted, need) } }
       asked = needs.map { |need| need[:target].values_at(:place, :type) }
       people = needs.select { |need| need[:target][:place] == place } + people_here(place, entities, talk_log, stamp).reject { |person| asked.include?([place, person[:target][:type]]) }
       back, fresh = exits(place, grid, explore_log, named).partition { |exit| explore_log.side_left?(place, exit.dig(:target, :direction)) }
@@ -231,6 +235,19 @@ module Koholint
             title: "Go talk again to #{who}"[0, 80], predicate: { kind: 'reach_place', place: where }, target: { kind: 'person', place: where, type:, cell: } }
         end
       end.uniq { |need| need[:id] }
+    end
+
+    # A person's text named an item Link now holds in that form (Needs): bring it to them, talk holding it, then use it facing them.
+    def wants(place, hops, talk_log, named, forms)
+      Needs.held(talk_log, forms).select { |need| need[:place] == place || hops[need[:place]] }.sort_by { |need| hops[need[:place]] || 0 }.first(PER_NEED).map do |need|
+        where = need[:place]
+        who = talk_log.name_of(where, need[:entity]) || "person (type #{need[:entity]})"
+        at = where == place ? "here at (#{need[:cell].join(',')})" : "in #{describe(where, named)}, #{moves(hops[where])}"
+        { id: "need-#{where.join('-')}-t#{need[:entity]}-i#{need[:item]}", who:, need: true,
+          label: "use the #{need[:name]} Link holds on #{who} #{at}: they named it, « #{need[:quote]} »; talk to them holding it, then the harness uses it facing them",
+          title: "Use the #{need[:name]} on #{who}"[0, 80], predicate: { kind: 'reach_place', place: where },
+          target: { kind: 'person', place: where, type: need[:entity], cell: need[:cell], try: true, item: need[:item], name: need[:name] } }
+      end
     end
 
     def signs_away(place, hops, cards, talk_log, named)

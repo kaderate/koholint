@@ -882,6 +882,42 @@
         "to": 40794
       },
       "source": "scoreboard diagnose stall 36316-40794 of conf-c; first model decisions after the sword, route north over the never-crossed way up from A13 (192/0); model decision with its recorded prompt; KOHO-226, 2026-12-02"
+    },
+    {
+      "id": "dc55-100148",
+      "run": "20261202-090829-dc55",
+      "lineage": "20261114-084732-45ba",
+      "frame": 100148,
+      "point": "choose_objective",
+      "place": [
+        162,
+        14
+      ],
+      "screen": "162/14",
+      "class": "direction",
+      "stall": {
+        "from": 100143,
+        "to": 109000
+      },
+      "source": "scoreboard diagnose stall 100143-109000 of the post-delivery-powder fork dc55 (ancestry dc55 <- ef41 <- abbe <- 626d <- 45ba); first decision after the powder text in the hut (opens from F7, 101/0), powder held, the raccoon of B6 (81/0) read at 73,376 and never visited; model decision with its recorded prompt; KOHO-230, 2026-12-02"
+    },
+    {
+      "id": "dc55-104199",
+      "run": "20261202-090829-dc55",
+      "lineage": "20261114-084732-45ba",
+      "frame": 104199,
+      "point": "choose_objective",
+      "place": [
+        162,
+        14
+      ],
+      "screen": "162/14",
+      "class": "direction",
+      "stall": {
+        "from": 100143,
+        "to": 109000
+      },
+      "source": "scoreboard diagnose stall 100143-109000 of the post-delivery-powder fork dc55 (ancestry dc55 <- ef41 <- abbe <- 626d <- 45ba); after 4,000 frames stuck in the hut with the powder held, used twice there on things next to Link and never on a person; model decision with its recorded prompt; KOHO-230, 2026-12-02"
     }
   ]
 }

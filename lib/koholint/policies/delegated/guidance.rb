@@ -318,15 +318,18 @@ module Koholint
           DecisionPoint.harness_choice(choice, "#{skill} ended #{stop} #{mark} #{count} times here: #{what}", autopilot: true)
         end
 
-        # A reachable souvenir naming a held item by its pickup text is taken up like a lineage text, once; a drop is re-offered by the rules above.
+        # A reachable souvenir naming a held item by its pickup text, or a person of this run who named an item Link now holds (Needs), is
+        # taken up like a lineage text, once; a drop is re-offered by the rules above.
         def souvenir_objective(decision_point, state, context)
-          return unless decision_point.name == :choose_objective && !@puzzle_ask && @souvenirs.any?
+          return unless decision_point.name == :choose_objective && !@puzzle_ask
+          return unless @souvenirs.any? || Needs.held(@talk_log, Needs.forms(state)).any?
 
           taken = @souvenirs_taken | @objectives.history.map { |done| done[:candidate] } | [@objectives.current&.dig(:candidate)]
           souvenir = build_candidates(state, context).find do |candidate|
             target = candidate[:target]
-            candidate[:id].start_with?('souvenir-') && !taken.include?(candidate[:id]) &&
-              Array(Items.pickup_text_names[target[:item]]).any? { |words| words.join(' ') == target[:name] }
+            next false if taken.include?(candidate[:id])
+
+            candidate[:need] || (candidate[:id].start_with?('souvenir-') && Array(Items.pickup_text_names[target[:item]]).any? { |words| words.join(' ') == target[:name] })
           end or return
 
           @objectives.start(frame: state.frame, title: souvenir[:title], predicate: souvenir[:predicate], candidate: souvenir[:id], target: souvenir[:target], autopilot: true)
