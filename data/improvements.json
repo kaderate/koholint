@@ -1166,10 +1166,51 @@
       "to": 68633,
       "class": "direction"
     },
-    "status": "proposed",
-    "change": "Candidate, not built: in a place where a floor gave way during this visit (@crumbling non-empty, explore.rb:92, from the engine floor_gave_way of engine.rb:187-197), Explore::Run#pending? (explore.rb:470-477) stays true while an exit there is untried (untried(@cell, nil).any?), as candidates already does for stranded exits (explore.rb:450, stranded = @crumbling.any? ? [] : ...): the floor that cut the way comes back when the room is re-entered, so leaving is right but the place keeps work.",
-    "trials": [],
-    "verdict": null,
-    "evidence": "KOHO-241 dumps in 189/10 (chain 7d93 at 63,251 with frontiers-and-attacks-beside-holes): the up exit (0,4) lost its only known access when the crumbling floor (1,3) gave way under Link at 64,208 during an attack after an enemy stop; the next call read pending false at 64,552 with (0,4) untried. One room, one lineage; whether a re-entry then reaches (0,4) is not shown."
+    "status": "failed",
+    "change": "Explore::Run#pending? (explore.rb:470) returns true when @crumbling.any? (a crumbling floor of this place was seen giving way, explore.rb:92) and untried(@cell, nil).any?, as candidates already exempts stranded exits (explore.rb:450). One line; built in throwaway worktrees only.",
+    "trials": [
+      {
+        "run": "20261202-140524-362b",
+        "arm": "baseline",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 23,
+        "new_places": 3,
+        "longest_stall": 1455
+      },
+      {
+        "run": "20261202-142113-3d1a",
+        "arm": "candidate",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 23,
+        "new_places": 3,
+        "longest_stall": 1455
+      },
+      {
+        "run": "20261202-140727-c033",
+        "arm": "baseline",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 46,
+        "new_places": 3,
+        "longest_stall": 1640
+      },
+      {
+        "run": "20261202-141844-10ee",
+        "arm": "candidate",
+        "from": 63251,
+        "frames": 3000,
+        "usd": 0,
+        "calls": 46,
+        "new_places": 3,
+        "longest_stall": 1640
+      }
+    ],
+    "verdict": "Failed at 0 USD (KOHO-241, criterion 2 sha256 9484ec92 written before building). Census: floor_gave_way after a fork point occurs in 2 distinct cases over the traces, 2f4f (flow-102, 95,635, (4,1) in 189/10, last explore already pending true, returned at 95,819) and the step-2 chain itself (64,208, (1,3)); no flow-129 trace has one, so (b) had no case to test. (a) On main (3d1a) the rule is a no-op, identical to 362b: no floor gives way there. On step 2 (10ee) the run is identical to c033: the rule does not fire, because at the last call (64,552) untried(@cell, nil) is empty although @crumbling holds 19 cells: a type 25 standing still on the exit cell (0,4) makes it a static sprite, so Known#known? is false and gather (explore.rb:572-574) skips it; the exit (0,4) is no longer an untried exit at all.",
+    "evidence": "KOHO-241 dumps in 189/10 (chain 7d93 at 63,251 with frontiers-and-attacks-beside-holes): the up exit (0,4) lost its only known access when the crumbling floor (1,3) gave way under Link at 64,208 during an attack after an enemy stop; the next call read pending false at 64,552 with (0,4) untried. One room, one lineage; whether a re-entry then reaches (0,4) is not shown. KOHO-241 criterion 2: debug line in pending? on the step-2 + rule chain: @crumbling empty until the give-way, then 19 cells; untried at 63,617-64,184 [(0,4) up, (7,4) down, (7,5) down], at 64,552 []. Explore dump 5243 at 64,423: static sprites (0,3), (0,4), (2,6); (0,4) passable unknown on every side."
   }
 ]
