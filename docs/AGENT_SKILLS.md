@@ -1,6 +1,6 @@
 # Agent skills
 
-The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-125`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-126`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 
 - Learned capabilities (`data/capabilities.json`, `bin/koholint capability list`): an `operational` entry is a composite of the skills below, offered in the skill schema and listed under "Learned skills" only while its trigger item is held (flow-49) and its object is on screen (today `sword_on_object_92 row col direction`: stand next to object 92, face it, use the sword, step into its cell). `explore` and `goto` also run it themselves when blocked facing such a cell, and the planner routes through those cells as a last resort. `learn` and `capability publish|retire` are offline commands.
@@ -151,6 +151,11 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   context lists it as "hurt Link for N" (flow-118 removed the refusal of a model attack on it at or below its hit). It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
+- flow-126: a moving skill's push hold counts every creature with a `push` fact that Link presses against, found by pixels (on his
+  heading side, within a cell along and less than a cell across) as well as on the cell ahead, and their holds add up. Two urchins side by
+  side move together at half speed (176 frames a cell against 89 for one, 0 hp in the emulator probe, KOHO-220), and one pushed part way still lies in Link's
+  own cell. Before, explore's step gave up 2 px short after 148 frames on the pair (conf-l 32450) and after 8 still frames on the half-pushed
+  one (conf-l, (4,6) down), and wrote B15's lower-sand cells (5,6) and (5,7) as walls for good.
 - flow-125: when a scene cuts the walk to an item lying on the ground (the open objective's target carries a verified `pickup` fact and
   lies in this place), the model call that reads the scene's text keeps its transcription, leads and goal, but its skill choice is replaced
   by the autopilot follow (touch), and the prompt says so. Before, the reading call was always the model's: after the owl scene in C16 it

@@ -125,11 +125,21 @@ module Koholint
       def ahead_of(cell, direction) = cell && Geometry.step(cell, direction)
 
       # A stone ahead slides only after a measured hold and a pushed creature moves a cell in its measured frames, so a moving skill keeps pressing that long before it reads blocked.
+      # Creatures pushed side by side share one push, so their holds add up; one pushed part way still lies in Link's own cell.
       def still_limit(state, direction, base)
         ahead = ahead_of(state.cell, direction) or return base
         hold = @room_objects && Entities.object_catalogue.dig(@room_objects.call.dig(*ahead), :push)
-        hold ||= Array(@pushers&.call).find { |e| e[:cell] == ahead }&.dig(:push)
+        hold ||= Array(@pushers&.call).select { |e| e[:cell] == ahead || pressed?(state, e, direction) }.sum { |e| e[:push] }.nonzero?
         hold ? [base, hold + PUSH_MARGIN].max : base
+      end
+
+      def pressed?(state, entity, direction)
+        return false unless entity[:x] && entity[:y] && state.x && state.y
+
+        dx = entity[:x] - state.x
+        dy = entity[:y] - state.y
+        along, across = { right: [dx, dy], left: [-dx, dy], down: [dy, dx], up: [-dy, dx] }.fetch(direction)
+        along.between?(1, Geometry::CELL) && across.abs < Geometry::CELL
       end
 
       # A stone pressed on the last frame that has left its cell is sliding: Link waits for it to land, then the skill stops so the next one reads the changed screen.
