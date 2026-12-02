@@ -113,6 +113,41 @@ class FunnelTest < Minitest::Test
     end
   end
 
+  def decide(trace, frame, justification, agent: 'delegated', **extra)
+    trace.emit(:decision, frame:, decision_point: 'choose_skill', input: { 'hp' => 24 }, options: [], choice: {}, justification:, confidence: 1.0, agent:, latency_ms: 0, cost_usd: 0.0, **extra)
+  end
+
+  def test_the_model_share_splits_play_decisions_frames_and_objectives
+    Dir.mktmpdir do |root|
+      dirs = [make_run(root, '20261202-000008-cdcd', flow: 'flow-9') do |trace|
+        decide(trace, 0, 'boot script', agent: 'start_game')
+        trace.emit(:objective, frame: 100, id: 'obj-1', status: 'started', title: 'Explore', predicate: { 'kind' => 'new_place' }, autopilot: true)
+        decide(trace, 100, 'autopilot: explore again (1/3)')
+        decide(trace, 400, 'Head north', agent: 'claude')
+        trace.emit(:objective, frame: 500, id: 'obj-2', status: 'started', title: 'Talk', predicate: { 'kind' => 'new_text' }, candidate: 'person-3-5')
+        trace.emit(:objective, frame: 500, id: 'obj-2', status: 'achieved', predicate: { 'kind' => 'new_text' })
+        decide(trace, 500, 'automatic dialogue advance')
+        decide(trace, 550, "revisit npc: entity type 62 at (3,5), round 1 (replaces the model's choice advance_dialogue)", agent: 'claude')
+        decide(trace, 600, 'call cancelled', agent: 'claude', fallback: true)
+        decide(trace, 630, 'map: waiting for the screen to settle')
+        trace.emit(:stop, frame: 1000, reason: 'dollars')
+      end, make_run(root, '20261202-000009-efef', flow: 'flow-9', parent: { 'id' => 'x', 'frame' => 200 }) do |trace|
+        decide(trace, 100, 'Old choice', agent: 'claude')
+        decide(trace, 200, 'loop in 1-0, 2-0: explore here')
+        trace.emit(:stop, frame: 300, reason: 'dollars')
+      end]
+      own, fork = dirs.map { |dir| Scoreboard::Funnel.run(dir, data) }
+      assert_equal({ decisions: { mechanical: 3, harness: 1, model: 1, replacement: 1, failed: 1 }, frames: { mechanical: 520, harness: 300, model: 100, replacement: 50, failed: 30 },
+                     objectives: { harness: 1, model: 1 } }, own[:share])
+      assert_equal({ decisions: { harness: 1 }, frames: { harness: 100 }, objectives: {} }, fork[:share])
+      assert_equal %w[33/33/33 22/67/11 50/50], Scoreboard::Funnel.share_cells(own[:share])
+      report = Scoreboard::Funnel.summary([own, fork], data)
+      table = Scoreboard::Funnel.table({ summary: report, runs: [own, fork], data: })
+      assert_includes table, '| flow-9 | 1 | 33/33/33 | 22/67/11 | 50/50 |'
+      assert_includes table, '| 20261202-000009-efef | efef | flow-9 | x@200 | 0/100/0 | 0/100/0 | - |'
+    end
+  end
+
   def test_the_validator_names_each_broken_stage
     broken = { 'places_at' => [30, 10], 'stages' => [{ 'id' => 'a', 'kind' => 'place', 'source' => 's' }, { 'id' => 'a', 'kind' => 'teleport', 'source' => '' },
                                                      { 'id' => 'b', 'kind' => 'new_place', 'after' => 'zzz', 'source' => 's' }] }
