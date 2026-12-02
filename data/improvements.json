@@ -708,5 +708,61 @@
     ],
     "verdict": "Shipped as flow-125 by the Captain's decision (KOHO-216): mechanism verified from the trace (3 replays, 2 live firings), outcome not discriminated (2 pairs, no pre-registered margin; on cost the conf-g branch spent 0.263 USD and 10 calls against 0.201 and 8, past the sword on different paths). Failed the pre-registered criterion (KOHO-216 criterion.txt, sha256 893c1723): branch sword where main has none. Main also took the sword in both pairs. Pair conf-i 27139 (hp 4/24, an enemy adjacent at the reading call): both arms gained it at 29502; main survived because its model answered the reading call with advance_dialogue, so the autopilot touched; the branch's model chose explore, replaced by touch. Pair conf-g 25116 (full hp): the branch's model answered advance_dialogue, replaced by touch, and gained the sword at 27483, 835 frames after the release; main explored up to C15 as conf-i did, lost 4 hp (24 to 20), came back, and gained it at 28272. The override ignores low hp and adjacent enemies by design: it bets the item over the model's caution at that one call, a bet that worked in the one live sample at hp 4.",
     "evidence": "conf-i (flow-124) 28667 in C16: obj-21 item-t49 still open (failed only at the death at 28990); the owl's 33 pages were pending, so autopilot_choice was skipped and the model's 'explore up' (new high lead, Enchanted Forest) ran; Link died in C15 at hp 4 and the run ended in this stall. The same reading call chose explore up in both flow-124 branch forks of KOHO-213 (ebf9 26648, f7bf 34876), in pair conf-g 25116 main and in pair conf-i 27139 branch; advance_dialogue in pair conf-i 27139 main and pair conf-g 25116 branch: explore up in 5 of 7 reading calls, all repeated samples of one prompt. 0 USD replay at 9e65 28667, ebf9 26648, f7bf 34876 with the recorded answers: the candidate answers touch (5,5) type 49 with the goal kept at all 3. Scoreboard bank byte-identical on 43 states (the bank rebuilds no pending dialogue). The 4 stub gates played at flow-125 are identical to flow-124. conf-i 28667 is outside every diagnose stall, so the bank refuses it."
+  },
+  {
+    "id": "keep-the-model-direction-for-the-chain",
+    "kind": "rule",
+    "stall": {
+      "run": "20261202-010342-9e98",
+      "from": 31542,
+      "to": 39635,
+      "class": "direction"
+    },
+    "status": "failed",
+    "change": "Candidate (not shipped, flow-126 in KOHO-219): an explore the model chose with a direction keeps that direction for the autopilot's next 'explore again' choices in the same chain, until Link changes place, the chain hands back to the model or the model is called again (Autopilot#acted remembers the explore's direction, model_called and a change of place clear it, next_choice issues explore {direction:} instead of explore {}). lib +9 -4 in autopilot.rb and delegated.rb, nothing keyed on a place, cell or item.",
+    "trials": [
+      {
+        "run": "20261202-014142-7e40",
+        "arm": "baseline",
+        "from": 32450,
+        "frames": 3571,
+        "usd": 0.1889,
+        "calls": 11,
+        "new_places": 1,
+        "longest_stall": 2586
+      },
+      {
+        "run": "20261202-014142-e7d2",
+        "arm": "candidate",
+        "from": 32450,
+        "frames": 3007,
+        "usd": 0.2092,
+        "calls": 12,
+        "new_places": 0,
+        "longest_stall": 3007
+      },
+      {
+        "run": "20261202-014725-0612",
+        "arm": "baseline",
+        "from": 46389,
+        "frames": 3524,
+        "usd": 0.2076,
+        "calls": 11,
+        "new_places": 1,
+        "longest_stall": 2940
+      },
+      {
+        "run": "20261202-014725-153a",
+        "arm": "candidate",
+        "from": 46389,
+        "frames": 4088,
+        "usd": 0.2014,
+        "calls": 11,
+        "new_places": 2,
+        "longest_stall": 3443
+      }
+    ],
+    "verdict": "Failed on the pre-registered criterion (KOHO-219 criterion.txt, sha256 c97e81e8, written before any emulator run). (a) holds: over 639 traces (4,666 distinct model direction-explores) the rule changes the next autopilot explore in 154 chains, conf-l 32,507 among them, and never where the chain's model call asked no direction. (b) fails: in the two live fork pairs (conf-l 20261202-010342-9e98 at 32,450, conf-j 20261201-234137-f872 at 46,389) the kept direction fired 0 times in the 4 arms, and both arms of each pair walked B15's lower sand (tile a5ab55c7): conf-l main 35,000 and branch 35,143, conf-j both 46,636 (a goto toward the sign that slid to (7,4)). The re-asked model never asked down where the recorded one did. Stub gates not played (failed first; the gate stub never asks a direction).",
+    "evidence": "The premise does not hold at conf-l. A 0 USD faithful chain replay (fork at 32,501 with the recorded objective and the recorded 'explore down', then the gate stub; runs 20261202-014417-dbb4 main and -5b1b branch) shows the rule firing as designed: the branch's next explore is 'explore down' where main's is explore {} to A15. But it walks to (1,4) and stops nothing_toward ('no untried work toward down'), because the sand edge was already gone: the harness's own explore at 32,450 had targeted the frontier (4,7) down, pushed into the urchins for 10 legs, stopped stalled and wrote (5,7) and (5,6), two lower-sand cells, as walls (walls (1,9) (1,8) (4,8) (5,6) (4,5) (5,7)); the model's 'Frontier at (4,7) down remains unexplored' read the prompt, not that wall memory. The 6-frame stop at 32,507 is untried_object on the urchin at (5,7). conf-j is the same moment: 46,389 explore {} targeted the frontier (5,6) right, stalled after 7 legs between the urchins at (4,6)/(4,7), and the model then asked explore up (away). conf-k never entered B15. So in both runs the explore chain did aim at the sand and the shield push between two urchins stalled; 'explore down' targets the nearest untried work on the down side only (the side filter in Explore#candidates), and the autopilot's explore {} the nearest anywhere, but that is not what kept the runs off the sand. Two B15 states of conf-l (9e98-32450, 9e98-32501) joined the bank."
   }
 ]

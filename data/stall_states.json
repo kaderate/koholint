@@ -774,6 +774,42 @@
         "to": 39674
       },
       "source": "scoreboard diagnose stall 33269-39674 of conf-h (6405 frames, 0.29 USD, C16 B16 A16 A15 A14 B15 C15 A12 A11 B11 B12); model decision with its recorded prompt; KOHO-213, 2026-12-01"
+    },
+    {
+      "id": "9e98-32450",
+      "run": "20261202-010342-9e98",
+      "lineage": "20261202-010342-9e98",
+      "frame": 32450,
+      "point": "choose_skill",
+      "place": [
+        225,
+        0
+      ],
+      "screen": "B15",
+      "class": "direction",
+      "stall": {
+        "from": 31542,
+        "to": 39635
+      },
+      "source": "scoreboard diagnose stall 31542-39635 of conf-l (8093 frames, 0.42 USD, D15 C15 B15 A15 A14 B14); B15 above the lower sand; model decision with its recorded prompt; KOHO-219, 2026-12-02"
+    },
+    {
+      "id": "9e98-32501",
+      "run": "20261202-010342-9e98",
+      "lineage": "20261202-010342-9e98",
+      "frame": 32501,
+      "point": "choose_skill",
+      "place": [
+        225,
+        0
+      ],
+      "screen": "B15",
+      "class": "direction",
+      "stall": {
+        "from": 31542,
+        "to": 39635
+      },
+      "source": "scoreboard diagnose stall 31542-39635 of conf-l (8093 frames, 0.42 USD, D15 C15 B15 A15 A14 B14); B15 above the lower sand, the model asked explore down; model decision with its recorded prompt; KOHO-219, 2026-12-02"
     }
   ]
 }
