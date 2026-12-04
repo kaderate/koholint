@@ -66,6 +66,14 @@ class PageTest < Minitest::Test
     assert_equal [%w[A1 down]], evaluate("frontier(new Set(['A1', 'B1', 'P1', '163/16']), #{JSON.generate(places)})", page: APP)
   end
 
+  def test_the_frontier_reads_the_screens_the_run_entered_from_its_story_not_from_the_island
+    places = { 'A1' => { id: [0, 0], grid: true, exits: %w[right down] }, 'B1' => { id: [1, 0], grid: true, exits: %w[left] },
+               '163/16' => { id: [163, 16], grid: false, exits: [] } }
+    trail = [[10, 'A1'], [20, '163/16'], [30, 'B1']]
+    assert_equal [%w[A1 right], %w[A1 down]], evaluate("(P = {}, frontier(visitedScreens(#{JSON.generate(trail)}, #{JSON.generate(places)}, 25), #{JSON.generate(places)}))", page: APP)
+    assert_equal [%w[A1 down]], evaluate("(P = {}, frontier(visitedScreens(#{JSON.generate(trail)}, #{JSON.generate(places)}, 30), #{JSON.generate(places)}))", page: APP)
+  end
+
   def test_decisions_read_as_a_sentence
     event = { frame: 5, type: 'decision', agent: 'start_game', choice: { buttons: %w[a b], frames: 58 }, confidence: 1 }
     assert_equal 'f5 · start_game decides a+b 58f', evaluate("formatEventPretty(#{JSON.generate(event)})")

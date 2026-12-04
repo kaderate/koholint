@@ -159,7 +159,7 @@ only while a page shows it (a `Registry` replay of a past run likewise only adva
 up to the shown frame; `page.html` draws them. `app.html` is the cockpit at `/`: `Island` merges the atlas of the runs root per screen
 (captures, ways, deaths, heat, first gains, the open leads of the lineage holding the most items, the metro lines of the
 lineages that reached something, every lead, the texts by voice) and `Story` reads one run as
-frame-stamped thoughts, objectives (with who set each: harness, model at the menu or model in its own words, and the lead behind it), goals, places
+frame-stamped objectives (with who set each: harness, model at the menu or model in its own words, and the lead behind it), goals, places
 (battleship label, id, kind, the door a house was entered by, exit sides, the model's name for it), body, items, skills, play decisions (who, harness
 rule, choice, cost), three lanes of who played (objective setter, skill chooser, mechanics), marks (new place, item, death, stuck, stall) and merged
 dialogues; both are cached by trace mtime and size. Who decided comes from `lib/koholint/deciders.rb`, the classifier the scoreboard uses too.

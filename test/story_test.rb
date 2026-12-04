@@ -8,11 +8,11 @@ class StoryTest < Minitest::Test
   RUNS = File.expand_path('../runs', __dir__)
   SWORD = '20261111-194737-9ba1'.freeze
 
-  def test_a_run_reads_as_frames_of_thoughts_objectives_places_and_items_from_its_fork
+  def test_a_run_reads_as_frames_of_decisions_objectives_places_and_items_from_its_fork
     story = Koholint::Viewer::Story.build(File.join(RUNS, SWORD))
     assert_equal [SWORD, 'flow-37', 52_200], story.values_at(:run, :flow, :fork)
     assert_operator story[:end], :>, story[:fork]
-    assert(story[:thoughts].all? { |_, _, text| text.size >= Koholint::Viewer::Story::MIN_THOUGHT && text.size <= Koholint::Viewer::Story::THOUGHT_CAP })
+    assert(story[:decisions].all? { |row| row[0] >= story[:fork] && row[5].size <= Koholint::Viewer::Story::THOUGHT_CAP })
     assert(story[:marks].all? { |frame, _, _| frame >= story[:fork] })
     assert_includes story[:marks], [60_404, 'item', 1]
     assert_equal [[3906, [4]], [60_404, [1, 4]]], story[:held]

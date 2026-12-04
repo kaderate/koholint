@@ -12,12 +12,8 @@ module Koholint
       CACHE = {}
       CACHE_LOCK = Mutex.new
       MAX_RUNS = 6
-      STUB = 'stub'.freeze
-      MIN_THOUGHT = 12
       THOUGHT_CAP = 300
       WHAT_CAP = 80
-      STALL_FRAMES = 4000
-      INTRO_PLACES = 2
       STUCK = %w[stuck grid_overlay_stuck].freeze
       SIDES = { 'right' => 1, 'left' => -1, 'down' => 16, 'up' => -16 }.freeze
 
@@ -46,7 +42,7 @@ module Koholint
         events = Trace.read(File.join(run_dir, Atlas::TRACE))
         fork = manifest.dig('parent', 'frame').to_i
         story = { run: File.basename(run_dir), flow: manifest['flow_version'], parent: manifest.dig('parent', 'id'), fork:, end: fork,
-                  thoughts: [], objectives: [], skills: [], marks: [], trail: [], body: [], held: [], decisions: [], goals: [] }
+                  objectives: [], skills: [], marks: [], trail: [], body: [], held: [], decisions: [], goals: [] }
         titles = {}
         seen = {}
         leads = {}
@@ -86,12 +82,8 @@ module Koholint
           when 'decision'
             moves << [frame, *Deciders.of(event)] if frame >= fork
             decision(story, event, frame, current) if frame >= fork
-            next unless event['agent'] == 'claude'
-
             skill = event.dig('choice', 'skill')
-            story[:skills] << [frame, skill] if skill
-            text = Dialogues.clean(event['justification'], THOUGHT_CAP)
-            story[:thoughts] << [frame, skill, text, current] if text.size >= MIN_THOUGHT && text != STUB
+            story[:skills] << [frame, skill] if skill && event['agent'] == 'claude'
           when 'objective'
             titles[event['id']] ||= event['title'] || event.dig('predicate', 'kind')
             story[:objectives] << [frame, event['status'], titles[event['id']], event['autopilot'] ? true : false, event['id'],
@@ -161,14 +153,10 @@ module Koholint
         place.is_a?(Array) && place.size == 2 ? Atlas.label(place) : nil
       end
 
-      # Spans of STALL_FRAMES or more without a place new to the run, counted after the intro's first places as tools/scoreboard/measure.rb does.
       def stalls(story, seen_before:)
         news = story[:marks].select { |mark| mark[1] == 'place' }.map(&:first)
-        from = seen_before >= INTRO_PLACES ? story[:fork] : news[INTRO_PLACES - seen_before - 1]
-        return unless from
-
-        [from, *news.select { |frame| frame > from }, story[:end]].each_cons(2) do |left, right|
-          story[:marks] << [left, 'stall', right] if right - left >= STALL_FRAMES
+        Summary.place_spans(news, story[:end], start: story[:fork], before: seen_before).each do |left, right|
+          story[:marks] << [left, 'stall', right] if right - left >= Summary::PLACE_STALL_FRAMES
         end
         story[:marks].sort_by!(&:first)
       end

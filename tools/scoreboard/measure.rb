@@ -11,8 +11,8 @@ module Scoreboard
   module Measure
     PLAY_MODE = 11
     ONE_HEART = 8
-    STALL_FRAMES = 4000
-    INTRO_PLACES = 2
+    STALL_FRAMES = Koholint::Summary::PLACE_STALL_FRAMES
+    INTRO_PLACES = Koholint::Summary::INTRO_PLACES
 
     module_function
 
@@ -89,12 +89,7 @@ module Scoreboard
       places.map(&:last).uniq.select { |map| dungeons.include?(map) }.sort.to_h { |map| [map.to_s, gained.include?(map)] }
     end
 
-    # The intro (title, name entry, opening dialogues) is not a stall: spans count from the frame the run has seen INTRO_PLACES places, or from
-    # the fork frame when its prefix already has them.
-    def spans(new_frames, last, start:, before:)
-      from = before >= INTRO_PLACES ? start : new_frames[INTRO_PLACES - before - 1]
-      from ? [from, *new_frames.select { |frame| frame > from }, last].each_cons(2).to_a : []
-    end
+    def spans(new_frames, last, start:, before:) = Koholint::Summary.place_spans(new_frames, last, start:, before:)
 
     def stalls(new_frames, last, start:, before:)
       lengths = spans(new_frames, last, start:, before:).map { |left, right| right - left }

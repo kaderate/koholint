@@ -285,6 +285,7 @@
     return (PLACE_KIND[p.kind] || 'intérieur') + ' ' + label + ' · ' + (door ? 'porte en ' + placeId(door, places) : 'entrée inconnue');
   }
   function openObjective(objectives) { const open = latestObjectives(objectives).filter(function (o) { return o[1] === 'started'; }); return open.length ? open[open.length - 1] : null; }
+  function visitedScreens(trail, places, frame) { return new Set(upto(trail, frame).map(function (r) { return r[1]; }).filter(function (l) { return places[l] && places[l].grid; })); }
   function frontier(labels, places) {
     const out = [];
     labels.forEach(function (l) {
@@ -465,7 +466,7 @@
     const latest = latestObjectives(upto(st.objectives, f)); const obj = openObjective(upto(st.objectives, f));
     const goal = at(st.goals, f); const target = obj && obj[7];
     const decs = upto(st.decisions, f), dec = decs[decs.length - 1]; let paid = null; for (let k = decs.length - 1; k >= 0 && !paid; k--) if (decs[k][6] > 0) paid = decs[k];
-    const seenL = new Set(upto(st.trail, f).map(function (r) { return r[1]; })); const front = frontier(trail, st.places);
+    const seenL = new Set(upto(st.trail, f).map(function (r) { return r[1]; })); const visited = visitedScreens(st.trail, st.places, f), front = frontier(visited, st.places);
     const pos = function (x) { return ((x - f0) / (f1 - f0) * 100).toFixed(2) + '%'; };
     const obIco = function (o) { return o === 'achieved' ? h('span', { style: 'color:var(--acc)', text: '✓' }) : o === 'failed' || o === 'abandoned' ? h('span', { style: 'color:var(--bad)', text: '✗' }) : h('span', { style: 'color:var(--warn)', text: '●' }); };
     const sk = tally(st.skills, f).slice(0, 7); const skMax = Math.max.apply(null, [1].concat(sk.map(function (e) { return e[1]; })));
@@ -523,9 +524,9 @@
       const said = st.places[placeL] && st.places[placeL].said;
       return [h('span', { class: 'big', style: 'font-size:22px', text: cap(placeTitle(placeL, st.places, place && place.opens_from)) || '?' }), said && h('span', { class: 'mut', text: 'dit « ' + said + ' »' }), h('span', { class: 'ents' }, place && [['people', 'personnes'], ['enemies', 'ennemis'], ['creatures', 'créatures']].map(function (k) { return place.seen[k[0]] ? h('span', { text: place.seen[k[0]] + ' ' + k[1] }) : null; }), place && h('span', { text: place.visits + '×' }))];
     });
-    put('dmini', [here, trail.size, grid.length, front.length, target], function () {
+    put('dmini', [here, trail.size, visited.size, grid.length, front.length, target], function () {
       const sides = {}; front.forEach(function (e) { sides[e[0]] = (sides[e[0]] || '') + ' f' + e[1][0]; });
-      const mini = []; for (let room = 0; room < 256; room++) { const l = lbl(room); mini.push(h('i', { class: (l === here ? 'here' : trail.has(l) ? 't' : P[l] ? 's' : '') + (sides[l] || '') + (l === target ? ' tg' : ''), title: sides[l] ? l + ' : sortie jamais franchie' : null })); }
+      const mini = []; for (let room = 0; room < 256; room++) { const l = lbl(room); mini.push(h('i', { class: (l === here ? 'here' : trail.has(l) || visited.has(l) ? 't' : P[l] ? 's' : '') + (sides[l] || '') + (l === target ? ' tg' : ''), title: sides[l] ? l + ' : sortie vers un écran jamais vu' : null })); }
       return mini;
     });
     put('playD', !!playing, function () { return playIco(playing); });

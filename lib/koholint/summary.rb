@@ -8,6 +8,8 @@ require 'koholint/items'
 module Koholint
   module Summary
     STALL_FRAMES = 3600
+    PLACE_STALL_FRAMES = 4000
+    INTRO_PLACES = 2
     HP_PER_HEART = Perception::HP_PER_HEART.to_f
     DIAGNOSTIC_NOTABLE_KINDS = %w[damage death frontier_first grid_overlay_stuck lead_leak lead_rejected not_ready_wait revisit stuck unknown_mode].freeze
     TERMINAL = %w[achieved abandoned failed].freeze
@@ -18,6 +20,13 @@ module Koholint
     MANIFEST_KEYS = %w[flow_version tag harness_sha prompts_sha model autopilot capabilities].freeze
 
     module_function
+
+    # Spans between places new to a run; the intro (title, name entry, opening dialogues) is not a stall: spans count from the frame the run has
+    # seen INTRO_PLACES places, or from the fork frame when its prefix already has them. A span of PLACE_STALL_FRAMES or more is a stall.
+    def place_spans(new_frames, last, start:, before:)
+      from = before >= INTRO_PLACES ? start : new_frames[INTRO_PLACES - before - 1]
+      from ? [from, *new_frames.select { |frame| frame > from }, last].each_cons(2).to_a : []
+    end
 
     def progress?(event)
       case event['type']
