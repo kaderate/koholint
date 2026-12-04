@@ -105,12 +105,7 @@
   .hud { display: flex; align-items: center; gap: 16px; margin-top: 14px; font-size: 16px; font-variant-numeric: tabular-nums; }
   .hearts { display: flex; gap: 2px; } .hearts svg { width: 22px; height: 22px; }
   .rcol { flex: 1; min-width: 340px; max-width: 520px; display: flex; flex-direction: column; gap: 12px; }
-  .bubble { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; font-size: 17px; line-height: 1.35; min-height: 112px; }
-  .bubble::before { content: ""; position: absolute; left: -9px; top: 34px; width: 16px; height: 16px; background: var(--panel); border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
-  .bubble p { margin: 4px 0 0; animation: fade .4s var(--ease); }
   @keyframes fade { from { opacity: 0; transform: translateY(5px); } }
-  .sk { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: var(--gb0); color: var(--gb3); }
-  .goal { display: flex; gap: 10px; align-items: center; font-size: 14px; padding: 9px 12px; border-radius: 12px; background: color-mix(in oklab, var(--warn) 13%, var(--panel)); border: 1px solid color-mix(in oklab, var(--warn) 40%, var(--line)); }
   .pcard { display: flex; gap: 12px; align-items: center; }
   .pcard .big { font-size: 28px; font-weight: 800; }
   .pcard .ents { display: flex; gap: 10px; font-size: 13px; color: var(--mut); }
@@ -118,6 +113,25 @@
   .cmini i { aspect-ratio: 10/9; border-radius: 2px; background: var(--soft); }
   .cmini i.s { background: color-mix(in oklab, var(--acc) 45%, var(--soft)); } .cmini i.t { background: color-mix(in oklab, var(--warn) 45%, var(--soft)); }
   .cmini i.here { background: var(--warn); animation: blink2 .8s infinite; }
+  .cmini i.fu { border-top: 2px dashed var(--bad); } .cmini i.fd { border-bottom: 2px dashed var(--bad); } .cmini i.fl { border-left: 2px dashed var(--bad); } .cmini i.fr { border-right: 2px dashed var(--bad); }
+  .cmini i.tg { outline: 2px solid var(--blue); outline-offset: 1px; border-radius: 50%; }
+  .who { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; color: #fff; background: var(--mut); }
+  .who.model { background: var(--blue); } .who.model_menu { background: color-mix(in oklab, var(--blue) 60%, var(--mut)); } .who.harness { background: var(--warn); }
+  .who.replacement { background: color-mix(in oklab, var(--warn) 55%, var(--bad)); } .who.failed { background: var(--bad); }
+  .dcard { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+  .dcard .hd { display: flex; gap: 8px; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--mut); text-transform: uppercase; }
+  .dcard .hd .num { margin-left: auto; letter-spacing: 0; font-weight: 600; text-transform: none; }
+  .dcard .ttl { font-size: 15px; font-weight: 700; } .dcard q { color: var(--mut); font-style: italic; } .dcard .row { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .dcard .paid { border-top: 1px dashed var(--line); padding-top: 5px; color: var(--mut); font-size: 12.5px; }
+  .prog { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 13px; margin-top: 12px; }
+  .prog b { font-size: 11px; letter-spacing: .12em; color: var(--mut); } .prog span { display: inline-flex; gap: 5px; align-items: center; }
+  .lanes { display: grid; grid-template-columns: 40px 1fr 90px; column-gap: 12px; row-gap: 3px; margin-top: 10px; font-size: 11px; color: var(--mut); }
+  .lane { position: relative; height: 10px; background: var(--soft); border-radius: 3px; overflow: hidden; }
+  .lane i { position: absolute; top: 0; bottom: 0; background: var(--mut); }
+  .lane i.model { background: var(--blue); } .lane i.model_menu { background: color-mix(in oklab, var(--blue) 50%, var(--soft)); } .lane i.harness { background: var(--warn); }
+  .lane i.replacement { background: repeating-linear-gradient(45deg, var(--warn) 0 3px, var(--bad) 3px 6px); } .lane i.failed { background: var(--bad); }
+  .lane i.stall { background: color-mix(in oklab, var(--bad) 35%, transparent); }
+  .lane .cur { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
   .tline { position: relative; height: 54px; margin-top: 4px; }
   .tline .track { position: absolute; left: 0; right: 0; top: 26px; height: 6px; border-radius: 3px; background: var(--soft); }
   .tline .fill { position: absolute; left: 0; top: 26px; height: 6px; border-radius: 3px; background: var(--gb1); }
@@ -260,6 +274,25 @@
   function placeName(label, place) { return !place || place.grid ? label : place.opens_from[0] ? 'intérieur, porte en ' + place.opens_from[0] : 'intérieur ' + label; }
   function groupAttempts(rows) { const out = []; rows.forEach(function (o) { const g = out[out.length - 1]; if (g && g[0][2] === o[2]) g.push(o); else out.push([o]); }); return out; }
   function latestObjectives(objectives) { const last = {}; objectives.forEach(function (o) { last[o[4]] = o; }); return Object.values(last).sort(function (a, b) { return a[0] - b[0]; }); }
+  const WHO = { model: 'Modèle', model_menu: 'Modèle · menu', harness: 'Harnais', replacement: 'Remplacement', failed: 'Appel raté', mechanical: 'Mécanique' };
+  const PLACE_KIND = { interior: 'maison', cave: 'grotte', dungeon: 'donjon' };
+  const STEP = { up: -16, down: 16, left: -1, right: 1 };
+  function placeId(label, places) { const p = places && places[label]; return p ? label + ' (' + p.id[0] + '/' + p.id[1] + ')' : label; }
+  function placeTitle(label, places, opensFrom) {
+    const p = places && places[label]; if (!p) return label || '?';
+    if (p.grid) return placeId(label, places);
+    const door = p.door || (opensFrom || [])[0];
+    return (PLACE_KIND[p.kind] || 'intérieur') + ' ' + label + ' · ' + (door ? 'porte en ' + placeId(door, places) : 'entrée inconnue');
+  }
+  function openObjective(objectives) { const open = latestObjectives(objectives).filter(function (o) { return o[1] === 'started'; }); return open.length ? open[open.length - 1] : null; }
+  function frontier(labels, places) {
+    const out = [];
+    labels.forEach(function (l) {
+      const p = places[l]; if (!p || !p.grid) return;
+      p.exits.forEach(function (side) { const room = p.id[0] + STEP[side]; if (room < 0 || room > 255 || (STEP[side] * STEP[side] === 1 && Math.floor(room / 16) !== Math.floor(p.id[0] / 16))) return; if (!labels.has(lbl(room))) out.push([l, side]); });
+    });
+    return out;
+  }
   // pure:end
 
   const $ = function (id) { return document.getElementById(id); };
@@ -411,8 +444,9 @@
       built = st.run + '|' + f1; Object.keys(shown).forEach(function (k) { delete shown[k]; });
       fill('direct', [h('div', { class: 'runhead', id: 'dhead' }),
         h('div', { class: 'top' }, h('div', { class: 'stage' }, h('img', { class: 'screen px', id: 'screen', alt: '' }), h('div', { class: 'hud', id: 'dhud' })),
-          h('div', { class: 'rcol' }, h('div', { class: 'bubble', id: 'dbubble' }), h('div', { id: 'dgoal' }),
-            h('div', { style: 'display:flex;gap:12px;align-items:stretch' }, h('div', { class: 'card pcard', id: 'dplace', style: 'flex:1;flex-direction:column;align-items:flex-start;justify-content:center' }), h('div', { class: 'cmini', id: 'dmini' })))),
+          h('div', { class: 'rcol' }, h('div', { style: 'display:flex;gap:12px;align-items:stretch' }, h('div', { class: 'card pcard', id: 'dplace', style: 'flex:1;flex-direction:column;align-items:flex-start;justify-content:center' }), h('div', { class: 'cmini', id: 'dmini' })),
+            h('div', { class: 'card dcard', id: 'dgoal' }), h('div', { class: 'card dcard', id: 'ddec' }))),
+        h('div', { class: 'card prog', id: 'dprog' }), h('div', { class: 'lanes', id: 'dlanes' }),
         h('div', { class: 'trow' }, h('button', { type: 'button', class: 'round', id: 'playD', 'aria-label': 'lecture' }),
           h('div', { class: 'tline', style: 'flex:1' }, h('div', { class: 'track' }), h('div', { class: 'fill', id: 'dfill' }), h('div', { id: 'dmarks' }), h('span', { class: 'knob', id: 'dknob' }), h('input', { type: 'range', id: 'frameD', min: f0, max: f1, 'aria-label': 'frame' })),
           h('span', { class: 'mut num', style: 'width:90px;text-align:right', text: kf(f0) + '→' + kf(f1) })),
@@ -422,14 +456,16 @@
       refreshScreen(true);
     }
     const f = Math.max(f0, Math.min(f1, shownFrame()));
-    const t = at(st.thoughts, f) || st.thoughts[0];
     const placeRow = at(st.trail, f); const placeL = placeRow ? placeRow[1] : null; const place = P[placeL];
     const body = at(st.body, f); const held = (at(st.held, f) || [0, []])[1];
     const isLive = !state.run, frozen = state.scrub != null || (!isLive && (!controls || controls.frame < f0));
     if (frozen) { const src = place && place.screen ? shotUrl(placeL) : ''; const el = $('screen'); if (el && el.getAttribute('src') !== src) { if (src) el.src = src; else el.removeAttribute('src'); } }
     const trail = new Set(upto(st.trail, f).map(function (r) { return scr(r[1]); }));
     const here = scr(placeL);
-    const latest = latestObjectives(upto(st.objectives, f)); const open = latest.filter(function (o) { return o[1] === 'started'; }); const obj = open.filter(function (o) { return !o[3]; }).pop() || open.pop();
+    const latest = latestObjectives(upto(st.objectives, f)); const obj = openObjective(upto(st.objectives, f));
+    const goal = at(st.goals, f); const target = obj && obj[7];
+    const decs = upto(st.decisions, f), dec = decs[decs.length - 1]; let paid = null; for (let k = decs.length - 1; k >= 0 && !paid; k--) if (decs[k][6] > 0) paid = decs[k];
+    const seenL = new Set(upto(st.trail, f).map(function (r) { return r[1]; })); const front = frontier(trail, st.places);
     const pos = function (x) { return ((x - f0) / (f1 - f0) * 100).toFixed(2) + '%'; };
     const obIco = function (o) { return o === 'achieved' ? h('span', { style: 'color:var(--acc)', text: '✓' }) : o === 'failed' || o === 'abandoned' ? h('span', { style: 'color:var(--bad)', text: '✗' }) : h('span', { style: 'color:var(--warn)', text: '●' }); };
     const sk = tally(st.skills, f).slice(0, 7); const skMax = Math.max.apply(null, [1].concat(sk.map(function (e) { return e[1]; })));
@@ -446,15 +482,55 @@
       return [h('span', { class: 'hearts' }, body && hearts(body[1], body[2]).map(function (fr) { return s('svg', { viewBox: '0 0 16 16' }, s('path', { d: HEART, fill: fr >= 1 ? '#ef6f6f' : fr > 0 ? '#f0b54a' : 'none', stroke: '#ef6f6f', 'stroke-width': 1.2 })); })),
         h('span', { class: 'held' }, held.map(function (id) { return itemIco(id, 24); })), h('span', { style: 'flex:1' }), h('span', { class: 'mut', text: 'Frame ' + kf(f) })];
     });
-    put('dbubble', t, function () { return [h('span', { class: 'sk', text: t ? t[1] || 'pense' : 'pense' }), h('p', { text: t ? t[2] : 'Aucune pensée enregistrée' })]; });
-    put('dgoal', obj && obj[2], function () { return obj && h('div', { class: 'goal' }, star(16), h('span', { text: obj[2] })); });
-    put('dplace', [placeL, place && place.visits], function () {
-      return [h('span', { class: 'big', text: cap(placeName(placeL, place)) || '?' }), h('span', { class: 'ents' }, place && [['people', 'personnes'], ['enemies', 'ennemis'], ['creatures', 'créatures']].map(function (k) { return place.seen[k[0]] ? h('span', { text: place.seen[k[0]] + ' ' + k[1] }) : null; }), place && h('span', { text: place.visits + '×' }))];
+    const whoTag = function (who, rule) { return h('span', { class: 'who ' + who, text: (WHO[who] || who) + (rule ? ' · règle ' + rule : '') }); };
+    put('dgoal', [obj && obj[4], obj && kf(f - obj[0]), goal && goal[0]], function () {
+      return [h('div', { class: 'hd' }, star(13), 'Objectif', obj && h('span', { class: 'num', text: 'depuis ' + kf(f - obj[0]) + ' f' })),
+        obj ? [h('div', { class: 'ttl', text: obj[2] }), h('div', { class: 'row' }, h('span', { class: 'mut', text: 'posé par' }), whoTag(obj[5] || (obj[3] ? 'harness' : 'model')), target && h('span', { class: 'mut', text: 'cible ' + placeId(target, st.places) })),
+          obj[6] && h('div', { class: 'row' }, h('span', { class: 'mut', text: 'piste' }), h('q', { text: obj[6] }))] : h('div', { class: 'mut', text: 'Aucun objectif ouvert' }),
+        h('div', { class: 'row' }, h('span', { class: 'mut', text: 'but' }), goal ? [h('span', { text: goal[1] }), h('span', { class: 'mut num', text: '(modèle, ' + kf(goal[0]) + ')' })] : h('span', { class: 'mut', text: 'aucun but écrit' }))];
     });
-    put('dmini', [here, trail.size, grid.length], function () { const mini = []; for (let room = 0; room < 256; room++) { const l = lbl(room); mini.push(h('i', { class: l === here ? 'here' : trail.has(l) ? 't' : P[l] ? 's' : '' })); } return mini; });
+    put('ddec', [dec && dec[0], dec && dec[3], paid && paid[0]], function () {
+      if (!dec) return [h('div', { class: 'hd', text: 'Dernière décision' }), h('div', { class: 'mut', text: 'Aucune décision de jeu depuis le fork' })];
+      const menu = dec[1] === 'model' && dec[3] === 'choose_objective' && st.objectives.some(function (o) { return o[0] === dec[0] && o[5] === 'model_menu'; });
+      return [h('div', { class: 'hd' }, 'Dernière décision', h('span', { class: 'num', text: 'f ' + dec[0] + ' · ' + dec[3] })),
+        h('div', { class: 'row' }, whoTag(menu ? 'model_menu' : dec[1], dec[2]), h('b', { text: dec[4] }), h('span', { class: 'mut num', text: dec[6] > 0 ? dec[6].toFixed(3) + ' $' : '0 $' })),
+        dec[5] && h('q', { text: dec[5] }),
+        paid && paid !== dec && h('div', { class: 'paid' }, 'dernier appel payé : f ' + paid[0] + ' · ' + (WHO[paid[1]] || paid[1]) + ' · ' + paid[4] + ' · ' + paid[6].toFixed(3) + ' $', paid[5] && h('div', null, h('q', { text: paid[5] })))];
+    });
+    put('dprog', [f, seenL.size, held.length], function () {
+      const gained = {}; upto(st.held, f).forEach(function (r) { r[1].forEach(function (id) { if (gained[id] == null) gained[id] = r[0]; }); });
+      const share = {}; st.lanes.decision.forEach(function (g) { const d = Math.min(g[1], f) - g[0]; if (d > 0) share[g[2]] = (share[g[2]] || 0) + d; });
+      const played = Object.values(share).reduce(function (a, b) { return a + b; }, 0);
+      const dungeons = st.progress.dungeon_maps ? Array.from(seenL).filter(function (l) { return st.places[l] && st.places[l].kind === 'dungeon'; }).length : null;
+      const marks = st.marks.filter(function (m) { return m[0] <= f; }), count = function (k) { return marks.filter(function (m) { return m[1] === k; }).length; };
+      return [h('b', { text: 'PROGRÈS' }), h('span', { title: 'aucune adresse mesurée dans data/addresses.json', text: 'instruments —/8 (non mesuré)' }),
+        h('span', { text: dungeons == null ? 'donjons n/a (aucun catalogué)' : 'donjons ' + dungeons }),
+        h('span', null, 'objets', Object.keys(gained).length ? Object.keys(gained).map(function (id) { return [itemIco(+id, 18), h('span', { class: 'mut num', text: kf(gained[id]) })]; }) : h('span', { class: 'mut', text: 'aucun' })),
+        h('span', { text: 'lieux ' + seenL.size + ' (dont ' + count('place') + ' nouveaux depuis le fork)' }),
+        h('span', { text: count('death') + ' morts · ' + count('stuck') + ' blocages · ' + count('stall') + ' stalls' }),
+        played > 0 && h('span', { title: 'part des frames de jeu depuis le fork (pages et attentes exclues)', text: 'jeu : modèle ' + Math.round(100 * (share.model || 0) / played) + ' % · harnais ' + Math.round(100 * (share.harness || 0) / played) + ' %' })];
+    });
+    put('dlanes', [st.run, f0, f1, !!island], function () {
+      const seg = function (g, extra) { return h('i', { class: g[2], style: 'left:' + pos(g[0]) + ';width:' + ((g[1] - g[0]) / (f1 - f0) * 100).toFixed(3) + '%', title: kf(g[0]) + '→' + kf(g[1]) + ' · ' + (extra || ((WHO[g[2]] || g[2]) + (g[3] ? ' · ' + g[3] : ''))) }); };
+      const lane = function (name, title, segs) { return [h('span', { text: name, title: title }), h('div', { class: 'lane' }, segs, h('span', { class: 'cur' })), h('span')]; };
+      return [lane('strat.', 'qui a posé l\'objectif ouvert', st.lanes.strategy.map(function (g) { return seg(g); })),
+        lane('décis.', 'qui a choisi la compétence en cours', st.lanes.decision.map(function (g) { return seg(g); })),
+        lane('méca.', 'pages de dialogue, attentes, script de démarrage', st.lanes.mechanic.map(function (g) { return seg(g, 'mécanique'); })),
+        lane('stalls', 'au moins 4 000 frames sans lieu nouveau', st.marks.filter(function (m) { return m[1] === 'stall'; }).map(function (m) { return seg([m[0], m[2], 'stall'], 'stall de ' + kf(m[2] - m[0]) + ' f'); }))];
+    });
+    document.querySelectorAll('#dlanes .cur').forEach(function (el) { el.style.left = pos(f); });
+    put('dplace', [placeL, place && place.visits, !!st.places[placeL]], function () {
+      const said = st.places[placeL] && st.places[placeL].said;
+      return [h('span', { class: 'big', style: 'font-size:22px', text: cap(placeTitle(placeL, st.places, place && place.opens_from)) || '?' }), said && h('span', { class: 'mut', text: 'dit « ' + said + ' »' }), h('span', { class: 'ents' }, place && [['people', 'personnes'], ['enemies', 'ennemis'], ['creatures', 'créatures']].map(function (k) { return place.seen[k[0]] ? h('span', { text: place.seen[k[0]] + ' ' + k[1] }) : null; }), place && h('span', { text: place.visits + '×' }))];
+    });
+    put('dmini', [here, trail.size, grid.length, front.length, target], function () {
+      const sides = {}; front.forEach(function (e) { sides[e[0]] = (sides[e[0]] || '') + ' f' + e[1][0]; });
+      const mini = []; for (let room = 0; room < 256; room++) { const l = lbl(room); mini.push(h('i', { class: (l === here ? 'here' : trail.has(l) ? 't' : P[l] ? 's' : '') + (sides[l] || '') + (l === target ? ' tg' : ''), title: sides[l] ? l + ' : sortie jamais franchie' : null })); }
+      return mini;
+    });
     put('playD', !!playing, function () { return playIco(playing); });
     put('dmarks', [st.run, f0, f1, st.marks.length, !!island], function () {
-      return st.marks.map(function (m) { return m[1] === 'death' ? h('span', { class: 'mk', style: 'left:' + pos(m[0]), title: 'mort à ' + placeName(m[2], P[m[2]]) }, skull(13)) : m[1] === 'item' ? h('span', { class: 'mk', style: 'left:' + pos(m[0]), title: itemName(m[2]) }, star(15)) : h('span', { class: 'mk p', style: 'left:' + pos(m[0]), title: placeName(m[2], P[m[2]]) }); });
+      return st.marks.map(function (m) { return m[1] === 'death' ? h('span', { class: 'mk', style: 'left:' + pos(m[0]), title: 'mort à ' + placeName(m[2], P[m[2]]) }, skull(13)) : m[1] === 'item' ? h('span', { class: 'mk', style: 'left:' + pos(m[0]), title: itemName(m[2]) }, star(15)) : m[1] === 'stuck' ? h('span', { class: 'mk', style: 'left:' + pos(m[0]), title: 'blocage à ' + m[2], text: '⟲' }) : m[1] === 'stall' ? null : h('span', { class: 'mk p', style: 'left:' + pos(m[0]), title: placeName(m[2], P[m[2]]) }); });
     });
     $('dfill').style.width = pos(f); $('dknob').style.left = pos(f);
     const range = $('frameD'); if (range && document.activeElement !== range) range.value = f;
@@ -761,7 +837,7 @@
         const resume = state.scrub != null; const f = state.scrub; state.scrub = null;
         return resume ? control('seek=' + f + '&pause=0') : control('pause=' + (controls && !controls.paused ? 1 : 0));
       }
-      if (t.closest('.bubble') && story) { const f = shownFrame(); const nx = story.thoughts.find(function (x) { return x[0] > f; }); if (nx) { state.scrub = nx[0]; if (state.run) control('seek=' + nx[0] + '&pause=1'); return direct(); } }
+      if (t.closest('#ddec') && story) { const f = shownFrame(); const nx = story.decisions.find(function (x) { return x[0] > f; }); if (nx) { state.scrub = nx[0]; if (state.run) control('seek=' + nx[0] + '&pause=1'); return direct(); } }
     }
   });
   document.addEventListener('input', function (e) {

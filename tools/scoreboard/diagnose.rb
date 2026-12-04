@@ -1,4 +1,5 @@
 require 'koholint/atlas'
+require 'koholint/deciders'
 require_relative 'measure'
 
 module Scoreboard
@@ -27,7 +28,7 @@ module Scoreboard
       decisions = window.select { |event| event['type'] == 'decision' }
       { run:, from:, to:, frames: to - from, usd: decisions.sum { |event| event['cost_usd'].to_f }.round(2),
         calls: decisions.count { |event| event['agent'] == 'claude' },
-        model: decisions.count { |event| Measure.family(event['justification'].to_s, event['agent']).last == 'model' },
+        model: decisions.count { |event| Koholint::Deciders.family(event['justification'].to_s, event['agent']).last == 'model' },
         rules: Measure.rules(decisions), aims: aims(events, from, to),
         refused: window.count { |event| event['type'] == 'action' && event.dig('result', 'stopped_by') == 'refused' },
         screens: window.filter_map { |event| Measure.place_of(event) if event['frame'].to_i < to }.uniq.map { |place| Koholint::Atlas.label(place) } }

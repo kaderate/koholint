@@ -418,11 +418,11 @@ class ScoreboardTest < Minitest::Test
   end
 
   def test_the_families_name_a_harness_rule_and_the_model
-    assert_equal ['rule', 'souvenir (102)'], Scoreboard::Measure.family('take souvenir-80-0', 'delegated')
-    assert_equal %w[model model], Scoreboard::Measure.family('anything', 'claude')
-    assert_equal ['rule', 'harness override of model'], Scoreboard::Measure.family("harness replaces the model's choice", 'claude')
-    assert_equal ['mechanic', 'boot script'], Scoreboard::Measure.family('boot script', 'start_game')
-    assert_equal ['mechanic', 'screen settle'], Scoreboard::Measure.family('dialogue: waiting for the screen to settle', 'delegated')
-    assert_equal ['rule', 'other harness text'], Scoreboard::Measure.family('new words', 'delegated')
+    assert_equal ['rule', 'souvenir (102)'], Koholint::Deciders.family('take souvenir-80-0', 'delegated')
+    assert_equal %w[model model], Koholint::Deciders.family('anything', 'claude')
+    assert_equal ['rule', 'harness override of model'], Koholint::Deciders.family("harness replaces the model's choice", 'claude')
+    assert_equal ['mechanic', 'boot script'], Koholint::Deciders.family('boot script', 'start_game')
+    assert_equal ['mechanic', 'screen settle'], Koholint::Deciders.family('dialogue: waiting for the screen to settle', 'delegated')
+    assert_equal ['rule', 'other harness text'], Koholint::Deciders.family('new words', 'delegated')
   end
 end

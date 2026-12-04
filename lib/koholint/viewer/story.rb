@@ -1,6 +1,8 @@
 require 'koholint'
 require 'koholint/atlas'
+require 'koholint/deciders'
 require 'koholint/dialogues'
+require 'koholint/place_kinds'
 require 'koholint/summary'
 require 'koholint/trace'
 
@@ -13,6 +15,11 @@ module Koholint
       STUB = 'stub'.freeze
       MIN_THOUGHT = 12
       THOUGHT_CAP = 300
+      WHAT_CAP = 80
+      STALL_FRAMES = 4000
+      INTRO_PLACES = 2
+      STUCK = %w[stuck grid_overlay_stuck].freeze
+      SIDES = { 'right' => 1, 'left' => -1, 'down' => 16, 'up' => -16 }.freeze
 
       module_function
 
@@ -39,10 +46,14 @@ module Koholint
         events = Trace.read(File.join(run_dir, Atlas::TRACE))
         fork = manifest.dig('parent', 'frame').to_i
         story = { run: File.basename(run_dir), flow: manifest['flow_version'], parent: manifest.dig('parent', 'id'), fork:, end: fork,
-                  thoughts: [], objectives: [], skills: [], marks: [], trail: [], body: [], held: [] }
+                  thoughts: [], objectives: [], skills: [], marks: [], trail: [], body: [], held: [], decisions: [], goals: [] }
         titles = {}
         seen = {}
+        leads = {}
+        places = {}
+        moves = []
         current = nil
+        respawn = false
         events.each do |event|
           frame = event['frame'].to_i
           story[:end] = frame if frame > story[:end]
@@ -57,13 +68,24 @@ module Koholint
             story[:body] << [frame, *body] if story[:body].last&.drop(1) != body
             next if label == current
 
+            known = places[label] ||= place_info(place)
+            last = current && places[current]
+            known[:door] ||= last[:label] if last && !respawn && last[:grid] && !known[:grid]
+            respawn = false
             current = label
             story[:trail] << [frame, label]
             next if seen[label] || frame < fork
 
             seen[label] = true
             story[:marks] << [frame, 'place', label]
+          when 'place_card'
+            next unless event['place'].is_a?(Array) && event['exits'].is_a?(Hash)
+
+            known = places[Atlas.label(event['place'])] ||= place_info(event['place'])
+            known[:exits] |= event['exits'].keys & SIDES.keys
           when 'decision'
+            moves << [frame, *Deciders.of(event)] if frame >= fork
+            decision(story, event, frame, current) if frame >= fork
             next unless event['agent'] == 'claude'
 
             skill = event.dig('choice', 'skill')
@@ -72,15 +94,128 @@ module Koholint
             story[:thoughts] << [frame, skill, text, current] if text.size >= MIN_THOUGHT && text != STUB
           when 'objective'
             titles[event['id']] ||= event['title'] || event.dig('predicate', 'kind')
-            story[:objectives] << [frame, event['status'], titles[event['id']], event['autopilot'] ? true : false, event['id']]
+            story[:objectives] << [frame, event['status'], titles[event['id']], event['autopilot'] ? true : false, event['id'],
+                                   origin(event), leads[event['because']], target(event)]
+          when 'lead'
+            leads[event['id']] = Dialogues.clean(event['claim'] || event['quote'], THOUGHT_CAP) if event['id']
+          when 'goal'
+            story[:goals] << [frame, Dialogues.clean(event['text'], THOUGHT_CAP)]
           when 'item_gained'
             story[:held] << [frame, Array(event['held'])]
             story[:marks] << [frame, 'item', event['item']] if frame >= fork
           when 'notable'
+            respawn = true if event['kind'] == 'death'
             story[:marks] << [frame, 'death', current] if event['kind'] == 'death' && frame >= fork
+            story[:marks] << [frame, 'stuck', current] if STUCK.include?(event['kind']) && frame >= fork
           end
         end
-        story.merge(dialogues: merged(Dialogues.from_events(events)))
+        names(places, Summary.read_json(File.join(run_dir, 'world.json'))['places'])
+        stalls(story, seen_before: story[:trail].count { |row| row[0] < fork })
+        story.merge(places: places.transform_values { |info| info.except(:label) }, lanes: lanes(story, moves), progress: progress,
+                    dialogues: merged(Dialogues.from_events(events)))
+      end
+
+      def place_info(place)
+        { label: Atlas.label(place), id: place, grid: PlaceKinds.grid?(place), kind: PlaceKinds.kind(place), door: nil, exits: [] }
+      end
+
+      # The name the model gave a place in world.json, shown as its words and never as the title.
+      def names(places, world)
+        return unless world.is_a?(Hash)
+
+        world.each_value do |entry|
+          next unless entry.is_a?(Hash) && entry['place'].is_a?(Array) && entry['name'].is_a?(String)
+
+          known = places[Atlas.label(entry['place'])]
+          known[:said] = entry['name'] if known
+        end
+      end
+
+      # A decision that plays (not a page, a wait or the boot script), as [frame, who, rule, point, what, why, usd].
+      def decision(story, event, frame, current)
+        who, rule = Deciders.of(event)
+        return if who == :mechanical
+
+        story[:decisions] << [frame, who.to_s, who == :harness ? rule : nil, event['decision_point'], what(event['choice']),
+                              Dialogues.clean(event['justification'], THOUGHT_CAP), event['cost_usd'].to_f.round(4), current]
+      end
+
+      def what(choice)
+        return '' unless choice.is_a?(Hash)
+
+        text = choice['title'] || [choice['skill'], (choice['params'] || {}).map { |key, value| "#{key}=#{value.is_a?(String) ? value : JSON.generate(value)}" }.join(' ')].compact.join(' ')
+        text = "press #{Array(choice['buttons']).join('+')}" if text.empty? && choice['buttons']
+        Dialogues.clean(text, WHAT_CAP)
+      end
+
+      # Who set an objective: the autopilot, the model picking a candidate of the harness's menu, or the model in its own words.
+      def origin(event)
+        return nil unless event['status'] == 'started'
+        return 'harness' if event['autopilot']
+
+        event['candidate'] ? 'model_menu' : 'model'
+      end
+
+      def target(event)
+        place = event.dig('target', 'place') || event.dig('predicate', 'place')
+        place.is_a?(Array) && place.size == 2 ? Atlas.label(place) : nil
+      end
+
+      # Spans of STALL_FRAMES or more without a place new to the run, counted after the intro's first places as tools/scoreboard/measure.rb does.
+      def stalls(story, seen_before:)
+        news = story[:marks].select { |mark| mark[1] == 'place' }.map(&:first)
+        from = seen_before >= INTRO_PLACES ? story[:fork] : news[INTRO_PLACES - seen_before - 1]
+        return unless from
+
+        [from, *news.select { |frame| frame > from }, story[:end]].each_cons(2) do |left, right|
+          story[:marks] << [left, 'stall', right] if right - left >= STALL_FRAMES
+        end
+        story[:marks].sort_by!(&:first)
+      end
+
+      # Three lanes of [from, to, who, rule]: who set the open objective, who chose the playing skill, and the mechanics (pages, waits).
+      def lanes(story, moves)
+        last = story[:end]
+        play = []
+        mechanic = []
+        moves.each_with_index do |(frame, who, rule), index|
+          upto = moves[index + 1]&.first || last
+          next if upto <= frame
+
+          who == :mechanical ? mechanic << [frame, upto, 'mechanical', nil] : play << [frame, upto, who.to_s, who == :harness ? rule : nil]
+        end
+        { strategy: joined(strategy(story[:objectives], story[:fork], last)), decision: joined(play), mechanic: joined(mechanic) }
+      end
+
+      def strategy(objectives, fork, last)
+        open = {}
+        changes = objectives.filter_map do |frame, status, _, _, id, origin|
+          status == 'started' ? open[id] = origin : open.delete(id)
+          [frame, open.values.last]
+        end
+        changes = changes.reverse.uniq(&:first).reverse
+        changes.each_with_index.filter_map do |(frame, who), index|
+          from = [frame, fork].max
+          upto = changes[index + 1]&.first || last
+          [from, upto, who, nil] if who && upto > from
+        end
+      end
+
+      def joined(segments)
+        segments.each_with_object([]) do |segment, out|
+          previous = out.last
+          if previous && previous[1] == segment[0] && previous[2..] == segment[2..]
+            previous[1] = segment[1]
+          else
+            out << segment.dup
+          end
+        end
+      end
+
+      # What the run can show of the progress vector; instruments have no measured address and dungeons no catalogued map yet.
+      def progress
+        dungeons = PlaceKinds.catalogue.count { |_, entry| entry['kind'] == 'dungeon' }
+        { instruments: nil, dungeon_maps: dungeons }
       end
 
       # The game types one text over several reads; a joined text takes its last piece's frame so no frame shows words read later.

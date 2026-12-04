@@ -1,4 +1,5 @@
 require 'open3'
+require 'koholint/deciders'
 require_relative 'measure'
 require_relative 'runs'
 
@@ -73,7 +74,7 @@ module Scoreboard
         branches_per_gain: gains.empty? ? nil : ((now - then_).to_f / gains.size).round(1),
         flows_since_paid_boot_run: tip - from_boot, paid_fork_points: recent.map { |result| result[:parent].values }.uniq.size, paid_runs: recent.size,
         new_places_per_usd: usd.positive? ? (new_places / usd).round(2) : nil, usd: usd.round(2), rework_pct: rework(repo, commits),
-        rules_never_fired: history.empty? ? nil : Measure.rule_names - fired, scoreboard_runs_read: history.last(last).size,
+        rules_never_fired: history.empty? ? nil : Koholint::Deciders.rule_names - fired, scoreboard_runs_read: history.last(last).size,
         alarm: growth > GROWTH_ALARM && gains.empty? }
     end
 
