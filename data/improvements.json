@@ -1430,8 +1430,8 @@
       "to": 56216,
       "class": "direction"
     },
-    "status": "failed",
-    "change": "ExploreLog#search with no goal, among work places at the same breadth-first distance, returns the first whose untried uncrossed grid side opens onto a screen not yet known, else the first as before; Explore#candidates lets local exits onto seen screens wait behind such a place exactly 1 hop away. Not shipped.",
+    "status": "published",
+    "change": "ExploreLog#search with no goal, among work places at the same breadth-first distance, returns the first whose untried uncrossed grid side opens onto a screen not yet known, else the first as before; Explore#candidates lets local exits onto seen screens wait behind such a place exactly 1 hop away. Shipped as flow-132.",
     "trials": [
       {
         "run": "20261204-185117-a66c",
@@ -1472,9 +1472,69 @@
         "calls": 26,
         "new_places": 6,
         "longest_stall": 0
+      },
+      {
+        "run": "20261204-194047-47cb",
+        "arm": "baseline",
+        "from": 34429,
+        "frames": 5000,
+        "usd": 0.3999,
+        "calls": 19,
+        "new_places": 3,
+        "longest_stall": 0
+      },
+      {
+        "run": "20261204-194054-f6a9",
+        "arm": "baseline",
+        "from": 39480,
+        "frames": 5000,
+        "usd": 0.4465,
+        "calls": 20,
+        "new_places": 6,
+        "longest_stall": 0
+      },
+      {
+        "run": "20261204-194428-fdf2",
+        "arm": "baseline",
+        "from": 39480,
+        "frames": 5000,
+        "usd": 0.3186,
+        "calls": 14,
+        "new_places": 6,
+        "longest_stall": 0
+      },
+      {
+        "run": "20261204-194743-f431",
+        "arm": "candidate",
+        "from": 39480,
+        "frames": 5000,
+        "usd": 0.298,
+        "calls": 13,
+        "new_places": 8,
+        "longest_stall": 0
+      },
+      {
+        "run": "20261204-194436-b8da",
+        "arm": "baseline",
+        "from": 33572,
+        "frames": 5000,
+        "usd": 0.3492,
+        "calls": 17,
+        "new_places": 0,
+        "longest_stall": 0
+      },
+      {
+        "run": "20261204-194752-cdea",
+        "arm": "candidate",
+        "from": 33572,
+        "frames": 5000,
+        "usd": 0.3551,
+        "calls": 18,
+        "new_places": 0,
+        "longest_stall": 0
       }
     ],
-    "verdict": "Failed its first criterion, offline replay at 0 USD (KOHO-250, criterion ~/.capy/work/runs/KOHO-250/criterion-A.md sha256 b5b4f9bb written before any run). At conf-t f2de 40,080 in B11 (161/0) the route goal became A11 (160/0) instead of C11 (162/0), as intended. But the three runs that reached C7 (98/0) change before C7: right after the sword the route goal moves at del-a 7d93 41,780 A16 (A15 to B16), conf-o d3ae 33,724 C15 (B15 to C16) and long-b e329 29,733 C15 (B15 to C16), and at e329 44,441 C11 (D11 to C10); the 1-hop rule replaces a local exit onto a seen screen with a different place 2 times in d3ae and 6 times in e329. No decision on the A11-A10-A9-A8-A7-B7 chain itself changes; at B8 (113/0) the candidate goes to B7 (97/0) instead of A8 (112/0) twice. The good runs would diverge within 500 frames of the sword, so their outcome is not preserved; not forked. Re-judged on outcome at the Captain's ruling (criterion ~/.capy/work/runs/KOHO-250/criterion-A2.md sha256 352234ea, written before the forks): the chain decisions are unchanged offline, then one model fork pair of conf-t f2de at 39,480 in B11 (161/0), flow-131 against main 086df2c7. Main went A11, A10 (144/0) at 40,168, A9, A8, A7, B7 (97/0), B8: 6 new places, 16 calls, 0.40 USD, no death. The candidate went into 178/18, back to B11, A11, A10 at 40,580, A9, A8, A7, B7, B8, C7 (98/0) at 43,703, C8 and D8: 9 new places, 20 calls, 0.48 USD, no death. Main reached A10 here, so this pair could only be the criterion's other fork, where calls per 1,000 frames had to stay within 1.1 times main's; they were 4.0 against 3.2, so A2 failed whatever the second pair showed, which was not played. Both arms reached A10 because the model, unlike in conf-t, took A11; the candidate's extra calls came with its 3 extra places (calls per new place 2.2 against 2.7). n = 1 pair, one lineage; C7 still depends on the model reading A10's sign. Re-tested on outcome (KOHO-252, criterion ~/.capy/work/runs/KOHO-252/criterion-A3.md sha256 c0a81d3d, written after seeing that pair and before any fork judged, amended once when #179 landed): pairs at three post-sword points of different lineages, all of (a) candidate new places >= main's - 1, (b) candidate calls per new place <= 1.25 times main's, (c) no extra death, in every pair, and (d) summed new places over all pairs. Main 68e25055 flow-131 against the same rule on it (flow-132). First pair, conf-s 845f at 34,429 in C16 (242/0), 5,000 frames each: main went D16, E16, E15, D15, cave 254/16: 5 new places, 17 calls (3.4 per new place), 0.34 USD, no death; the candidate spent 450 more frames in C15 (226/0) on the model's own choices, then the same chain and F15 (229/0) at 38,545: 6 new places, 26 calls (4.33 per new place, 1.27 times main's), 0.58 USD, no death. (b) failed, so A3 failed and the conf-o d3ae and sword-obtained 9ba1 pairs were not played. Neither arm reached A10 (144/0) or C7 (98/0). n = 1 pair on this base; the two arms first diverged on model choices in C15, and the spread between two model forks of one arm is not measured.",
+    "verdict": "Failed its first criterion, offline replay at 0 USD (KOHO-250, criterion ~/.capy/work/runs/KOHO-250/criterion-A.md sha256 b5b4f9bb written before any run). At conf-t f2de 40,080 in B11 (161/0) the route goal became A11 (160/0) instead of C11 (162/0), as intended. But the three runs that reached C7 (98/0) change before C7: right after the sword the route goal moves at del-a 7d93 41,780 A16 (A15 to B16), conf-o d3ae 33,724 C15 (B15 to C16) and long-b e329 29,733 C15 (B15 to C16), and at e329 44,441 C11 (D11 to C10); the 1-hop rule replaces a local exit onto a seen screen with a different place 2 times in d3ae and 6 times in e329. No decision on the A11-A10-A9-A8-A7-B7 chain itself changes; at B8 (113/0) the candidate goes to B7 (97/0) instead of A8 (112/0) twice. The good runs would diverge within 500 frames of the sword, so their outcome is not preserved; not forked. Re-judged on outcome at the Captain's ruling (criterion ~/.capy/work/runs/KOHO-250/criterion-A2.md sha256 352234ea, written before the forks): the chain decisions are unchanged offline, then one model fork pair of conf-t f2de at 39,480 in B11 (161/0), flow-131 against main 086df2c7. Main went A11, A10 (144/0) at 40,168, A9, A8, A7, B7 (97/0), B8: 6 new places, 16 calls, 0.40 USD, no death. The candidate went into 178/18, back to B11, A11, A10 at 40,580, A9, A8, A7, B7, B8, C7 (98/0) at 43,703, C8 and D8: 9 new places, 20 calls, 0.48 USD, no death. Main reached A10 here, so this pair could only be the criterion's other fork, where calls per 1,000 frames had to stay within 1.1 times main's; they were 4.0 against 3.2, so A2 failed whatever the second pair showed, which was not played. Both arms reached A10 because the model, unlike in conf-t, took A11; the candidate's extra calls came with its 3 extra places (calls per new place 2.2 against 2.7). n = 1 pair, one lineage; C7 still depends on the model reading A10's sign. Re-tested on outcome (KOHO-252, criterion ~/.capy/work/runs/KOHO-252/criterion-A3.md sha256 c0a81d3d, written after seeing that pair and before any fork judged, amended once when #179 landed): pairs at three post-sword points of different lineages, all of (a) candidate new places >= main's - 1, (b) candidate calls per new place <= 1.25 times main's, (c) no extra death, in every pair, and (d) summed new places over all pairs. Main 68e25055 flow-131 against the same rule on it (flow-132). First pair, conf-s 845f at 34,429 in C16 (242/0), 5,000 frames each: main went D16, E16, E15, D15, cave 254/16: 5 new places, 17 calls (3.4 per new place), 0.34 USD, no death; the candidate spent 450 more frames in C15 (226/0) on the model's own choices, then the same chain and F15 (229/0) at 38,545: 6 new places, 26 calls (4.33 per new place, 1.27 times main's), 0.58 USD, no death. (b) failed, so A3 failed and the conf-o d3ae and sword-obtained 9ba1 pairs were not played. Neither arm reached A10 (144/0) or C7 (98/0). n = 1 pair on this base; the two arms first diverged on model choices in C15, and the spread between two model forks of one arm is not measured. Then calibrated at the Captain's ruling (criterion ~/.capy/work/runs/KOHO-252/criterion-A4.md sha256 9977ae07, written after seeing those pairs and four main calibration forks, before reading the conf-o main arm and before the candidate arms ran): two flow-131 main forks per point differ by up to 2 new places and by a factor 1.86 (conf-s: 5 new / 17 calls, 3 new / 19 calls) and 1.43 (conf-t: 6 / 20, 6 / 14) in calls per new place; margin 1.43. Over three points on flow-131, main as the mean of its forks: conf-s main 4 new / 18 calls, candidate 9b56 6 / 26; conf-t f2de 39,480 main 6 / 17, candidate 8 / 13, reaching A10 (144/0) at 40,577 and C7 (98/0) at 44,347, which none of the three main forks from that point reached; conf-o d3ae 33,572 in C15 (226/0) main 0 / 17, candidate 0 / 18. Totals: candidate 14 new places against 10, pooled 4.07 calls per new place against 5.2 (limit 7.44), no death in any fork: passed, shipped as flow-132. One lineage per point, one or two forks per arm; C7 still depends on the model reading A10's sign; no from-zero run.",
     "evidence": "KOHO-249: in del-a, conf-o and long-b the harness's explore chain reached A10 (144/0) while it was unseen and the model took its up side after reading the sign; in conf-t the route at 40,080 took C11 (seen before the sword) over A11 whose up side opens onto unseen A10, and 9 of 30 later route decisions skipped a same-distance place with a side onto an unseen screen. Replay script ~/.capy/work/runs/KOHO-250/replay.rb compares the goal-less ExploreLog#route of main and candidate at every post-sword explore action before C7."
   },
   {

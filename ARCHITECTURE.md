@@ -83,6 +83,8 @@ contradicts its hypothesis (the assumed way back, or the neighbouring screen fro
 event; a second destination through the same way is a contradiction. Explore reads the same neighbouring screen to rank a place's untried
 exits: one onto a screen the log already knows comes after the work toward an unseen one, and while a side onto an unseen screen has no
 reachable exit yet, explore reads the frontier before taking any exit (each firing is traced as a `frontier_first` notable).
+Routing reads it too: among places with untried work at the same hop distance, a route with no goal takes one whose untried side opens
+onto an unseen screen (`ExploreLog#fresh?`), and exits onto known screens wait behind such a place one hop away.
 
 **Exit bench** (offline, `bench.rb`, `exits.rb`, `data/exits.json`) — `koholint bench exits` forks a run at each visit of a
 puzzle place and measures each way with a `Bench::ExitTrial` policy and no model call. Trials keep their context and lineage;

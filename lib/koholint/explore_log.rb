@@ -429,11 +429,18 @@ module Koholint
     def search(from, goal:, avoid:, skip:, tier:, lifted: [], toward: nil)
       start = [from, @entered[from]]
       seen = { start => nil }
+      depth = { start => 0 }
       queue = [start]
+      first = nil
       until queue.empty?
         state = queue.shift
         place, came = state
-        return hops_to(seen, state) if place != from && (goal ? place == goal : work?(place, came, lifted) && !skip.include?(place) && (!toward || lies?(from, place, toward)))
+        return hops_to(seen, first) if first && depth[state] > depth[first]
+        if place != from && (goal ? place == goal : work?(place, came, lifted) && !skip.include?(place) && (!toward || lies?(from, place, toward)))
+          return hops_to(seen, state) if goal || fresh?(place)
+
+          first ||= state
+        end
 
         ways(place).each do |key, to|
           ahead = [to, entry(place, key)]
@@ -441,10 +448,19 @@ module Koholint
                   (cut?(place, came, key) && !lifted.include?([place, came, key]))
 
           seen[ahead] = [state, key]
+          depth[ahead] = depth[state] + 1
           queue << ahead
         end
       end
-      nil
+      first && hops_to(seen, first)
+    end
+
+    # An untried side onto a screen Link has never seen.
+    def fresh?(place)
+      survey = @surveys[place]
+      return false unless survey && !survey[:provisional]
+
+      survey[:sides].any? { |side, cells| !side_crossed?(place, side) && cells.any? { |cell| !tried?(place, cell, side) } && (beyond = Geometry.neighbour(place, side)) && !known?(beyond) }
     end
 
     def beyond?(tier, place, key) = tier == :consistent && contradicted?(place, key)
