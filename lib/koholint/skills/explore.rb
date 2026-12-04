@@ -436,6 +436,13 @@ module Koholint
             return order(frontier)
           end
           return order(fresh) if fresh.any?
+          if seen.any? && [nil, @place].include?(@aim[:place]) && (near = @log&.route(@place, toward: @toward)) && near[:next] == near[:goal] && @log.fresh?(near[:goal]) && @log.ways(@place)[@log.entered(@place)] != near[:goal]
+            kept = [@route, @dead_end, @unreachable, @routed_off]
+            aimed = routed(from, path_to)
+            return order(aimed) if aimed.any? && @route[:goal] == near[:goal]
+
+            @route, @dead_end, @unreachable, @routed_off = kept
+          end
           return order(seen) if seen.any?
 
           pushed = side.(pushes(untried(from, nil).reject { |candidate| way_back?(candidate) }))

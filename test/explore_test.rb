@@ -190,6 +190,34 @@ class ExploreTest < Minitest::Test
     assert_equal({ kind: :exit, row: 0, col: 5, direction: :up }, result[:target])
   end
 
+  def test_at_equal_distance_a_route_prefers_the_place_whose_untried_side_opens_onto_an_unseen_screen
+    log = Koholint::ExploreLog.new
+    log.absorb({ from: { room: 17, map: 0 }, exits: [{ row: 3, col: 0, direction: :left, outcome: :left, to: [16, 0] }, { row: 3, col: 9, direction: :right, outcome: :left, to: [18, 0] }],
+                 survey: { sides: { left: [{ row: 3, col: 0 }], right: [{ row: 3, col: 9 }] }, doors: [] } })
+    log.absorb({ from: { room: 16, map: 0 }, exits: [{ row: 3, col: 9, direction: :right, outcome: :left, to: [17, 0] }],
+                 survey: { sides: { right: [{ row: 3, col: 9 }], up: [{ row: 0, col: 5 }] }, doors: [] } })
+    log.absorb({ from: { room: 18, map: 0 }, exits: [{ row: 3, col: 0, direction: :left, outcome: :left, to: [17, 0] }],
+                 survey: { sides: { left: [{ row: 3, col: 0 }], up: [{ row: 0, col: 5 }] }, doors: [] } })
+    log.absorb({ from: { room: 0, map: 0 }, exits: [], survey: { sides: {}, doors: [] } })
+    refute log.fresh?([16, 0])
+    assert log.fresh?([18, 0])
+    assert_equal [18, 0], log.route([17, 0])[:goal]
+  end
+
+  def test_a_fresh_side_does_not_send_link_back_to_the_place_he_came_from
+    rows = with(CLOSED, [7, 5], '.', [3, 9], '.', [3, 0], '.', [1, 1], '#', [2, 1], '#', [3, 1], '#', [4, 1], '#', [5, 1], '#', [6, 1], '#')
+    log = Koholint::ExploreLog.new
+    log.absorb({ from: { room: 2, map: 0 }, exits: [], survey: { sides: {}, doors: [] } })
+    log.absorb({ from: { room: 17, map: 0 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [1, 0] }],
+                 survey: { sides: { up: [{ row: 0, col: 5 }], left: [{ row: 3, col: 0 }] }, doors: [] } })
+    assert log.fresh?([17, 0])
+    result, = explore(rows, exits: [[[3, 9], :right], [[7, 5], :down]], explore_log: log)
+    assert_equal({ kind: :exit, row: 3, col: 9, direction: :right }, result[:target], result.inspect)
+    log.absorb(result.merge(from: { room: 1, map: 0 }))
+    assert log.fresh?([1, 0]), 'the side walled off from Link stays fresh'
+    assert_equal [1, 0], log.route([17, 0])[:goal]
+  end
+
   # Place 3 is explored (bushes at (3,1) and (4,1), Link walked (3,2), (4,2) and (4,1)), then a capability clears a bush in 160/0.
   def inferring_log(clears: [{ 'target' => { 'row' => 3, 'col' => 8 }, 'effect' => true }], explored_after: false)
     walls = Array.new(8) { Array.new(10, 'wall') }
