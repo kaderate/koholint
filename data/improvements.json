@@ -1420,5 +1420,35 @@
     ],
     "verdict": "Inconclusive, not shipped (KOHO-247, criteria ~/.capy/work/KOHO-247/criterion2.txt and criterion3.txt written before play). Both candidate model forks of abbe at 90,582 chose exit-down themselves at their first decision, entered A6 (80/0) at 90,942 and 90,922 and gained item 12 at 92,160 and 92,148, so zero_cap never fired in 171/10 and the change never acted there. Its one firing (1c8c, B5 (65/0) at 93,039) was followed by A5/B5 bounces. The stub test at 91,176 was void: a fork re-asks choose_objective, the stub re-picks person-161-0-t111 and both arms are identical. n = 2 candidate, 1 baseline, one checkpoint lineage (45ba).",
     "evidence": "Baseline model fork 3856 (flow-130, abbe 90,582): the model picked exit-left, stones blocked its walks, and at 91,176 zero_cap answered 'walk blocked 3 times: explore toward 172-10, the nearest place with untried work' with the down and left sides of 171/10 untried; Link went up to 172/10 and 189/10. Model fork 83b4 (bc22 at 64,986, del-a chain) picked chest-189-10-3-4 (2 moves) and went up. With the model the 171/10 down exit is taken 3 times of 5 at the two points (626d at flow-84, 6d67, 1c8c), and every exit-down reached A6 and the mushroom; the stub's 'goes back up' comes from its canned objective rule (tools/gates/stub.rb picks the first person/examine candidate that Link holds other items for), not from the engine."
+  },
+  {
+    "id": "routing-prefers-fresh-sides",
+    "kind": "rule",
+    "stall": {
+      "run": "20261202-225355-f2de",
+      "from": 40080,
+      "to": 56216,
+      "class": "direction"
+    },
+    "status": "failed",
+    "change": "ExploreLog#search with no goal, among work places at the same breadth-first distance, returns the first whose untried uncrossed grid side opens onto a screen not yet known, else the first as before; Explore#candidates lets local exits onto seen screens wait behind such a place exactly 1 hop away. Not shipped.",
+    "trials": [],
+    "verdict": "Failed its first criterion, offline replay at 0 USD (KOHO-250, criterion ~/.capy/work/runs/KOHO-250/criterion-A.md sha256 b5b4f9bb written before any run). At conf-t f2de 40,080 in B11 (161/0) the route goal became A11 (160/0) instead of C11 (162/0), as intended. But the three runs that reached C7 (98/0) change before C7: right after the sword the route goal moves at del-a 7d93 41,780 A16 (A15 to B16), conf-o d3ae 33,724 C15 (B15 to C16) and long-b e329 29,733 C15 (B15 to C16), and at e329 44,441 C11 (D11 to C10); the 1-hop rule replaces a local exit onto a seen screen with a different place 2 times in d3ae and 6 times in e329. No decision on the A11-A10-A9-A8-A7-B7 chain itself changes; at B8 (113/0) the candidate goes to B7 (97/0) instead of A8 (112/0) twice. The good runs would diverge within 500 frames of the sword, so their outcome is not preserved; not forked.",
+    "evidence": "KOHO-249: in del-a, conf-o and long-b the harness's explore chain reached A10 (144/0) while it was unseen and the model took its up side after reading the sign; in conf-t the route at 40,080 took C11 (seen before the sword) over A11 whose up side opens onto unseen A10, and 9 of 30 later route decisions skipped a same-distance place with a side onto an unseen screen. Replay script ~/.capy/work/runs/KOHO-250/replay.rb compares the goal-less ExploreLog#route of main and candidate at every post-sword explore action before C7."
+  },
+  {
+    "id": "stale-objective-no-closer-credit",
+    "kind": "rule",
+    "stall": {
+      "run": "20261202-225355-845f",
+      "from": 36321,
+      "to": 45792,
+      "class": "model"
+    },
+    "status": "failed",
+    "change": "Inside an objective's named place the route distance is 0 instead of nil, so a step out of the place no longer counts as getting closer and resets the stall clock. Second variant judged by the same replay: a new text read outside the named place does not reset the clock. Not shipped.",
+    "trials": [],
+    "verdict": "Failed, offline replay at 0 USD (KOHO-250, criterion ~/.capy/work/runs/KOHO-250/criterion-B.md sha256 4c2dd0e5 written before the replay). Feeding conf-s's perceptions and texts to Objectives (~/.capy/work/runs/KOHO-250/stale2.rb) resets the clock of chest-2-7 (picked at 36,321 in F15 (229/0)) at 38,052 (closer, F16 (245/0)), 39,438 (first visit, D15 (227/0)), 39,610 (first visit, cave 254/16) and 41,877 (new text in 254/16). The closer credit is not the binding reset: without it the objective still lives to 45,535 in the replay. Dropping texts read elsewhere moves the replayed stall to 43,210, 6,889 frames after the pick, far from the 3,000 aimed at, and the replay of main stalls at 45,535 while the recorded run still held the objective at decisions 45,535 and 45,587 (one reset it does not see), so it cannot show even that. What keeps the objective alive is first visits of new places, which the stall rule counts as progress for every objective by design.",
+    "evidence": "KOHO-249: in conf-s the model picked chest-2-7 behind a rock the game calls too heavy (text at 36,450); the objective stayed current 9,471 of 13,619 post-sword frames until 'loop' at 45,792, and while an objective is current the model only gets choose_skill."
   }
 ]
