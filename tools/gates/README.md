@@ -2,7 +2,7 @@
 
 A gate forks a checkpoint run and plays it for 12000 frames with a stub in place of the model (`stub.rb`), so it costs nothing and gives the same numbers at the same code. The gate then checks five numbers against `expected.json` for the run's `flow_version`.
 
-The stub picks a souvenir first, else a person or thing Link holds other items for, else a new place. It tries the objective's person (`talk_to`, then `touch`), closes map and menu screens, and explores otherwise.
+The stub picks a souvenir first, else a person or thing Link holds other items for, else a new place. When that person or thing is in another place, an untried exit of the current place (not the assumed way back) comes before it. It tries the objective's person (`talk_to`, then `touch`), closes map and menu screens, and explores otherwise.
 
 Run gates from the repository root, with `$KOHOLINT_ROM` set, one or two at a time:
 
