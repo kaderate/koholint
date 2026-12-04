@@ -126,6 +126,25 @@ class ObjectivesTest < Minitest::Test
     assert_equal 'stall', events.last['reason']
   end
 
+  # conf-s 845f (flow-130) chest-2-7 at 36,321: picked in F15 (229/0) and kept alive 9,471 frames by places and texts met after Link left F15.
+  def test_once_its_place_is_reached_only_progress_there_keeps_an_objective
+    @objectives.update(state(frame: 0, room: 1, map: 0), frame: 0)
+    @objectives.start(frame: 0, title: 'Open the chest', predicate: { kind: 'new_text' }, target: { kind: 'chest', place: [1, 0], cell: [3, 4] })
+    assert_nil @objectives.update(state(frame: 50, room: 1, map: 0), frame: 50, distance: 0)
+    assert_nil @objectives.update(state(frame: 60, room: 2, map: 0), frame: 60, distance: 1), 'a place never visited, away from the target'
+    assert @objectives.note_text('A text never read before')
+    assert_equal :abandoned, @objectives.update(state(frame: 150, room: 3, map: 0), frame: 150, distance: 2)
+    assert_equal 'stall', events.last['reason']
+  end
+
+  def test_progress_in_the_reached_place_still_keeps_an_objective
+    @objectives.update(state(frame: 0, room: 1, map: 0), frame: 0)
+    @objectives.start(frame: 0, title: 'Open the chest', predicate: { kind: 'new_text' }, target: { kind: 'chest', place: [1, 0], cell: [3, 4] })
+    assert_nil @objectives.update(state(frame: 50, room: 1, map: 0), frame: 50, distance: 0)
+    assert @objectives.note_text('A text never read before')
+    assert_nil @objectives.update(state(frame: 120, room: 1, map: 0), frame: 120, distance: 0), 'a new text in the target place at 50'
+  end
+
   # pair-b 391b (flow-115) obj-7 at 13327: the model's own reach_cell (5,9) of D12 lived 4901 frames over D12, C12 and B12, its first new place at 16590.
   def test_a_place_naming_objective_of_the_models_own_lives_only_on_new_places_for_own_frames
     [177, 178, 179].each_with_index { |room, i| @objectives.update(state(frame: 13_300 + i, room:), frame: 13_300 + i) }
