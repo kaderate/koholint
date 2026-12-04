@@ -1571,5 +1571,61 @@
     "trials": [],
     "verdict": "Failed, offline replay at 0 USD (KOHO-250, criterion ~/.capy/work/runs/KOHO-250/criterion-B.md sha256 4c2dd0e5 written before the replay). Feeding conf-s's perceptions and texts to Objectives (~/.capy/work/runs/KOHO-250/stale2.rb) resets the clock of chest-2-7 (picked at 36,321 in F15 (229/0)) at 38,052 (closer, F16 (245/0)), 39,438 (first visit, D15 (227/0)), 39,610 (first visit, cave 254/16) and 41,877 (new text in 254/16). The closer credit is not the binding reset: without it the objective still lives to 45,535 in the replay. Dropping texts read elsewhere moves the replayed stall to 43,210, 6,889 frames after the pick, far from the 3,000 aimed at, and the replay of main stalls at 45,535 while the recorded run still held the objective at decisions 45,535 and 45,587 (one reset it does not see), so it cannot show even that. What keeps the objective alive is first visits of new places, which the stall rule counts as progress for every objective by design.",
     "evidence": "KOHO-249: in conf-s the model picked chest-2-7 behind a rock the game calls too heavy (text at 36,450); the objective stayed current 9,471 of 13,619 post-sword frames until 'loop' at 45,792, and while an objective is current the model only gets choose_skill."
+  },
+  {
+    "id": "cave-door-object-227",
+    "kind": "fact",
+    "stall": {
+      "run": "20261204-211340-9bb3",
+      "from": 45970,
+      "to": 81760,
+      "class": "direction"
+    },
+    "status": "failed",
+    "change": "Catalogue room object 227 as a door facing up in data/entities.json (door census at 9bb3 46,400: walking up from the cell below (3,7) of C7 (98/0) enters 189/10; e329 entered the same way by playing at 75,675). The grid then shows the cave entrance as a door: the menu offers door-3-7 and explore counts it among untried doors instead of a frontier ranked after every fresh exit. Not shipped (would have been flow-133).",
+    "trials": [
+      {
+        "run": "20261204-220351-5acf",
+        "arm": "baseline",
+        "from": 45970,
+        "frames": 6000,
+        "usd": 0.42,
+        "calls": 18,
+        "new_places": 6,
+        "longest_stall": 0
+      },
+      {
+        "run": "20261204-220351-ac7e",
+        "arm": "candidate",
+        "from": 45970,
+        "frames": 5758,
+        "usd": 0.91,
+        "calls": 42,
+        "new_places": 6,
+        "longest_stall": 0
+      },
+      {
+        "run": "20261204-221334-7ef7",
+        "arm": "baseline",
+        "from": 45970,
+        "frames": 6000,
+        "usd": 0.31,
+        "calls": 14,
+        "new_places": 5,
+        "longest_stall": 0
+      },
+      {
+        "run": "20261204-221334-2195",
+        "arm": "candidate",
+        "from": 45970,
+        "frames": 5222,
+        "usd": 0.91,
+        "calls": 39,
+        "new_places": 3,
+        "longest_stall": 0
+      }
+    ],
+    "verdict": "Failed on calls per new place, passed on reach (KOHO-255, criterion ~/.capy/work/KOHO-l38/criterion.txt sha256 99046128 written before the replay and the forks). Offline replay of 9bb3: with the entry a door at (3,7) at 46,322 and 58,700, none at main. Forks from 9bb3 45,970 (C7 arrival), Claude, 6,000 frames or 0.9 USD: the candidate entered 189/10 in 2 of 2 (46,467 and 46,579, about 500 frames after arrival) and 2195 reached 172/10 at 47,434; main 0 of 2. No deaths. Calls per new place 81/9 = 9.0 against 32/11 = 2.9, over the 1.43 limit: once inside, both candidate forks spent the rest of their budget on the chest at (3,4) of 189/10 behind the stone at (4,4) (ac7e 46,467 to 49,740; 2195 47,475 to the cap), the fixation KOHO-247 recorded, so the door moves the bottleneck from the cave door to the chest. n = 2 per arm, one lineage, one point.",
+    "evidence": "KOHO-255: conf-u (9bb3, flow-132) reached C7 at 45,970 and never entered 189/10. C7's grid shows (3,7) as '?', the survey lists no door, and the menu at 46,418 offered only exit-up, exit-down, exit-left and places; the model took exit-up. On the second visit (58,640, from the top) autopilot explore took the fresh down exit (7,2) before the frontier; Link died in D7 (99/0) at 61,335, respawned in B11 (161/0) and never came back. long-b (e329) entered only on its third visit (75,675), when all three sides of C7 were crossed and the frontier at (3,7) was the last work; del-a (7d93) goto (3,7) at 50,937 stopped 4 px below the warp."
   }
 ]
