@@ -81,6 +81,7 @@ module Koholint
       @current = { id:, title:, predicate: self.class.normalize(predicate), started_frame: frame, attempts: [], **extra }
       @closest = @walked_most = nil
       @last_change_frame = frame
+      @reached = false
       @seen_alive = false
       @dialogue_seen = false
       @new_text = false
@@ -102,7 +103,7 @@ module Koholint
 
       @texts << key
       @new_text = true if @current
-      @last_change_frame = @last_frame if @current && !self.class.own?(@current)
+      @last_change_frame = @last_frame if @current && !self.class.own?(@current) && !away?(@last_state_part&.first)
       true
     end
 
@@ -165,7 +166,8 @@ module Koholint
       wider = playing && walked && walked > (@walked_most ||= walked)
       @walked_most = walked if wider
       own = self.class.own?(@current)
-      @last_change_frame = frame if first_visit || (!own && (closer || wider))
+      @reached ||= playing && place == @current.dig(:target, :place)
+      @last_change_frame = frame if !away?(place) && (first_visit || (!own && (closer || wider)))
       @dialogue_seen ||= state.dialog_open?
       note_held(state) if @current.dig(:target, :pickup)
 
@@ -196,6 +198,9 @@ module Koholint
     end
 
     private
+
+    # Once Link has stood in the target's place, only what happens there is progress toward it.
+    def away?(place) = @reached && place != @current.dig(:target, :place)
 
     def died?(state)
       alive = state.hp.to_i.positive?

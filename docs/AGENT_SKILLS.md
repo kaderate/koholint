@@ -1,6 +1,6 @@
 # Agent skills
 
-The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-130`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-131`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 
 - Learned capabilities (`data/capabilities.json`, `bin/koholint capability list`): an `operational` entry is a composite of the skills below, offered in the skill schema and listed under "Learned skills" only while its trigger item is held (flow-49) and its object is on screen (today `sword_on_object_92 row col direction`: stand next to object 92, face it, use the sword, step into its cell). `explore` and `goto` also run it themselves when blocked facing such a cell, and the planner routes through those cells as a last resort. `learn` and `capability publish|retire` are offline commands.
@@ -151,6 +151,10 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   context lists it as "hurt Link for N" (flow-118 removed the refusal of a model attack on it at or below its hit). It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
+- flow-131: once Link has stood in the place of an objective's target, only progress there keeps the objective: a place never
+  visited, a shorter route or a text read elsewhere no longer restarts its stall clock (`Objectives#away?`). In conf-s
+  (20261202-225355-845f) chest-2-7 in F15 (229/0), behind a rock too heavy to lift, lived 9,471 frames on D15, the cave 254/16 and
+  a text read there; replayed with this rule it ends `stall` at 40,058, 3,737 frames after its pick (KOHO-250).
 - flow-130: the cave 189/10 opens. Three changes, each needed on the chain of run 20261130-202218-7d93 at 63,251 (KOHO-245): frontiers
   beside a hole are frontiers and their legs may cross the hole margin (flow-67/70 rules deleted); the attack lineup no longer stops
   before a step toward a hole cell (flow-90 `hole_ahead?` deleted; type 25 enemies sit on holes); and a skill's step off floor that gives
