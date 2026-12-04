@@ -1,6 +1,6 @@
 # Agent skills
 
-The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-132`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The skills, protocols and harness behaviours the agent works with. Versioned with the play flow (currently `flow-133`): update this page, not the README, when a flow changes. Layers and data flow are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 
 - Learned capabilities (`data/capabilities.json`, `bin/koholint capability list`): an `operational` entry is a composite of the skills below, offered in the skill schema and listed under "Learned skills" only while its trigger item is held (flow-49) and its object is on screen (today `sword_on_object_92 row col direction`: stand next to object 92, face it, use the sword, step into its cell). `explore` and `goto` also run it themselves when blocked facing such a cell, and the planner routes through those cells as a last resort. `learn` and `capability publish|retire` are offline commands.
@@ -151,6 +151,11 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   context lists it as "hurt Link for N" (flow-118 removed the refusal of a model attack on it at or below its hit). It replaces two rules: the
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
+- flow-133: room object 227, the dark cave entrance at (3,7) of C7 (98/0), is a door in `data/entities.json` (door census: walking up
+  from the cell below enters 189/10). Before, the grid read it as unknown: no door on the place card, no `door-3-7` in the menu, and
+  explore reached it only as a frontier ranked after every fresh exit, so from-zero runs entered 189/10 only once all sides of C7 were
+  crossed. Two model forks from conf-u 9bb3 45,970 (KOHO-255) entered 189/10 in 2 of 2 (main 0 of 2), one reached 172/10; their
+  calls per new place were 3.1 x main's, spent on the chest of 189/10 behind its stone, which the criterion as amended (reach) does not judge.
 - flow-132: routes prefer fresh sides. A route with no goal (`ExploreLog#search`), among places with untried work at the same hop
   distance, takes the first whose untried side, never crossed, opens onto a screen the log does not know (`ExploreLog#fresh?`), else
   the first as before; explore lets the local exits onto known screens wait behind such a place exactly one hop away, unless it is
