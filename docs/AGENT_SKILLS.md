@@ -153,10 +153,11 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
 - flow-132: routes prefer fresh sides. A route with no goal (`ExploreLog#search`), among places with untried work at the same hop
   distance, takes the first whose untried side, never crossed, opens onto a screen the log does not know (`ExploreLog#fresh?`), else
-  the first as before; explore lets the local exits onto known screens wait behind such a place exactly one hop away. Over three
+  the first as before; explore lets the local exits onto known screens wait behind such a place exactly one hop away, unless it is
+  the place Link entered from (a fresh side he could not reach there is never marked, so two places could send him back and forth). Over three
   post-sword points on flow-131 (conf-s 845f 34,429, conf-t f2de 39,480, conf-o d3ae 33,572; 5,000 frames, Claude) it found 14 new
   places against main's 10 (mean of two forks per point), at 4.1 calls per new place against 5.2, and reached C7 (98/0) from conf-t
-  where no main fork did (KOHO-252).
+  where no main fork did; every arm there reached A10 (144/0) (KOHO-252).
 - flow-131: once Link has stood in the place of an objective's target, only progress there keeps the objective: a place never
   visited, a shorter route or a text read elsewhere no longer restarts its stall clock (`Objectives#away?`). In conf-s
   (20261202-225355-845f) chest-2-7 in F15 (229/0), behind a rock too heavy to lift, lived 9,471 frames on D15, the cave 254/16 and
