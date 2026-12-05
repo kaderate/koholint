@@ -42,4 +42,12 @@ class EngineStartGameTest < Minitest::Test
     refute_empty offered
     assert_equal @delegated.offered_candidates, offered
   end
+
+  def test_a_live_run_traces_the_frontier_on_a_place_card_and_no_skill_menu_without_a_model_call
+    @engine.send(:note_place, playing, nil)
+    card = @engine.instance_variable_get(:@run).trace.events.find { |event| event[:type] == :place_card }
+    assert card, 'a place card is traced'
+    assert_kind_of Array, card[:frontier]
+    assert_equal [], @engine.send(:offered, Struct.new(:name, :options).new(:choose_skill, nil), { skill: "explore" })
+  end
 end

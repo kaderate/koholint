@@ -58,9 +58,10 @@ class StoryTest < Minitest::Test
                 { type: 'lead', frame: 20, id: 'lead-1', claim: 'The owl waits in the forest' },
                 { type: 'goal', frame: 30, text: 'Meet the owl' },
                 { type: 'objective', frame: 30, id: 'obj-1', status: 'started', title: 'Go to place 176-0', candidate: 'place-176', because: 'lead-1', target: { place: [176, 0] } },
-                decide.(30, 'claude', 'go north to the owl', cost_usd: 0.02),
+                decide.(30, 'claude', 'go north to the owl', cost_usd: 0.02,
+                        options: [{ id: 'skill-explore', label: 'explore', picked: true }, { id: 'skill-walk', label: 'walk', picked: false }, { id: 'thing-0', label: 'at (1,4): sign: read' }]),
                 decide.(40, 'delegated', 'automatic dialogue advance'),
-                decide.(50, 'delegated', 'walk right in at most one frame: try another side'),
+                decide.(50, 'delegated', 'walk right in at most one frame: try another side', rule: 'zero_cap'),
                 seen.(60, 163, 16),
                 { type: 'objective', frame: 70, id: 'obj-1', status: 'achieved' },
                 { type: 'objective', frame: 70, id: 'obj-2', status: 'started', title: 'Explore the nearest untried exits', autopilot: true },
@@ -76,7 +77,10 @@ class StoryTest < Minitest::Test
       assert_equal [30, 'started', 'Go to place 176-0', false, 'obj-1', 'model_menu', 'The owl waits in the forest', 'A12'], story[:objectives].first
       assert_equal 'harness', story[:objectives].last[5]
       assert_equal [[30, 'Meet the owl']], story[:goals]
-      assert_equal [30, 'model', nil, 'choose_skill', 'explore', 'go north to the owl', 0.02, 'C16'], story[:decisions].first
+      assert_equal [30, 'model', nil, 'choose_skill', 'explore', 'go north to the owl', 0.02, 'C16', nil, { n: 3, skills: 2, picked: 'explore', items: ['at (1,4): sign: read'] }],
+                   story[:decisions].first
+      assert_equal ['zero cap (zero_watch)', 'zero_cap', nil], story[:decisions][1].values_at(2, 8, 9)
+      assert_nil story[:decisions].last[8], 'a trace written before rule ids still reads'
       assert_equal(%w[model harness harness], story[:decisions].map { |row| row[1] })
       assert_equal({ id: [163, 16], grid: false, kind: 'interior', door: 'C16', exits: {}, said: [[65, 'Tool shop']] }, story[:places]['163/16'])
       assert_equal({ 'up' => 10, 'left' => 10 }, story[:places]['C16'][:exits])

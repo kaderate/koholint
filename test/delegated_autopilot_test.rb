@@ -691,6 +691,7 @@ class DelegatedAutopilotTest < Minitest::Test
     p.observe(now, frame: 97289)
     result = p.decide(p.decision_point_for(now), now, { grid: })
     assert_equal [{ skill: 'attack', params: { row: 5, col: 4 } }, 'delegated'], [result[:choice], result[:agent]]
+    assert_equal 'autopilot_fight', result[:rule], 'a fight names its own rule, not the explore chain'
     assert_match(/fight type 28 at \(5,4\), not identified, taken for an enemy/, result[:justification])
     struck = c5_attack(:blocked, { slot: 2, type: 28, cell: [5, 4] }, at: [6, 5])
     p.after_action(choice: { skill: 'attack', params: struck[:params] }, outcome: struck, state: now, frame: 97300)
@@ -782,6 +783,27 @@ class DelegatedAutopilotTest < Minitest::Test
     p.after_action(choice: result[:choice], outcome: instant, state:, frame: 701)
     result = p.decide(p.decision_point_for(state), state, { grid: })
     assert_equal({ skill: 'wait', params: { frames: 120 } }, result[:choice], 'a harness explore that came back instantly escalates to the wait')
+  end
+
+  def test_a_harness_answer_names_its_rule_and_a_model_call_the_skills_and_things_it_was_offered
+    client = ScriptedClient.new(objective: new_place, default: explore)
+    p = autopiloted(client, autopilot: nil)
+    decide(p)
+    instant = outcome(:no_frontier, 0).merge(frames: 1, moved_cells: 0, cells_walked: 0)
+    result = p.decide(p.decision_point_for(state), state, { grid: })
+    assert_equal ['claude', nil], result.values_at(:agent, :rule)
+    menu = p.offered_skills(result[:choice])
+    assert_equal [{ id: 'skill-explore', label: 'explore', picked: true }], menu.select { |option| option[:picked] }
+    assert(menu.all? { |option| option[:id].start_with?('skill-', 'thing-') })
+    p.after_action(choice: result[:choice], outcome: instant, state:, frame: 200)
+    result = p.decide(p.decision_point_for(state), state, { grid: })
+    assert_equal ['delegated', 'zero_cap'], result.values_at(:agent, :rule)
+    assert_empty p.offered_skills(result[:choice]), 'no prompt, no menu'
+    p.instance_variable_get(:@explore_log).absorb({ from: { room: 163, map: 16 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [147, 16] }] })
+    frontier = p.frontier_at([163, 16])
+    assert_kind_of Array, frontier
+    assert_operator frontier.size, :<=, Koholint::Policies::Delegated::FRONTIER_SNAPSHOT
+    assert(frontier.all? { |entry| entry.keys == %i[at sides hops] && !entry[:sides].empty? })
   end
 
   def test_other_zero_frame_results_are_answered_after_three
@@ -1233,6 +1255,8 @@ class DelegatedAutopilotTest < Minitest::Test
     held = decide.(200, near)
     assert_equal 'explore', held[:choice][:skill]
     assert_includes held[:justification], 'replaces the model'
+    assert_equal 'no_standing', held[:rule]
+    assert_equal [{ id: 'skill-wait', label: 'wait', picked: true }], p.offered_skills(held[:choice]).select { |option| option[:picked] }, 'the menu marks the model\'s own pick, not the replacement'
   end
 
   def test_a_place_card_noted_on_arrival_keeps_its_uncatalogued_things_with_the_items_held_now

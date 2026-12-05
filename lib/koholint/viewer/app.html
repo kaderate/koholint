@@ -337,6 +337,7 @@
     stages.slice().sort(function (a, b) { return a.median - b.median; }).forEach(function (c) { const name = c.label + (c.reached != null && c.reached < 3 ? ' (n=' + c.reached + ')' : ''), last = out[out.length - 1]; if (last && (c.median - last[2]) / (f1 - f0) < 0.06) { last[1] += ' · ' + name; last[2] = c.median; } else out.push([c.median, name, c.median]); });
     return out.map(function (g) { return [g[0], g[1]]; });
   }
+  function menuLine(m) { const things = m.n - m.skills; return 'menu : ' + (m.skills ? m.skills + ' compétences' + (things ? ' · ' + things + ' choses à l\'écran' : '') : m.n + ' candidats') + (m.picked ? ' · choisi : ' + m.picked : ''); }
   function censusDue(old, now, census) { return !census || !old || old.run !== now.run || now.end > old.end; }
   function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '±') + (Math.abs(n) >= 1000 ? (Math.abs(n) / 1000).toFixed(1).replace('.', ',') + ' k' : Math.abs(n)) + ' f'; }
   // pure:end
@@ -529,7 +530,7 @@
       return [h('span', { class: 'hearts' }, body && hearts(body[1], body[2]).map(function (fr) { return s('svg', { viewBox: '0 0 16 16' }, s('path', { d: HEART, fill: fr >= 1 ? '#ef6f6f' : fr > 0 ? '#f0b54a' : 'none', stroke: '#ef6f6f', 'stroke-width': 1.2 })); })),
         h('span', { class: 'held' }, held.map(function (id) { return itemIco(id, 24); })), h('span', { style: 'flex:1' }), h('span', { class: 'mut', text: 'Frame ' + kf(f) })];
     });
-    const whoTag = function (who, rule) { return h('span', { class: 'who ' + who, text: (WHO[who] || who) + (rule ? ' · règle ' + rule : '') }); };
+    const whoTag = function (who, rule, id) { return h('span', { class: 'who ' + who, title: id ? 'règle ' + id + ' (id écrit par le harnais)' : null, text: (WHO[who] || who) + (rule ? ' · règle ' + rule : '') }); };
     put('dgoal', [obj && obj[4], obj && kf(f - obj[0]), goal && goal[0]], function () {
       return [h('div', { class: 'hd' }, star(13), 'Objectif', obj && h('span', { class: 'num', text: 'depuis ' + kf(f - obj[0]) + ' f' })),
         obj ? [h('div', { class: 'ttl', text: obj[2] }), h('div', { class: 'row' }, h('span', { class: 'mut', text: 'posé par' }), whoTag(obj[5] || (obj[3] ? 'harness' : 'model')), target && h('span', { class: 'mut', text: 'cible ' + placeId(target, st.places) })),
@@ -540,7 +541,8 @@
       if (!dec) return [h('div', { class: 'hd', text: 'Dernière décision' }), h('div', { class: 'mut', text: 'Aucune décision de jeu depuis le fork' })];
       const menu = dec[1] === 'model' && dec[3] === 'choose_objective' && st.objectives.some(function (o) { return o[0] === dec[0] && o[5] === 'model_menu'; });
       return [h('div', { class: 'hd' }, 'Dernière décision', h('span', { class: 'num', text: 'f ' + dec[0] + ' · ' + dec[3] })),
-        h('div', { class: 'row' }, whoTag(menu ? 'model_menu' : dec[1], dec[2]), h('b', { text: dec[4] }), h('span', { class: 'mut num', text: dec[6] > 0 ? dec[6].toFixed(3) + ' $' : '0 $' })),
+        h('div', { class: 'row' }, whoTag(menu ? 'model_menu' : dec[1], dec[2] && dec[2] !== 'other harness text' ? dec[2] : dec[8] || dec[2], dec[8]), h('b', { text: dec[4] }), h('span', { class: 'mut num', text: dec[6] > 0 ? dec[6].toFixed(3) + ' $' : '0 $' })),
+        dec[9] && h('div', { class: 'row mut', title: dec[9].items.join('\n') }, menuLine(dec[9])),
         dec[5] && h('q', { text: dec[5] }),
         paid && paid !== dec && h('div', { class: 'paid' }, 'dernier appel payé : f ' + paid[0] + ' · ' + (WHO[paid[1]] || paid[1]) + ' · ' + paid[4] + ' · ' + paid[6].toFixed(3) + ' $', paid[5] && h('div', null, h('q', { text: paid[5] })))];
     });

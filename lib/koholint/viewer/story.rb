@@ -14,6 +14,8 @@ module Koholint
       MAX_RUNS = 6
       THOUGHT_CAP = 300
       WHAT_CAP = 80
+      MENU_ITEMS = 6
+      MENU_CAP = 60
       STUCK = %w[stuck grid_overlay_stuck].freeze
       SIDES = { 'right' => 1, 'left' => -1, 'down' => 16, 'up' => -16 }.freeze
 
@@ -129,13 +131,25 @@ module Koholint
         end
       end
 
-      # A decision that plays (not a page, a wait or the boot script), as [frame, who, rule, point, what, why, usd].
+      # A decision that plays (not a page, a wait or the boot script), as [frame, who, rule, point, what, why, usd, place, rule id, menu]:
+      # the rule id is the one the harness wrote (traces before it have none), the menu what a model call was offered.
       def decision(story, event, frame, current)
         who, rule = Deciders.of(event)
         return if who == :mechanical
 
         story[:decisions] << [frame, who.to_s, who == :harness ? rule : nil, event['decision_point'], what(event['choice']),
-                              Dialogues.clean(event['justification'], THOUGHT_CAP), event['cost_usd'].to_f.round(4), current]
+                              Dialogues.clean(event['justification'], THOUGHT_CAP), event['cost_usd'].to_f.round(4), current, event['rule'],
+                              (menu(event['options']) if event['agent'] == 'claude')]
+      end
+
+      def menu(options)
+        offered = Array(options).select { |option| option.is_a?(Hash) && option['label'].is_a?(String) }
+        return nil if offered.empty?
+
+        picked = offered.find { |option| option['picked'] }
+        skills = offered.count { |option| option['id'].to_s.start_with?('skill-') }
+        { n: offered.size, skills:, picked: picked && Dialogues.clean(picked['label'], MENU_CAP),
+          items: offered.reject { |option| option['id'].to_s.start_with?('skill-') }.first(MENU_ITEMS).map { |option| Dialogues.clean(option['label'], MENU_CAP) } }
       end
 
       def what(choice)
