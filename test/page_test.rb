@@ -46,6 +46,34 @@ class PageTest < Minitest::Test
                  evaluate("latestObjectives([[2, 'started', 'Go', false, 'a'], [4, 'achieved', 'Go', false, 'a'], [5, 'started', 'Go', false, 'b'], [6, 'started', 'Talk', false, 'c']])", page: APP)
   end
 
+  def test_the_cockpit_titles_a_place_with_its_label_its_id_and_the_door_it_opens_from
+    places = { 'C16' => { id: [242, 0], grid: true }, '163/16' => { id: [163, 16], grid: false, kind: 'interior', door: 'C16' },
+               '189/10' => { id: [189, 10], grid: false, kind: 'other', door: nil }, '9/16' => { id: [9, 16], grid: false, kind: 'interior', door: nil } }
+    assert_equal ['C16 (242/0)', 'maison 163/16 · porte en C16 (242/0)', 'intérieur 189/10 · entrée inconnue', 'maison 9/16 · porte en F7', 'B2'],
+                 evaluate("(function (p) { return [placeTitle('C16', p), placeTitle('163/16', p), placeTitle('189/10', p), placeTitle('9/16', p, ['F7']), placeTitle('B2', p)]; })(#{JSON.generate(places)})", page: APP)
+  end
+
+  def test_the_cockpit_shows_the_latest_open_objective_whoever_set_it
+    rows = "[[1, 'started', 'Take item', false, 'a', 'model_menu'], [5, 'started', 'Explore', true, 'b', 'harness'], [9, 'achieved', 'Explore', true, 'b']]"
+    assert_equal 'b', evaluate("openObjective(#{rows}.slice(0, 2))[4]", page: APP)
+    assert_equal 'a', evaluate("openObjective(#{rows})[4]", page: APP)
+    assert_nil evaluate('openObjective([])', page: APP)
+  end
+
+  def test_the_frontier_is_every_exit_side_of_a_seen_screen_toward_a_screen_never_seen
+    places = { 'A1' => { id: [0, 0], grid: true, exits: %w[left right down] }, 'B1' => { id: [1, 0], grid: true, exits: %w[left up] },
+               'P1' => { id: [15, 0], grid: true, exits: %w[right] }, '163/16' => { id: [163, 16], grid: false, exits: %w[down] } }
+    assert_equal [%w[A1 down]], evaluate("frontier(new Set(['A1', 'B1', 'P1', '163/16']), #{JSON.generate(places)})", page: APP)
+  end
+
+  def test_the_frontier_reads_the_screens_the_run_entered_from_its_story_not_from_the_island
+    places = { 'A1' => { id: [0, 0], grid: true, exits: %w[right down] }, 'B1' => { id: [1, 0], grid: true, exits: %w[left] },
+               '163/16' => { id: [163, 16], grid: false, exits: [] } }
+    trail = [[10, 'A1'], [20, '163/16'], [30, 'B1']]
+    assert_equal [%w[A1 right], %w[A1 down]], evaluate("(P = {}, frontier(visitedScreens(#{JSON.generate(trail)}, #{JSON.generate(places)}, 25), #{JSON.generate(places)}))", page: APP)
+    assert_equal [%w[A1 down]], evaluate("(P = {}, frontier(visitedScreens(#{JSON.generate(trail)}, #{JSON.generate(places)}, 30), #{JSON.generate(places)}))", page: APP)
+  end
+
   def test_decisions_read_as_a_sentence
     event = { frame: 5, type: 'decision', agent: 'start_game', choice: { buttons: %w[a b], frames: 58 }, confidence: 1 }
     assert_equal 'f5 · start_game decides a+b 58f', evaluate("formatEventPretty(#{JSON.generate(event)})")

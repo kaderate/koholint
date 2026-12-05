@@ -135,9 +135,15 @@ screens discovered, the 16x16 locator, discoveries over time and the Prochain ca
 holds the most items); a click on a screen shows its capture with where Link stood (heat), visits, runs and entities, and
 opens the runs that last passed there; the play button replays the discovery day by day; a run's trace draws its path over
 the screens. **Direct** (`#direct`, or `#direct/<id>` for a replay) shows the live frame,
-the thought and objective at the shown frame (when no run is being written in the watched folder, that is when its
-`run.lock` is free, it says "Aucune partie en direct" and offers the latest replayable run of the runs root and the Runs drawer), hearts, held items, the current place, the minimap with the trail, a
-scrubber with place, item and death marks (dragging it freezes the screen on that place's capture; a replay seeks), and
+at the shown frame the place as its battleship label and room id (`C16 (242/0)`; a house as `maison 163/16 · porte en C16 (242/0)`,
+`entrée inconnue` when no door is known, the model's own name in grey), the open objective with who set it (Harnais, Modèle · menu, Modèle), its lead and
+the model's long-term goal, the last play decision with who made it, the harness rule as `Koholint::Deciders` names it, its choice and cost, and the last
+paid call when older (a click jumps to the next decision), a progress row (instruments and dungeons shown as not measured, items with their gain frame,
+places, deaths, stuck events, stalls of 4000 frames without a new place, the model and harness shares of play frames), three lanes under the video
+(who set the objective, who chose the playing skill, mechanics) and a stall lane (when no run is being written in the watched folder, that is when its
+`run.lock` is free, it says "Aucune partie en direct" and offers the latest replayable run of the runs root and the Runs drawer), hearts, held items, the minimap with the trail, the approximate frontier (dashed exit sides of a seen screen toward a screen the run never saw;
+blocked exits and doors ignored) and the objective's target ringed, a
+scrubber with place, item, death and stuck marks (dragging it freezes the screen on that place's capture; a replay seeks), and
 the objectives (consecutive attempts with one title folded into one line with ×N and the last outcome, a click unfolds
 them), dialogues (pieces of one text merged) and skills up to that frame; its header links to the run's trace on the
 island, its lineage on the metro and its debug page (`/live` or `/run/<id>`; the top bar's Legacy menu opens `/atlas` and `/live`). **Métro** draws the lineages that reached a checkpoint of `data/checkpoints.json`, a

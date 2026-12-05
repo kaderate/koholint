@@ -1,5 +1,6 @@
 require 'json'
 require 'koholint'
+require 'koholint/deciders'
 require 'koholint/place_kinds'
 require 'koholint/summary'
 require_relative 'measure'
@@ -106,17 +107,9 @@ module Scoreboard
       { manifest:, start:, places:, entries:, held:, items:, actions:, usd: usd.round(4), last:, share: share(decisions, objectives, last, other) }
     end
 
-    # Who decided, as reports/qui-joue.md classes it: the model, a harness rule, a harness answer that replaces the model's, a plain mechanic, a failed call.
-    # Returns the decider and the Measure family name.
+    # Who decided (Koholint::Deciders) from the raw trace line, without parsing it.
     def decider(line)
-      return [:failed, nil] if line.include?('"fallback":true')
-
-      agent = line[/"agent":"(\w+)"/, 1]
-      justification = line[JUSTIFICATION, 1].to_s
-      return [:replacement, nil] if agent == 'claude' && justification.include?("replaces the model's")
-
-      kind, name = Measure.family(justification, agent)
-      [{ 'model' => :model, 'mechanic' => :mechanical }.fetch(kind, :harness), name]
+      Koholint::Deciders.who(agent: line[/"agent":"(\w+)"/, 1], justification: line[JUSTIFICATION, 1].to_s, fallback: line.include?('"fallback":true'))
     end
 
     # A decision drives the frames up to the next one; an objective is the harness's when the autopilot set it, else the model's (menu or own words).

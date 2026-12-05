@@ -8,11 +8,11 @@ class StoryTest < Minitest::Test
   RUNS = File.expand_path('../runs', __dir__)
   SWORD = '20261111-194737-9ba1'.freeze
 
-  def test_a_run_reads_as_frames_of_thoughts_objectives_places_and_items_from_its_fork
+  def test_a_run_reads_as_frames_of_decisions_objectives_places_and_items_from_its_fork
     story = Koholint::Viewer::Story.build(File.join(RUNS, SWORD))
     assert_equal [SWORD, 'flow-37', 52_200], story.values_at(:run, :flow, :fork)
     assert_operator story[:end], :>, story[:fork]
-    assert(story[:thoughts].all? { |_, _, text| text.size >= Koholint::Viewer::Story::MIN_THOUGHT && text.size <= Koholint::Viewer::Story::THOUGHT_CAP })
+    assert(story[:decisions].all? { |row| row[0] >= story[:fork] && row[5].size <= Koholint::Viewer::Story::THOUGHT_CAP })
     assert(story[:marks].all? { |frame, _, _| frame >= story[:fork] })
     assert_includes story[:marks], [60_404, 'item', 1]
     assert_equal [[3906, [4]], [60_404, [1, 4]]], story[:held]
@@ -43,6 +43,45 @@ class StoryTest < Minitest::Test
       second = Koholint::Viewer::Story.for(dir)
       refute_same first, second
       assert_equal first[:end] + 10, second[:end]
+    end
+  end
+
+  def test_the_story_says_who_set_the_objective_who_plays_and_where_link_entered_a_house
+    Dir.mktmpdir do |root|
+      dir = File.join(root, '20261204-000000-abcd')
+      FileUtils.mkdir_p(dir)
+      File.write(File.join(dir, 'manifest.json'), JSON.generate(flow_version: 'flow-1'))
+      File.write(File.join(dir, 'world.json'), JSON.generate(places: { '163-16' => { place: [163, 16], name: "Marine's house" } }))
+      seen = ->(frame, room, map) { { type: 'perception', frame:, state: { room_id: room, map_id: map, game_mode: 11, game_submode: 7, hp: 24, max_hp: 24 } } }
+      decide = ->(frame, agent, why, **more) { { type: 'decision', frame:, agent:, justification: why, decision_point: 'choose_skill', choice: { skill: 'explore', params: {} }, cost_usd: 0.0 }.merge(more) }
+      events = [seen.(10, 242, 0), { type: 'place_card', frame: 10, place: [242, 0], exits: { up: [[0, 1]], left: [[3, 0]] } },
+                { type: 'lead', frame: 20, id: 'lead-1', claim: 'The owl waits in the forest' },
+                { type: 'goal', frame: 30, text: 'Meet the owl' },
+                { type: 'objective', frame: 30, id: 'obj-1', status: 'started', title: 'Go to place 176-0', candidate: 'place-176', because: 'lead-1', target: { place: [176, 0] } },
+                decide.(30, 'claude', 'go north to the owl', cost_usd: 0.02),
+                decide.(40, 'delegated', 'automatic dialogue advance'),
+                decide.(50, 'delegated', 'walk right in at most one frame: try another side'),
+                seen.(60, 163, 16),
+                { type: 'objective', frame: 70, id: 'obj-1', status: 'achieved' },
+                { type: 'objective', frame: 70, id: 'obj-2', status: 'started', title: 'Explore the nearest untried exits', autopilot: true },
+                decide.(70, 'delegated', 'autopilot: explore again (1/6)', autopilot: true),
+                { type: 'notable', frame: 80, kind: 'stuck', detail: '6 results' },
+                { type: 'notable', frame: 9000, kind: 'not_ready_wait' }]
+      File.write(File.join(dir, 'trace.jsonl'), events.map { |event| JSON.generate(event) }.join("\n") << "\n")
+      story = Koholint::Viewer::Story.build(dir)
+      assert_equal({ strategy: [[30, 70, 'model_menu', nil], [70, 9000, 'harness', nil]],
+                     decision: [[30, 40, 'model', nil], [50, 70, 'harness', 'zero cap (zero_watch)'], [70, 9000, 'harness', 'autopilot explore chain']],
+                     mechanic: [[40, 50, 'mechanical', nil]] }, story[:lanes])
+      assert_equal [30, 'started', 'Go to place 176-0', false, 'obj-1', 'model_menu', 'The owl waits in the forest', 'A12'], story[:objectives].first
+      assert_equal 'harness', story[:objectives].last[5]
+      assert_equal [[30, 'Meet the owl']], story[:goals]
+      assert_equal [30, 'model', nil, 'choose_skill', 'explore', 'go north to the owl', 0.02, 'C16'], story[:decisions].first
+      assert_equal(%w[model harness harness], story[:decisions].map { |row| row[1] })
+      assert_equal({ id: [163, 16], grid: false, kind: 'interior', door: 'C16', exits: [], said: "Marine's house" }, story[:places]['163/16'])
+      assert_equal %w[up left], story[:places]['C16'][:exits]
+      assert_includes story[:marks], [80, 'stuck', '163/16']
+      assert_includes story[:marks], [60, 'stall', 9000]
+      assert_equal({ instruments: nil, dungeon_maps: 0 }, story[:progress])
     end
   end
 end
