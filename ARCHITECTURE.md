@@ -56,7 +56,8 @@ for 2 frames. Before each iteration the engine steps journalled empty frames unt
 stops with `not_ready_stuck` after `Engine::NOT_READY_STUCK_FRAMES` (limits table below). Skills are never interrupted mid-scroll; the next iteration waits.
 
 **Place cards** — `place_card.rb`: on the first ready frame of each visit of a place, the engine emits a `place_card` (people,
-enemies, creatures, unknown entities, signs, objects, doors, chests, exits). `world.json` `places` is built from these cards and
+enemies, creatures, unknown entities, signs, objects, doors, chests, exits) and, from the policy's `frontier_at`, a `frontier` snapshot: the nearest
+places with sides not crossed yet as the whole-island sheet ranks them (`at`, `sides`, `hops`), at most 10. `world.json` `places` is built from these cards and
 the talk log.
 
 **Vision** (`vision/`) — what RAM does not give. `screen_vision` and `screen_snapshot` read the screen; `grid_builder` probes
@@ -107,7 +108,11 @@ receives those texts, and `candidates.rb` turns one naming a held item into a so
 **Decision points and policies** — `decision.rb` defines the points (`choose_objective`, `choose_skill`, `move`, macros) with
 their output schema and validation; `DecisionPoint.harness_choice` builds every answer the harness gives in place of the model.
 Every policy inherits the no-op hooks of `policies/base.rb` (`observe`, `prepare`, `decision_point_for`, `after_action`,
-`note_card`, `offered_candidates`, `cancel`), so the engine calls them without probing.
+`note_card`, `offered_candidates`, `offered_skills`, `frontier_at`, `cancel`), so the engine calls them without probing. A `decision` carries
+the menu offered: the candidates of a `choose_objective`, and for a model `choose_skill` the skills (`skill-<name>`, `picked`) and the lines of
+"Things on screen" of its prompt (`thing-N`, at most 12). Every harness answer of `Delegated#decide_with` (and the boot script) carries a
+`rule` id named at the branch that gave it (`zero_cap`, `loop_break`, `autopilot`, `revisit`, `pickup_follow`...); the viewer shows it and
+keeps `Koholint::Deciders`' families for traces written before.
 - `policies/delegated.rb` is the agent policy. Its memory is rebuilt from the trace in one object,
   `Policies::Memory.from_events` (ledger, triggers, talk log, explore log, leads, place cards, loop and zero watches, and each gained item's name words
   read from its pickup text, `Items.pickup_names`, the candidates whose objective stalled and the `hurt` notables). Its
@@ -143,7 +148,7 @@ results, plan, and the whole-island sheet with the texts read in each place, `Ta
 and latency.
 
 **Run storage** — `run.rb`: `runs/<id>/` holds `manifest.json` (flow version, ROM hash, harness sha and dirty flag, model,
-autopilot, capabilities and exits digests, souvenirs cutoff and digest), `inputs.log`, `trace.jsonl` (events validated by `trace.rb`; a model `decision` under the autopilot carries `autopilot_hold`; the `notables` a skill's result returns are written as `notable` events after its `action`), `keyframes/`,
+autopilot, capabilities and exits digests, souvenirs cutoff and digest), `inputs.log`, `trace.jsonl` (events validated by `trace.rb`; a model `decision` under the autopilot carries `autopilot_hold`, a harness one its `rule`; the `notables` a skill's result returns are written as `notable` events after its `action`), `keyframes/`,
 `save/`, `screens/` (one capture per place, observability only), `world.json` (`goal`, `leads`, `places`, `pickups`), `summary.json`
 (written by `summary.rb` from the trace at every stop), `activity.json`, `suggestions.md`, `star.json` and `notes.md`; `prompts/` (what the agent saw at each decision, local only) and `run.lock` are not part of the run's content.
 `budget.rb` enforces frames, minutes, dollars and steps. `archive.rb` keeps a light bundle per run in git. A run resumes only

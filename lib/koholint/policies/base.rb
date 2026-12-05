@@ -13,6 +13,10 @@ module Koholint
 
       def offered_candidates = []
 
+      def offered_skills(_choice) = []
+
+      def frontier_at(_place) = nil
+
       def cancel = nil
     end
   end

@@ -130,10 +130,10 @@ module Koholint
       emit_dialogue(result[:transcription], state)
       emit_notes(result, state)
       seen = record_prompt(result, state.frame, chosen.name)
-      @run.trace.emit(:decision, frame: state.frame, decision_point: chosen.name.to_s, input: state.to_h, options: offered(chosen),
+      @run.trace.emit(:decision, frame: state.frame, decision_point: chosen.name.to_s, input: state.to_h, options: offered(chosen, choice),
                                  choice: choice, justification: result[:justification], confidence: result[:confidence],
                                  agent: result[:agent], latency_ms: result[:latency_ms].to_i, cost_usd: result[:cost_usd].to_f, fallback: result[:fallback] || false,
-                                 **seen, **(result[:plan] ? { plan: result[:plan] } : {}), **(result[:autopilot] ? { autopilot: true } : {}),
+                                 **seen, **(result[:plan] ? { plan: result[:plan] } : {}), **(result[:autopilot] ? { autopilot: true } : {}), **(result[:rule] ? { rule: result[:rule] } : {}),
                                  **(result[:engine_error] ? { engine_error: true } : {}), **(result[:puzzles_offered] ? { puzzles_offered: result[:puzzles_offered] } : {}),
                                  **(result[:puzzle_entry] ? { puzzle_entry: result[:puzzle_entry] } : {}), **(result[:autopilot_hold] ? { autopilot_hold: result[:autopilot_hold] } : {}))
       if choice.key?(:skill)
@@ -153,8 +153,9 @@ module Koholint
       activity(:idle, 'between decisions')
     end
 
-    def offered(chosen)
+    def offered(chosen, choice = nil)
       return chosen.options if chosen.options
+      return @policy.offered_skills(choice) if chosen.name == :choose_skill
       return [] unless chosen.name == :choose_objective
 
       @policy.offered_candidates
@@ -167,7 +168,8 @@ module Koholint
 
       @card_place = place
       card = PlaceCard.build(place:, entities: Entities.read(@emulator), objects: Entities.objects(@emulator), grid:)
-      @run.trace.emit(:place_card, frame: state.frame, **card)
+      frontier = @policy.frontier_at(place)
+      @run.trace.emit(:place_card, frame: state.frame, **card, **(frontier ? { frontier: } : {}))
       @policy.note_card(card)
     end
 

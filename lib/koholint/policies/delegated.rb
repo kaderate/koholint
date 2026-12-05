@@ -35,6 +35,9 @@ module Koholint
       include Waits
 
       RESULT_LIMIT = 6
+      MENU_THINGS = 12
+      MENU_LABEL = 100
+      FRONTIER_SNAPSHOT = 10
       TRANSCRIPTION_LIMIT = 500
       PLAN_LIMIT = DecisionPoint::PLAN_MAX
       DIALOGUE_PAGE_LIMIT = 40
@@ -209,51 +212,51 @@ module Koholint
         remember_grid(state, context)
         drop_stale_sequence(state)
         if screen(state)
-          return screen_wait(state) if screen_settling?(state)
-          return game_over_continue(state) if screen(state) == :game_over
+          return ruled(screen_wait(state), 'screen_settle') if screen_settling?(state)
+          return ruled(game_over_continue(state), 'game_over_continue') if screen(state) == :game_over
         else
           automatic = automatic_advance(decision_point, state, context)
-          return automatic if automatic
+          return ruled(automatic, 'dialogue_advance') if automatic
 
           reopen = reopen_wait(decision_point, state)
-          return reopen if reopen
+          return ruled(reopen, 'reopen_wait') if reopen
 
           @reading = cached_reading(decision_point, state)
-          return locked_wait.merge(@reading || {}) if locked_waiting?(state)
-          return settle_wait(state).merge(@reading || {}) if settling?(state)
+          return ruled(locked_wait.merge(@reading || {}), 'locked_wait') if locked_waiting?(state)
+          return ruled(settle_wait(state).merge(@reading || {}), 'settle_wait') if settling?(state)
 
           revisit = revisit_choice(decision_point, state)
-          return revisit.merge(@reading || {}) if revisit
+          return ruled(revisit.merge(@reading || {}), 'revisit') if revisit
 
           if decision_point.name == :choose_skill && !@sequence && hemmed?(state)
-            return hemmed_wait if @hemmed[:waits] < HEMMED_WAIT_LIMIT
+            return ruled(hemmed_wait, 'hemmed_wait') if @hemmed[:waits] < HEMMED_WAIT_LIMIT
 
             @locks.clear
           end
 
           detour = heal_detour(decision_point, state, context)
-          return detour if detour
+          return ruled(detour, 'heal_detour') if detour
 
           returned = heal_return(decision_point, state, context)
-          return returned if returned
+          return ruled(returned, 'heal_return') if returned
 
           broken = loop_break(decision_point, state, context)
-          return broken if broken
+          return ruled(broken, 'loop_break') if broken
 
           capped = zero_cap(decision_point, state, context)
-          return capped if capped
+          return ruled(capped, 'zero_cap') if capped
 
           autopilot = autopilot_choice(decision_point, state, context)
-          return autopilot if autopilot
+          return ruled(autopilot, 'autopilot') if autopilot
 
           dropped = dropped_objective(decision_point, state, context)
-          return dropped if dropped
+          return ruled(dropped, 'dropped_objective') if dropped
 
           remembered = souvenir_objective(decision_point, state, context)
-          return remembered if remembered
+          return ruled(remembered, 'souvenir') if remembered
 
           auto = auto_objective(decision_point, state)
-          return auto if auto
+          return ruled(auto, 'auto_objective') if auto
         end
 
         reply = ask(decision_point, state, context)
@@ -269,7 +272,15 @@ module Koholint
         notes = notes_for(reply.output, transcription[:transcription], state)
         result = answer(choice, reply, reply.output).merge(plan ? { plan: } : {}).merge(transcription).merge(notes)
         kept = (@images || @reading) && override_for_pickup(result, decision_point, state)
-        continue_dialogue(keep_moving(kept || (@images ? override_for_revisit(result, decision_point, state) : result), state), state)
+        revisited = kept || (@images ? override_for_revisit(result, decision_point, state) : result)
+        moving = keep_moving(revisited, state)
+        final = continue_dialogue(moving, state)
+        rule = if !final.equal?(moving) then 'dialogue_continue'
+               elsif !moving.equal?(revisited) then 'no_standing'
+               elsif kept then 'pickup_follow'
+               elsif !revisited.equal?(result) then 'revisit_override'
+               end
+        rule ? ruled(final, rule) : final
       rescue NameError, TypeError
         raise
       rescue StandardError => e
@@ -331,6 +342,23 @@ module Koholint
       end
 
       def offered_candidates = Candidates.offered(@candidates, @candidate)
+
+      # The skills and the things on screen the last choose_skill prompt offered the model, for the trace; nothing when no prompt was sent.
+      def offered_skills(choice)
+        return [] unless @asked && @prompt
+
+        skill = choice.is_a?(Hash) ? choice[:skill].to_s : nil
+        things = @prompt[/^Things on screen you can interact with:\n((?:.+\n?)*)/, 1].to_s.lines.map(&:strip).reject(&:empty?).first(MENU_THINGS)
+        @skill_point.registry.names.map { |name| { id: "skill-#{name}", label: name.to_s, picked: name.to_s == skill } } +
+          things.each_with_index.map { |line, index| { id: "thing-#{index}", label: line.delete_prefix('- ')[0, MENU_LABEL] } }
+      end
+
+      # The nearest places with sides not crossed yet, as the whole-island sheet ranks them, bounded: what explore and the menu draw from.
+      def frontier_at(place)
+        far = @explore_log.hops(place)
+        @explore_log.sheet(place).reject { |entry| entry[:sides].empty? }.first(FRONTIER_SNAPSHOT)
+                    .map { |entry| { at: entry[:place], sides: entry[:sides].map { |side, _| side.to_s }, hops: far[entry[:place]] } }
+      end
 
       def update_objective(state, frame)
         current = @objectives.current
@@ -606,6 +634,8 @@ module Koholint
       end
 
       def cost_of(reply) = reply.respond_to?(:cost_usd) ? reply.cost_usd.to_f : 0.0
+
+      def ruled(result, rule) = result.merge(rule:)
 
     end
   end

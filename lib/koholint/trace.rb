@@ -35,7 +35,7 @@ module Koholint
     LABEL = ->(max) { ->(v) { v.is_a?(String) && v.length.between?(1, max) && !v.match?(/[[:cntrl:]]/) } }
     OPTIONAL = { perception: { not_ready_frames: ->(v) { v.is_a?(Integer) && v.positive? } },
                  decision: { prompt_sha: ->(v) { v.is_a?(String) && v.match?(/\A\h{64}\z/) }, image: ->(v) { [true, false].include?(v) },
-                              plan: ->(v) { v.is_a?(String) && v.length <= 200 && !v.match?(/[[:cntrl:]]/) }, autopilot: ->(v) { v == true },
+                              plan: ->(v) { v.is_a?(String) && v.length <= 200 && !v.match?(/[[:cntrl:]]/) }, autopilot: ->(v) { v == true }, rule: ->(v) { v.is_a?(String) && v.match?(/\A[a-z_]{1,40}\z/) },
                               puzzles_offered: ->(v) { v.is_a?(Array) && v.all? { |place| place.is_a?(Array) && place.size == 2 && place.all?(Integer) } },
                               puzzle_entry: lambda { |v|
                                 v.is_a?(Hash) && (place = v[:place] || v['place']).is_a?(Array) && place.size == 2 && place.all?(Integer) && (v[:texts] || v['texts']).to_s.match?(/\A\h{16}\z/)

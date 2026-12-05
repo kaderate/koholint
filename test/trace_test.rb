@@ -21,6 +21,14 @@ class TraceTest < Minitest::Test
     end
   end
 
+  def test_a_decision_rule_is_a_short_snake_case_id
+    with_path do |path|
+      fields = { decision_point: "choose_skill", input: {}, options: [], choice: {}, justification: "x", confidence: 1.0, agent: "delegated", latency_ms: 0, cost_usd: 0.0 }
+      assert_equal "zero_cap", Koholint::Trace.new(path).emit(:decision, frame: 1, **fields, rule: "zero_cap")["rule"]
+      assert_raises(Koholint::Trace::InvalidEvent) { Koholint::Trace.new(path).emit(:decision, frame: 2, **fields, rule: "Zero cap") }
+    end
+  end
+
   VISION_FIELDS = {
     screen: { place: [1, 2], terrain_hash: 'h', objects_hash: 'o', grid: [], static_sprites: [] },
     screen_changed: { place: [1, 2], cells: [] },

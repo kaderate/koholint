@@ -60,10 +60,14 @@ module Koholint
 
       def offered_candidates = @after.offered_candidates
 
+      def offered_skills(choice) = @after.offered_skills(choice)
+
+      def frontier_at(place) = @after.frontier_at(place)
+
       def decide(decision_point, state, context)
         return @after.decide(decision_point, state, context) if ready?(state)
 
-        { choice: boot_choice(state), justification: 'boot script', confidence: 1.0, agent: 'start_game' }
+        { choice: boot_choice(state), justification: 'boot script', confidence: 1.0, agent: 'start_game', rule: 'boot_script' }
       end
 
       private

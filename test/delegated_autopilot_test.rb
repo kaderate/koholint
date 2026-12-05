@@ -784,6 +784,27 @@ class DelegatedAutopilotTest < Minitest::Test
     assert_equal({ skill: 'wait', params: { frames: 120 } }, result[:choice], 'a harness explore that came back instantly escalates to the wait')
   end
 
+def test_a_harness_answer_names_its_rule_and_a_model_call_the_skills_and_things_it_was_offered
+  client = ScriptedClient.new(objective: new_place, default: explore)
+  p = autopiloted(client, autopilot: nil)
+  decide(p)
+  instant = outcome(:no_frontier, 0).merge(frames: 1, moved_cells: 0, cells_walked: 0)
+  result = p.decide(p.decision_point_for(state), state, { grid: })
+  assert_equal ['claude', nil], result.values_at(:agent, :rule)
+  menu = p.offered_skills(result[:choice])
+  assert_equal [{ id: 'skill-explore', label: 'explore', picked: true }], menu.select { |option| option[:picked] }
+  assert(menu.all? { |option| option[:id].start_with?('skill-', 'thing-') })
+  p.after_action(choice: result[:choice], outcome: instant, state:, frame: 200)
+  result = p.decide(p.decision_point_for(state), state, { grid: })
+  assert_equal ['delegated', 'zero_cap'], result.values_at(:agent, :rule)
+  assert_empty p.offered_skills(result[:choice]), 'no prompt, no menu'
+  p.instance_variable_get(:@explore_log).absorb({ from: { room: 163, map: 16 }, exits: [{ row: 0, col: 5, direction: :up, outcome: :left, to: [147, 16] }] })
+  frontier = p.frontier_at([163, 16])
+  assert_kind_of Array, frontier
+  assert_operator frontier.size, :<=, Koholint::Policies::Delegated::FRONTIER_SNAPSHOT
+  assert(frontier.all? { |entry| entry.keys == %i[at sides hops] && !entry[:sides].empty? })
+end
+
   def test_other_zero_frame_results_are_answered_after_three
     client = ScriptedClient.new(objective: new_place, default: walk)
     p = autopiloted(client, autopilot: nil)
