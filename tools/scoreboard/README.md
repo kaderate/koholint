@@ -33,7 +33,7 @@ Per run, each need of the needs ledger (flow-129) rebuilt from `trace.jsonl` wit
 
 ## funnel
 
-Every run folder under the runs roots, read by string scans of its trace (about 4 s for the 658 runs on the Mac on 2026-12-02). `funnel.json` (here, not in `data/`, which holds game facts) lists the stages in order; each has an `id`, a column `label`, a `kind` and a `source` (its provenance), and `Funnel.load` refuses the file with every error named. A stage is reached at the frame of its first matching event:
+Every run folder under the runs roots, read by string scans of its trace (about 4 s for the 658 runs on the Mac on 2026-12-02); the scan and the per-flow summary are `Koholint::Funnel` in `lib/koholint/funnel.rb`, which the viewer's census uses too. `funnel.json` (here, not in `data/`, which holds game facts) lists the stages in order; each has an `id`, a column `label`, a `kind` and a `source` (its provenance), and `Funnel.load` refuses the file with every error named. A stage is reached at the frame of its first matching event:
 
 | kind | fields | event |
 |---|---|---|

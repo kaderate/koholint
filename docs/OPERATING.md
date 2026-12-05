@@ -139,13 +139,16 @@ at the shown frame the place as its battleship label and room id (`C16 (242/0)`;
 `entrée inconnue` when no door is known, the model's own name in grey), the open objective with who set it (Harnais, Modèle · menu, Modèle), its lead and
 the model's long-term goal, the last play decision with who made it, the harness rule as `Koholint::Deciders` names it, its choice and cost, and the last
 paid call when older (a click jumps to the next decision), a progress row (instruments and dungeons shown as not measured, items with their gain frame,
-places, deaths, stuck events, stalls of 4000 frames without a new place, the model and harness shares of play frames), three lanes under the video
-(who set the objective, who chose the playing skill, mechanics) and a stall lane (when no run is being written in the watched folder, that is when its
-`run.lock` is free, it says "Aucune partie en direct" and offers the latest replayable run of the runs root and the Runs drawer), hearts, held items, the minimap with the trail, the approximate frontier (dashed exit sides of a seen screen toward a screen the run never saw;
-blocked exits and doors ignored) and the objective's target ringed, a
+places, deaths, stuck events, stalls of 4000 frames without a new place, the model and harness shares of play frames, and the stages of
+`tools/scoreboard/funnel.json` reached by then with their gap to the census median, `≤F` for an item only seen held), three lanes under the video
+(who set the objective, who chose the playing skill, mechanics; a click on a segment seeks there), a stall lane and a census lane (the median of each stage over
+the from-boot runs of the run's flow, or of the latest flow with 2 of them, min-max as a pale band, a stage fewer than 3 reference runs reached dotted and labelled `n=`; labels closer than 6 % of the strip share one; a live run reloads it each time its story grows) (when no run is being written in the watched folder, that is when its
+`run.lock` is free, it says "Aucune partie en direct" and offers the latest replayable run of the runs root and the Runs drawer), hearts, held items, the minimap with the trail, the approximate frontier (dashed exit sides of a seen screen toward a screen the run never saw, side exits only
+as said on screen: doors, caves and stairs not counted; blocked exits ignored; only the exits and the model's place names seen by the shown frame) and the objective's target ringed, a
 scrubber with place, item, death and stuck marks (dragging it freezes the screen on that place's capture; a replay seeks), and
 the objectives (consecutive attempts with one title folded into one line with ×N and the last outcome, a click unfolds
-them), dialogues (pieces of one text merged) and skills up to that frame; its header links to the run's trace on the
+them), dialogues (pieces of one text merged), skills and the cost per place (top 8 by dollars since the fork: dollars, frames, model/harness decisions, deaths; a
+click seeks to the first visit) up to that frame; its header links to the run's trace on the
 island, its lineage on the metro and its debug page (`/live` or `/run/<id>`; the top bar's Legacy menu opens `/atlas` and `/live`). **Métro** draws the lineages that reached a checkpoint of `data/checkpoints.json`, a
 first item gain or a new screen, against minutes of play: the furthest lineage as the main line, each fork leaving its
 parent at its fork frame, checkpoints and first gains as stations, deaths at line ends and +N for the forks that reached
@@ -154,12 +157,14 @@ items, Direct, trace on the island); the play button rolls Link along the main l
 processes running on the computer (`run`, `resume`, `fork`, `branch`, `watch`): type, run, flow, the last frame of its trace,
 frames per second between two refreshes, CPU, resident memory, elapsed time, a watcher's port, and Direct for a run of the
 runs root; it refreshes every 3 s while the screen is shown, reads ps, lsof (the run's `run.lock`) and the run folder, and
-never acts on a process. Three drawers open from the top bar:
+never acts on a process. Five drawers open from the top bar: **Stalls** (each stall of the run shown in Direct, the spans `scoreboard diagnose` lists:
+start and end, frames, dollars, model and harness decisions, the three harness rules that fired most, the screens; a click seeks to its start), **Tours**
+(the `lap.json` of each runs root, newest first, below), and
 **Runs** (the runs with a `summary.json`, searched by id, flow, tag, stop or star reason, starred only; a row opens Direct,
 ✎ stars it with a reason through `POST /star` and edits its notes through `POST /notes`), **Pistes** (every lead, open
 first then by importance, with its reading and where it was read) and **Personnes** (the texts read, by speaker or, without
 a name, by the screen they were heard on; one text read in several runs counts once). `/island.json`
-(which also carries the metro lines, leads and people) and `/story.json[?run=<id>]` feed it, each cached by trace mtime and size; the island is rebuilt at most every 30 s.
+(which also carries the metro lines, leads and people), `/story.json[?run=<id>]`, `/census.json[?run=<id>]` and `/laps.json` feed it, each cached by trace mtime and size; the island is rebuilt at most every 30 s.
 Each run's digest is also kept on disk in the first runs root's `.cache/digests/` (keyed by run path, so roots never collide) and the last island in `.cache/island.json`: `/island.json`
 answers with the last island at once and rebuilds a stale one in the background; with none yet it waits 2 s, then answers 202
 with `{ building, done, total }` and the page shows the progress and asks again; a page with no answer after 20 s offers to retry.
@@ -179,6 +184,22 @@ interiors and other places in a lane below, under the overworld screen they were
 `data/place_kinds.json`; visit order, exits taken, the current place, known cells, people and leads; a click shows
 that place's belief grid, and its screenshot at 3x with a checkbox that overlays the belief grid; places with a screenshot show it as their node); and, folded at the bottom, the run header with a
 notes box. The map, timeline and stats are derived from the trace and cached by the shown frame.
+
+### Laps (`lap.json`)
+
+A thread that runs a lap writes `lap.json` in its runs folder (`~/.capy/work/runs/<code>/lap.json`, beside its runs); the Tours drawer reads it from every runs
+root and the viewer computes each arm's numbers from the arm's trace (frames since the fork, dollars, new places, deaths, last funnel stage, model share of play
+decisions; `≤` marks a stage the fork inherited from its parent), never from the file. Fields: `pr` (`owner/repo#N`, or null before the PR exists), `criterion` (`file`, a path inside that folder, and `sha256`,
+its hash when the lap was set: the drawer says whether the file still matches), `arms` (a list of `run`, a run id, and `role`, such as `baseline` or
+`candidate`; optional `ref`), `verdict` (`open`, `adopted`, `rejected`, `inconclusive`, or another word); optional `lap`, `thread`, `hypothesis`, `report`.
+A file missing a field is listed with every error named.
+
+```json
+{ "lap": 28, "thread": "KOHO-235", "pr": "kaderate/koholint#164",
+  "criterion": { "file": "criterion.md", "sha256": "5f99…" },
+  "arms": [ { "run": "20261202-120000-a1b2", "role": "baseline" }, { "run": "20261202-120001-c3d4", "role": "candidate" } ],
+  "verdict": "open" }
+```
 
 ### Past runs
 

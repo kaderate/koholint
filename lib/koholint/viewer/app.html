@@ -131,6 +131,18 @@
   .lane i.model { background: var(--blue); } .lane i.model_menu { background: color-mix(in oklab, var(--blue) 50%, var(--soft)); } .lane i.harness { background: var(--warn); }
   .lane i.replacement { background: repeating-linear-gradient(45deg, var(--warn) 0 3px, var(--bad) 3px 6px); } .lane i.failed { background: var(--bad); }
   .lane i.stall { background: color-mix(in oklab, var(--bad) 35%, transparent); }
+  .lane i[data-seek] { cursor: pointer; }
+  .lane.census { overflow: visible; background: transparent; border-bottom: 1px dashed var(--line); border-radius: 0; }
+  .lane.census i.ghost { width: 2px; background: color-mix(in oklab, var(--mut) 60%, transparent); } .lane.census i.ghost.few { background: repeating-linear-gradient(var(--mut) 0 2px, transparent 2px 4px); opacity: .6; }
+  .lane.census i.span { height: 4px; top: 3px; background: color-mix(in oklab, var(--mut) 18%, transparent); }
+  .lane.census b { position: absolute; top: -1px; transform: translateX(3px); font-size: 9.5px; font-weight: 600; color: var(--mut); white-space: nowrap; }
+  .stage-ok { color: var(--acc); } .stage-late { color: var(--bad); }
+  .costs { display: grid; grid-template-columns: 1fr 52px 44px 54px; gap: 2px 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .costs .r { text-align: right; } .costs [data-seek] { cursor: pointer; } .costs [data-seek]:hover { text-decoration: underline; }
+  .srow { padding: 8px; border-radius: 10px; font-size: 13px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; } .srow:hover { background: var(--soft); }
+  .lap { padding: 10px 8px; border-bottom: 1px solid var(--line); font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+  .lap table { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; } .lap td, .lap th { padding: 2px 6px; text-align: right; } .lap td:first-child, .lap th:first-child { text-align: left; }
+  .lap pre { white-space: pre-wrap; font-size: 11.5px; background: var(--soft); padding: 6px; border-radius: 6px; max-height: 120px; overflow: auto; margin: 0; }
   .lane .cur { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
   .tline { position: relative; height: 54px; margin-top: 4px; }
   .tline .track { position: absolute; left: 0; right: 0; top: 26px; height: 6px; border-radius: 3px; background: var(--soft); }
@@ -140,7 +152,7 @@
   .tline input { position: absolute; left: 0; right: 0; top: 18px; width: 100%; margin: 0; opacity: 0; height: 22px; cursor: pointer; }
   .tline .knob { position: absolute; top: 20px; width: 18px; height: 18px; border-radius: 50%; background: var(--gb3); border: 3px solid var(--gb0); transform: translateX(-50%); pointer-events: none; }
   .trow { display: flex; align-items: center; gap: 12px; }
-  .cols { display: grid; grid-template-columns: 1.1fr 1.3fr .8fr; gap: 14px; }
+  .cols { display: grid; grid-template-columns: 1.1fr 1.3fr .8fr 1.1fr; gap: 14px; }
   .cols h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .1em; color: var(--mut); text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
   .list { display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow: auto; font-size: 13px; }
   .ob { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: start; }
@@ -243,6 +255,8 @@
   <div class="chips" id="chips"></div>
   <button type="button" class="tool" data-drawer="runs" title="Runs" aria-pressed="false"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h10M3 8h10M3 12h6"></path></svg></button>
   <button type="button" class="tool" data-drawer="leads" title="Pistes" aria-pressed="false"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 2h8v12l-4-3-4 3z"></path></svg></button>
+  <button type="button" class="tool" data-drawer="stalls" title="Stalls" aria-pressed="false"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3v10M11 3v10"></path></svg></button>
+  <button type="button" class="tool" data-drawer="tours" title="Tours" aria-pressed="false"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8a5 5 0 1 1-2-4M13 2v3h-3"></path></svg></button>
   <button type="button" class="tool" data-drawer="people" title="Personnes" aria-pressed="false"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="5.5" r="2.5"></circle><path d="M3 14c.5-3 2.5-4.5 5-4.5s4.5 1.5 5 4.5"></path></svg></button>
   <details class="legacy" id="legacy"><summary class="xbtn">Legacy</summary><div class="menu"><a href="/atlas">Atlas</a><a href="/live">Live</a></div></details>
   <button type="button" class="tool" id="sound" title="Son"></button>
@@ -286,14 +300,45 @@
   }
   function openObjective(objectives) { const open = latestObjectives(objectives).filter(function (o) { return o[1] === 'started'; }); return open.length ? open[open.length - 1] : null; }
   function visitedScreens(trail, places, frame) { return new Set(upto(trail, frame).map(function (r) { return r[1]; }).filter(function (l) { return places[l] && places[l].grid; })); }
-  function frontier(labels, places) {
+  function frontier(labels, places, frame) {
     const out = [];
     labels.forEach(function (l) {
       const p = places[l]; if (!p || !p.grid) return;
-      p.exits.forEach(function (side) { const room = p.id[0] + STEP[side]; if (room < 0 || room > 255 || (STEP[side] * STEP[side] === 1 && Math.floor(room / 16) !== Math.floor(p.id[0] / 16))) return; if (!labels.has(lbl(room))) out.push([l, side]); });
+      Object.keys(p.exits).filter(function (side) { return frame == null || p.exits[side] <= frame; }).forEach(function (side) { const room = p.id[0] + STEP[side]; if (room < 0 || room > 255 || (STEP[side] * STEP[side] === 1 && Math.floor(room / 16) !== Math.floor(p.id[0] / 16))) return; if (!labels.has(lbl(room))) out.push([l, side]); });
     });
     return out;
   }
+  function saidAt(place, frame) { const row = place && place.said ? at(place.said, frame) : null; return row ? row[1] : null; }
+  function placeCosts(decisions, trail, marks, fork, frame) {
+    const out = {}, row = function (l) { return out[l] = out[l] || { label: l, usd: 0, frames: 0, model: 0, harness: 0, deaths: 0, first: null }; };
+    trail.forEach(function (r, k) { const a = Math.max(r[0], fork), b = Math.min(k + 1 < trail.length ? trail[k + 1][0] : frame, frame); if (b <= a) return; const p = row(r[1]); p.frames += b - a; if (p.first == null) p.first = a; });
+    decisions.forEach(function (d) { if (d[0] > frame || d[7] == null) return; const p = row(d[7]); p.usd += d[6]; if (d[1] === 'model') p.model++; else if (d[1] === 'harness' || d[1] === 'replacement') p.harness++; });
+    marks.forEach(function (m) { if (m[1] === 'death' && m[0] <= frame && m[2] != null) row(m[2]).deaths++; });
+    return Object.values(out).sort(function (a, b) { return b.usd - a.usd || b.frames - a.frames; });
+  }
+  function stallRows(marks, decisions, trail) {
+    return marks.filter(function (m) { return m[1] === 'stall'; }).map(function (m) {
+      const ds = decisions.filter(function (d) { return d[0] >= m[0] && d[0] <= m[2]; }), rules = {};
+      ds.forEach(function (d) { if (d[1] === 'harness' && d[2]) rules[d[2]] = (rules[d[2]] || 0) + 1; });
+      const start = at(trail, m[0]), screens = (start ? [start[1]] : []).concat(trail.filter(function (r) { return r[0] > m[0] && r[0] < m[2]; }).map(function (r) { return r[1]; }));
+      return { from: m[0], to: m[2], frames: m[2] - m[0], usd: Math.round(ds.reduce(function (a, d) { return a + d[6]; }, 0) * 100) / 100,
+        model: ds.filter(function (d) { return d[1] === 'model'; }).length, harness: ds.filter(function (d) { return d[1] === 'harness'; }).length,
+        rules: Object.entries(rules).sort(function (a, b) { return b[1] - a[1] || (a[0] < b[0] ? -1 : 1); }).slice(0, 3), screens: Array.from(new Set(screens)) };
+    }).sort(function (a, b) { return b.usd - a.usd || b.frames - a.frames; });
+  }
+  function stageCells(census, frame) {
+    return census.stages.filter(function (s) { return !s.na; }).map(function (s) {
+      const done = s.frame != null && s.frame <= frame;
+      return { label: s.label, done: done, frame: done ? s.frame : null, bound: done && s.bound, median: s.median, delta: done && s.median != null && !s.bound ? s.frame - s.median : null };
+    });
+  }
+  function ghostLabels(stages, f0, f1) {
+    const out = [];
+    stages.slice().sort(function (a, b) { return a.median - b.median; }).forEach(function (c) { const name = c.label + (c.reached != null && c.reached < 3 ? ' (n=' + c.reached + ')' : ''), last = out[out.length - 1]; if (last && (c.median - last[2]) / (f1 - f0) < 0.06) { last[1] += ' · ' + name; last[2] = c.median; } else out.push([c.median, name, c.median]); });
+    return out.map(function (g) { return [g[0], g[1]]; });
+  }
+  function censusDue(old, now, census) { return !census || !old || old.run !== now.run || now.end > old.end; }
+  function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '±') + (Math.abs(n) >= 1000 ? (Math.abs(n) / 1000).toFixed(1).replace('.', ',') + ' k' : Math.abs(n)) + ' f'; }
   // pure:end
 
   const $ = function (id) { return document.getElementById(id); };
@@ -303,7 +348,7 @@
   const state = { view: 'ile', sel: null, day: null, sound: false, run: null, frame: null, scrub: null, drawer: null, q: '', starOnly: false, runsAt: null, more: null, msel: null, trail: null };
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
   const save = function () { try { localStorage.setItem(KEY, JSON.stringify({ view: state.view, sound: state.sound, q: state.q, starOnly: state.starOnly })); } catch (e) { } };
-  let island = null, P = {}, grid = [], days = [], story = null, replay = null, spritePos = null, runs = null, trailStory = null, train = null, trainTimer = null;
+  let island = null, P = {}, grid = [], days = [], story = null, replay = null, spritePos = null, runs = null, trailStory = null, train = null, trainTimer = null, census = null, laps = null, lapsGen = 0;
   const expanded = new Set();
 
   function nodes(kids) { return [].concat(kids).flat(Infinity).filter(function (k) { return k != null && k !== false && k !== ''; }).map(function (k) { return k.nodeType ? k : document.createTextNode(String(k)); }); }
@@ -445,7 +490,7 @@
       built = st.run + '|' + f1; Object.keys(shown).forEach(function (k) { delete shown[k]; });
       fill('direct', [h('div', { class: 'runhead', id: 'dhead' }),
         h('div', { class: 'top' }, h('div', { class: 'stage' }, h('img', { class: 'screen px', id: 'screen', alt: '' }), h('div', { class: 'hud', id: 'dhud' })),
-          h('div', { class: 'rcol' }, h('div', { style: 'display:flex;gap:12px;align-items:stretch' }, h('div', { class: 'card pcard', id: 'dplace', style: 'flex:1;flex-direction:column;align-items:flex-start;justify-content:center' }), h('div', { class: 'cmini', id: 'dmini' })),
+          h('div', { class: 'rcol' }, h('div', { style: 'display:flex;gap:12px;align-items:stretch' }, h('div', { class: 'card pcard', id: 'dplace', style: 'flex:1;flex-direction:column;align-items:flex-start;justify-content:center' }), h('div', { style: 'display:flex;flex-direction:column;gap:4px;width:190px' }, h('div', { class: 'cmini', id: 'dmini' }), h('small', { class: 'mut', style: 'font-size:10.5px;line-height:1.25', text: '┆ côté de sortie vers un écran jamais vu ; portes, grottes et escaliers non comptés' }))),
             h('div', { class: 'card dcard', id: 'dgoal' }), h('div', { class: 'card dcard', id: 'ddec' }))),
         h('div', { class: 'card prog', id: 'dprog' }), h('div', { class: 'lanes', id: 'dlanes' }),
         h('div', { class: 'trow' }, h('button', { type: 'button', class: 'round', id: 'playD', 'aria-label': 'lecture' }),
@@ -453,7 +498,8 @@
           h('span', { class: 'mut num', style: 'width:90px;text-align:right', text: kf(f0) + '→' + kf(f1) })),
         h('div', { class: 'cols' }, h('div', { class: 'card' }, h('h3', null, star(13), ' Objectifs'), h('div', { class: 'list', id: 'dobj' })),
           h('div', { class: 'card' }, h('h3', { text: 'Dialogues' }), h('div', { class: 'list', id: 'ddl' })),
-          h('div', { class: 'card' }, h('h3', { text: 'Compétences' }), h('div', { class: 'list', id: 'dsk' })))]);
+          h('div', { class: 'card' }, h('h3', { text: 'Compétences' }), h('div', { class: 'list', id: 'dsk' })),
+          h('div', { class: 'card' }, h('h3', { text: 'Coût par lieu' }), h('div', { class: 'costs', id: 'dcost' })))]);
       refreshScreen(true);
     }
     const f = Math.max(f0, Math.min(f1, shownFrame()));
@@ -466,7 +512,7 @@
     const latest = latestObjectives(upto(st.objectives, f)); const obj = openObjective(upto(st.objectives, f));
     const goal = at(st.goals, f); const target = obj && obj[7];
     const decs = upto(st.decisions, f), dec = decs[decs.length - 1]; let paid = null; for (let k = decs.length - 1; k >= 0 && !paid; k--) if (decs[k][6] > 0) paid = decs[k];
-    const seenL = new Set(upto(st.trail, f).map(function (r) { return r[1]; })); const visited = visitedScreens(st.trail, st.places, f), front = frontier(visited, st.places);
+    const seenL = new Set(upto(st.trail, f).map(function (r) { return r[1]; })); const visited = visitedScreens(st.trail, st.places, f), front = frontier(visited, st.places, f);
     const pos = function (x) { return ((x - f0) / (f1 - f0) * 100).toFixed(2) + '%'; };
     const obIco = function (o) { return o === 'achieved' ? h('span', { style: 'color:var(--acc)', text: '✓' }) : o === 'failed' || o === 'abandoned' ? h('span', { style: 'color:var(--bad)', text: '✗' }) : h('span', { style: 'color:var(--warn)', text: '●' }); };
     const sk = tally(st.skills, f).slice(0, 7); const skMax = Math.max.apply(null, [1].concat(sk.map(function (e) { return e[1]; })));
@@ -498,7 +544,8 @@
         dec[5] && h('q', { text: dec[5] }),
         paid && paid !== dec && h('div', { class: 'paid' }, 'dernier appel payé : f ' + paid[0] + ' · ' + (WHO[paid[1]] || paid[1]) + ' · ' + paid[4] + ' · ' + paid[6].toFixed(3) + ' $', paid[5] && h('div', null, h('q', { text: paid[5] })))];
     });
-    put('dprog', [f, seenL.size, held.length], function () {
+    const stages = census ? stageCells(census, f) : null;
+    put('dprog', [f, seenL.size, held.length, stages], function () {
       const gained = {}; upto(st.held, f).forEach(function (r) { r[1].forEach(function (id) { if (gained[id] == null) gained[id] = r[0]; }); });
       const share = {}; st.lanes.decision.forEach(function (g) { const d = Math.min(g[1], f) - g[0]; if (d > 0) share[g[2]] = (share[g[2]] || 0) + d; });
       const played = Object.values(share).reduce(function (a, b) { return a + b; }, 0);
@@ -509,19 +556,30 @@
         h('span', null, 'objets', Object.keys(gained).length ? Object.keys(gained).map(function (id) { return [itemIco(+id, 18), h('span', { class: 'mut num', text: kf(gained[id]) })]; }) : h('span', { class: 'mut', text: 'aucun' })),
         h('span', { text: 'lieux ' + seenL.size + ' (dont ' + count('place') + ' nouveaux depuis le fork)' }),
         h('span', { text: count('death') + ' morts · ' + count('stuck') + ' blocages · ' + count('stall') + ' stalls' }),
-        played > 0 && h('span', { title: 'part des frames de jeu depuis le fork (pages et attentes exclues)', text: 'jeu : modèle ' + Math.round(100 * (share.model || 0) / played) + ' % · harnais ' + Math.round(100 * (share.harness || 0) / played) + ' %' })];
+        played > 0 && h('span', { title: 'part des frames de jeu depuis le fork (pages et attentes exclues)', text: 'jeu : modèle ' + Math.round(100 * (share.model || 0) / played) + ' % · harnais ' + Math.round(100 * (share.harness || 0) / played) + ' %' }),
+        stages && h('span', { style: 'flex-basis:100%;flex-wrap:wrap' }, h('span', { class: 'mut', title: 'étapes de tools/scoreboard/funnel.json ; médiane des runs depuis zéro de ' + (census.flow || 'aucun flow') + ' (' + census.runs + ' runs)', text: 'étapes' + (census.flow ? ' vs médiane ' + census.flow + (census.flow !== census.own_flow ? ' (réf.)' : '') : ' (pas de référence)') }),
+          stages.map(function (c) { return c.done ? h('span', { class: c.delta == null ? 'stage-ok' : c.delta <= 0 ? 'stage-ok' : 'stage-late', title: c.bound ? 'tenu au plus tard à ' + c.frame + ' : borne, pas un gain tracé' : c.median != null ? 'médiane ' + c.median : 'aucune run de référence ne l\'atteint', text: '✓' + c.label + ' ' + (c.bound ? '≤' : '') + kf(c.frame) + (c.delta != null ? ' (' + signed(c.delta) + ')' : '') }) : h('span', { class: 'mut', title: c.median != null ? 'médiane ' + c.median : 'aucune run de référence ne l\'atteint', text: '·' + c.label }); }))];
     });
-    put('dlanes', [st.run, f0, f1, !!island], function () {
-      const seg = function (g, extra) { return h('i', { class: g[2], style: 'left:' + pos(g[0]) + ';width:' + ((g[1] - g[0]) / (f1 - f0) * 100).toFixed(3) + '%', title: kf(g[0]) + '→' + kf(g[1]) + ' · ' + (extra || ((WHO[g[2]] || g[2]) + (g[3] ? ' · ' + g[3] : ''))) }); };
-      const lane = function (name, title, segs) { return [h('span', { text: name, title: title }), h('div', { class: 'lane' }, segs, h('span', { class: 'cur' })), h('span')]; };
+    put('dlanes', [st.run, f0, f1, !!island, census && census.flow], function () {
+      const seg = function (g, extra) { return h('i', { class: g[2], 'data-seek': g[0], style: 'left:' + pos(g[0]) + ';width:' + ((g[1] - g[0]) / (f1 - f0) * 100).toFixed(3) + '%', title: kf(g[0]) + '→' + kf(g[1]) + ' · ' + (extra || ((WHO[g[2]] || g[2]) + (g[3] ? ' · ' + g[3] : ''))) }); };
+      const lane = function (name, title, segs, cls) { return [h('span', { text: name, title: title }), h('div', { class: 'lane' + (cls ? ' ' + cls : '') }, segs, h('span', { class: 'cur' })), h('span')]; };
+      const inside = function (x) { return x != null && x >= f0 && x <= f1; };
+      const ghosts = census && census.flow ? census.stages.filter(function (c) { return !c.na && inside(c.median); }).map(function (c) {
+        const tip = c.label + ' : médiane ' + c.median + ' (' + c.reached + '/' + census.runs + ' runs, ' + c.min + '–' + c.max + ') · ' + census.flow;
+        return [c.min != null && c.max > c.min && h('i', { class: 'span', style: 'left:' + pos(Math.max(f0, c.min)) + ';width:' + ((Math.min(f1, c.max) - Math.max(f0, c.min)) / (f1 - f0) * 100).toFixed(3) + '%', title: tip }),
+          h('i', { class: 'ghost' + (c.reached < 3 ? ' few' : ''), style: 'left:' + pos(c.median), title: tip })];
+      }) : [];
+      if (census && census.flow) ghostLabels(census.stages.filter(function (c) { return !c.na && inside(c.median); }), f0, f1).forEach(function (g) { ghosts.push(h('b', { style: 'left:' + pos(g[0]), text: g[1] })); });
+      if (census && census.flow && !ghosts.length) ghosts.push(h('b', { style: 'left:0', text: 'aucune médiane entre ' + kf(f0) + ' et ' + kf(f1) + (st.parent ? ' : celles de ' + census.flow + ' tombent avant le fork' : '') }));
       return [lane('strat.', 'qui a posé l\'objectif ouvert', st.lanes.strategy.map(function (g) { return seg(g); })),
         lane('décis.', 'qui a choisi la compétence en cours', st.lanes.decision.map(function (g) { return seg(g); })),
         lane('méca.', 'pages de dialogue, attentes, script de démarrage', st.lanes.mechanic.map(function (g) { return seg(g, 'mécanique'); })),
-        lane('stalls', 'au moins 4 000 frames sans lieu nouveau', st.marks.filter(function (m) { return m[1] === 'stall'; }).map(function (m) { return seg([m[0], m[2], 'stall'], 'stall de ' + kf(m[2] - m[0]) + ' f'); }))];
+        lane('stalls', 'au moins 4 000 frames sans lieu nouveau', st.marks.filter(function (m) { return m[1] === 'stall'; }).map(function (m) { return seg([m[0], m[2], 'stall'], 'stall de ' + kf(m[2] - m[0]) + ' f'); })),
+        census && census.flow ? lane('census', 'médianes des étapes du funnel, runs depuis zéro de ' + census.flow + ' (' + census.runs + ' runs) ; bande pâle : min–max', ghosts, 'census') : []];
     });
     document.querySelectorAll('#dlanes .cur').forEach(function (el) { el.style.left = pos(f); });
-    put('dplace', [placeL, place && place.visits, !!st.places[placeL]], function () {
-      const said = st.places[placeL] && st.places[placeL].said;
+    const said = saidAt(st.places[placeL], f);
+    put('dplace', [placeL, place && place.visits, !!st.places[placeL], said], function () {
       return [h('span', { class: 'big', style: 'font-size:22px', text: cap(placeTitle(placeL, st.places, place && place.opens_from)) || '?' }), said && h('span', { class: 'mut', text: 'dit « ' + said + ' »' }), h('span', { class: 'ents' }, place && [['people', 'personnes'], ['enemies', 'ennemis'], ['creatures', 'créatures']].map(function (k) { return place.seen[k[0]] ? h('span', { text: place.seen[k[0]] + ' ' + k[1] }) : null; }), place && h('span', { text: place.visits + '×' }))];
     });
     put('dmini', [here, trail.size, visited.size, grid.length, front.length, target], function () {
@@ -543,6 +601,13 @@
       });
     });
     put('ddl', [dl.length, dl.length && dl[0].frame, dl.length && dl[0].text], function () { return dl.length ? dl.map(function (d) { return h('div', { class: 'dl' }, h('small', { text: cap(d.speaker || placeName(d.place, P[d.place])) + ' · ' + kf(d.frame) }), d.text); }) : h('span', { class: 'mut', text: 'Aucun texte lu' }); });
+    const costs = placeCosts(st.decisions, st.trail, st.marks, f0, f).slice(0, 8);
+    put('dcost', costs, function () {
+      if (!costs.length) return h('span', { class: 'mut', text: 'Rien depuis le fork' });
+      return [h('span', { class: 'mut', text: 'lieu' }), h('span', { class: 'mut r', text: '$' }), h('span', { class: 'mut r', text: 'f' }), h('span', { class: 'mut r', title: 'décisions modèle / harnais', text: 'M/H' }),
+        costs.map(function (c) { return [h('span', { 'data-seek': c.first, title: 'premier passage depuis le fork : ' + c.first + (c.deaths ? ' · ' + c.deaths + ' morts' : ''), text: placeTitle(c.label, st.places) + (c.deaths ? ' ☠' + c.deaths : '') }),
+          h('span', { class: 'r', text: c.usd.toFixed(2) }), h('span', { class: 'r', text: kf(c.frames) }), h('span', { class: 'r', text: c.model + '/' + c.harness })]; })];
+    });
     put('dsk', sk, function () { return sk.map(function (e) { return h('div', { class: 'bar' }, h('span', { text: e[0] }), h('i', { style: 'width:' + (100 * e[1] / skMax) + '%' }), h('span', { class: 'mut num', text: e[1] })); }); });
   }
 
@@ -611,9 +676,15 @@
       })))]);
   }
   function loadStory() {
-    return json('/story.json' + (state.run ? '?run=' + encodeURIComponent(state.run) : '')).then(function (data) { story = data; if (state.view === 'direct') direct(); })
+    return json('/story.json' + (state.run ? '?run=' + encodeURIComponent(state.run) : '')).then(function (data) { const reload = censusDue(story, data, census); story = data; if (reload) loadCensus(); if (state.view === 'direct') direct(); })
       .catch(function () { built = null; fill('direct', empty('Pas de run à suivre', 'Lancez watch sur une run, ou ouvrez-en une depuis l\'historique')); });
   }
+  function loadCensus() {
+    const run = story && story.run;
+    if (census && census.run !== run) census = null;
+    return json('/census.json' + (state.run ? '?run=' + encodeURIComponent(state.run) : '')).then(function (data) { if (!story || story.run !== run) return; census = data; census.run = run; if (state.view === 'direct') direct(); if (state.drawer === 'stalls') drawer(); }).catch(function () { });
+  }
+  function loadLaps() { return json('/laps.json').then(function (rows) { laps = rows; lapsGen++; drawer(); }).catch(function (e) { laps = { error: String(e.message) }; lapsGen++; drawer(); }); }
   let polling = false;
   function poll() {
     if (polling || document.hidden || state.view !== 'direct' || (!state.run && (!liveInfo || !liveInfo.live))) return;
@@ -709,12 +780,12 @@
     $('scrim').classList.toggle('on', !!d); $('drawer').classList.toggle('on', !!d);
     document.querySelectorAll('header .tool[data-drawer]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.drawer === d)); });
     if (!d) { drawn = null; drawnKind = null; return; }
-    const key = d === 'runs' ? JSON.stringify([d, state.q, state.starOnly, state.runsAt, state.more, runsGen, islandGen]) : d + '|' + islandGen;
+    const key = d === 'runs' ? JSON.stringify([d, state.q, state.starOnly, state.runsAt, state.more, runsGen, islandGen]) : d === 'stalls' ? [d, story && story.run, story && story.end, islandGen].join('|') : d === 'tours' ? d + '|' + lapsGen : d + '|' + islandGen;
     if (drawn === key) return;
     const focus = document.activeElement, body = document.querySelector('#drawer .body');
     if (body && focus && body.contains(focus) && /^(INPUT|TEXTAREA)$/.test(focus.tagName)) return;
     const scroll = body && drawnKind === d ? body.scrollTop : 0;
-    if (d === 'runs') runsDrawer(drawn && drawn.indexOf('["runs"') === 0); else if (d === 'leads') leadsDrawer(); else peopleDrawer();
+    if (d === 'runs') runsDrawer(drawn && drawn.indexOf('["runs"') === 0); else if (d === 'leads') leadsDrawer(); else if (d === 'stalls') stallsDrawer(); else if (d === 'tours') toursDrawer(); else peopleDrawer();
     const after = document.querySelector('#drawer .body'); if (after) after.scrollTop = scroll;
     drawn = key; drawnKind = d;
   }
@@ -754,6 +825,40 @@
           h('span', null, h('q', { text: l.quote }), l.importance === 'high' && h('b', { style: 'color:var(--warn)', text: ' !' }), l.claim && h('div', { class: 'mut', style: 'font-size:12px', text: l.claim })),
           l.place ? h('span', { class: go ? 'linkish' : 'mut', 'data-sel': go ? l.screen : null, text: placeName(l.place, P[l.place]) }) : h('span')); }) : h('p', { class: 'mut', style: 'padding:12px', text: 'Aucune piste lue' }))]);
   }
+  function stallsDrawer() {
+    if (!story) return fill('drawer', [h('div', { class: 'h' }, h('b', { text: 'Stalls' })), h('div', { class: 'body' }, h('p', { class: 'mut', style: 'padding:12px', text: 'Ouvrez une run dans Direct' }))]);
+    const rows = stallRows(story.marks, story.decisions, story.trail);
+    fill('drawer', [h('div', { class: 'h' }, h('b', { text: 'Stalls' }), h('span', { class: 'mut', text: short(story.run) + ' · ' + rows.length + ' de 4 000 f ou plus sans lieu nouveau' })),
+      h('div', { class: 'body' }, rows.length ? rows.map(function (r) {
+        return h('div', { class: 'srow', 'data-seek': r.from, role: 'button', tabindex: 0 },
+          h('span', null, h('b', { text: kf(r.from) + '→' + kf(r.to) }), h('span', { class: 'mut', text: ' · ' + kf(r.frames) + ' f · ' + r.usd.toFixed(2) + ' $ · modèle ' + r.model + ' · harnais ' + r.harness })),
+          r.rules.length ? h('span', { class: 'mut', text: 'règles : ' + r.rules.map(function (x) { return x[0] + ' ×' + x[1]; }).join(', ') }) : null,
+          h('span', { class: 'mut', text: 'écrans : ' + r.screens.map(function (l) { return placeId(l, story.places); }).join(' ') }));
+      }) : h('p', { class: 'mut', style: 'padding:12px', text: 'Aucun stall dans cette run' }))]);
+  }
+  const VERDICT = { adopted: 'adopté', rejected: 'rejeté', open: 'en cours', inconclusive: 'non concluant' };
+  function toursDrawer() {
+    if (!laps) return fill('drawer', [h('div', { class: 'h' }, h('b', { text: 'Tours' })), h('div', { class: 'body' }, h('p', { class: 'mut', style: 'padding:12px', text: 'Lecture des lap.json…' }))]);
+    if (laps.error) return fill('drawer', [h('div', { class: 'h' }, h('b', { text: 'Tours' })), h('div', { class: 'body' }, h('p', { class: 'mut', style: 'padding:12px', text: 'Indisponible : ' + laps.error }))]);
+    fill('drawer', [h('div', { class: 'h' }, h('b', { text: 'Tours' }), h('span', { class: 'mut', text: laps.length + ' lap.json dans les dossiers de runs' })),
+      h('div', { class: 'body' }, laps.length ? laps.map(function (l) {
+        if (l.errors.length) return h('div', { class: 'lap' }, h('b', { text: l.folder }), h('span', { style: 'color:var(--bad)', text: 'lap.json refusé : ' + l.errors.join(' ; ') }));
+        const c = l.criterion;
+        return h('div', { class: 'lap' },
+          h('span', null, h('b', { text: (l.lap != null ? 'Tour ' + l.lap + ' · ' : '') + (l.thread || l.folder) }), l.pr && h('span', { class: 'mut', text: ' · ' + l.pr.replace('kaderate/', '') }), h('span', { class: 'tag', style: 'margin-left:8px', text: VERDICT[l.verdict] || l.verdict })),
+          l.hypothesis && h('q', { text: l.hypothesis }),
+          h('span', { class: 'mut', title: c.sha256, text: 'critère : ' + c.file + ' · ' + (!c.found ? 'fichier absent' : c.matches ? 'sha256 conforme' : 'sha256 différent : le critère a changé') }),
+          c.found && h('pre', { text: c.text }),
+          h('table', null, h('thead', null, h('tr', null, [['bras', 'rôle et run'], ['f', 'frames depuis le fork'], ['$', 'dollars du bras'], ['nouv.', 'lieux nouveaux'], ['☠', 'morts'], ['étape', 'dernière étape du funnel atteinte'], ['M', 'part des décisions de jeu du modèle']].map(function (x) { return h('th', { title: x[1], text: x[0] }); }))),
+            h('tbody', null, l.arms.map(function (a) {
+              if (!a.found) return h('tr', null, h('td', { text: a.role + ' ' + short(a.run) }), h('td', { colspan: 6, class: 'mut', text: 'run introuvable sous les dossiers de runs' }));
+              return h('tr', { 'data-direct': a.run, style: 'cursor:pointer', title: a.run + (a.ref ? ' · ' + a.ref : '') + (a.parent ? ' · fork de ' + short(a.parent.id) + '@' + a.parent.frame : '') },
+                h('td', null, a.role, h('div', { class: 'mut', text: short(a.run) })), h('td', { text: kf(a.frames) }), h('td', { text: a.usd.toFixed(2) }), h('td', { text: a.new_places }), h('td', { text: a.deaths }),
+                h('td', { title: a.stage && a.stage.inherited ? 'atteinte avant le fork, héritée du parent' : null, text: a.stage ? (a.stage.inherited ? '≤' : '') + a.stage.label + ' ' + kf(a.stage.frame) : '—' }), h('td', { text: a.model_share == null ? '—' : a.model_share + ' %' }));
+            }))),
+          l.report && h('span', { class: 'mut', text: 'rapport : ' + l.report }));
+      }) : h('p', { class: 'mut', style: 'padding:12px', text: 'Aucun lap.json : un thread qui lance un tour l\'écrit dans son dossier de runs' }))]);
+  }
   function peopleDrawer() {
     const ps = island ? island.people : [];
     fill('drawer', [h('div', { class: 'h' }, h('b', { text: 'Personnes' }), h('span', { class: 'mut', text: ps.length + ' voix' })),
@@ -781,7 +886,7 @@
   function render() { chips(); ({ ile: ile, direct: direct, metro: metro, machines: machines })[state.view](); drawer(); }
   function stopReplay() { clearInterval(replay); replay = null; spritePos = null; }
   function control(query) { return json('/control?run=' + encodeURIComponent(state.run) + '&' + query).then(function (c) { controls = c; direct(); }); }
-  function openDrawer(d) { state.drawer = d; if (d === 'runs') loadRuns(); drawer(); }
+  function openDrawer(d) { state.drawer = d; if (d === 'runs') loadRuns(); if (d === 'tours') loadLaps(); drawer(); }
   function showTrail(run) {
     state.trail = run; state.sel = null; state.drawer = null; trailStory = null; stopReplay();
     json('/story.json?run=' + encodeURIComponent(run)).then(function (data) { trailStory = data; if (state.view === 'ile') ile(); }).catch(function () { });
@@ -805,6 +910,9 @@
       return post('/notes', id, { text: text }).then(function () { notesOf[id] = text; if (drafts[id]) delete drafts[id].notes; const m = $('moreMsg'); if (m) m.textContent = 'Enregistré'; }).catch(function (err) { const m = $('moreMsg'); if (m) m.textContent = err.message; }); }
     const ra = t.closest('[data-runs-at]'); if (ra) { state.runsAt = ra.dataset.runsAt; state.q = ''; return openDrawer('runs'); }
     const dg = t.closest('[data-direct]'); if (dg && !t.closest('input, textarea')) { stopReplay(); state.drawer = null; drawer(); location.hash = '#direct/' + encodeURIComponent(dg.dataset.direct); return; }
+    const sk = t.closest('[data-seek]'); if (sk && story) { const f = +sk.dataset.seek; if (state.drawer) { state.drawer = null; drawer(); } if (state.view !== 'direct') go('direct');
+      if (!state.run) { state.scrub = f; return direct(); }
+      state.scrub = f; direct(); return control('seek=' + f + '&pause=1').then(function () { state.scrub = null; direct(); }); }
     const tg = t.closest('[data-trail]'); if (tg) return showTrail(tg.dataset.trail);
     if (t.closest('#untrail')) { state.trail = null; trailStory = null; return render(); }
     const lg = t.closest('[data-lineage]'); if (lg) { state.msel = lg.dataset.lineage; return go('metro'); }

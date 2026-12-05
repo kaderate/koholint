@@ -70,15 +70,20 @@ module Koholint
             respawn = false
             current = label
             story[:trail] << [frame, label]
-            next if seen[label] || frame < fork
+            next if seen[label]
 
             seen[label] = true
-            story[:marks] << [frame, 'place', label]
+            story[:marks] << [frame, 'place', label] unless frame < fork
           when 'place_card'
             next unless event['place'].is_a?(Array) && event['exits'].is_a?(Hash)
 
             known = places[Atlas.label(event['place'])] ||= place_info(event['place'])
-            known[:exits] |= event['exits'].keys & SIDES.keys
+            (event['exits'].keys & SIDES.keys).each { |side| known[:exits][side] ||= frame }
+          when 'place_name'
+            next unless event['place'].is_a?(Array) && event['name'].is_a?(String)
+
+            known = places[Atlas.label(event['place'])] ||= place_info(event['place'])
+            known[:said] << [frame, event['name']]
           when 'decision'
             moves << [frame, *Deciders.of(event)] if frame >= fork
             decision(story, event, frame, current) if frame >= fork
@@ -102,16 +107,17 @@ module Koholint
           end
         end
         names(places, Summary.read_json(File.join(run_dir, 'world.json'))['places'])
-        stalls(story, seen_before: story[:trail].count { |row| row[0] < fork })
+        stalls(story, seen_before: story[:trail].select { |row| row[0] < fork }.map(&:last).uniq.size)
         story.merge(places: places.transform_values { |info| info.except(:label) }, lanes: lanes(story, moves), progress: progress,
                     dialogues: merged(Dialogues.from_events(events)))
       end
 
       def place_info(place)
-        { label: Atlas.label(place), id: place, grid: PlaceKinds.grid?(place), kind: PlaceKinds.kind(place), door: nil, exits: [] }
+        { label: Atlas.label(place), id: place, grid: PlaceKinds.grid?(place), kind: PlaceKinds.kind(place), door: nil, exits: {}, said: [] }
       end
 
-      # The name the model gave a place in world.json, shown as its words and never as the title.
+      # The names the model gave a place, as [frame, name], shown as its words and never as the title. A trace without place_name events
+      # falls back on world.json, whose name has no frame.
       def names(places, world)
         return unless world.is_a?(Hash)
 
@@ -119,7 +125,7 @@ module Koholint
           next unless entry.is_a?(Hash) && entry['place'].is_a?(Array) && entry['name'].is_a?(String)
 
           known = places[Atlas.label(entry['place'])]
-          known[:said] = entry['name'] if known
+          known[:said] = [[0, entry['name']]] if known && known[:said].empty?
         end
       end
 

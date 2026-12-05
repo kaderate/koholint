@@ -65,6 +65,7 @@ class StoryTest < Minitest::Test
                 { type: 'objective', frame: 70, id: 'obj-1', status: 'achieved' },
                 { type: 'objective', frame: 70, id: 'obj-2', status: 'started', title: 'Explore the nearest untried exits', autopilot: true },
                 decide.(70, 'delegated', 'autopilot: explore again (1/6)', autopilot: true),
+                { type: 'place_name', frame: 65, place: [163, 16], name: 'Tool shop' },
                 { type: 'notable', frame: 80, kind: 'stuck', detail: '6 results' },
                 { type: 'notable', frame: 9000, kind: 'not_ready_wait' }]
       File.write(File.join(dir, 'trace.jsonl'), events.map { |event| JSON.generate(event) }.join("\n") << "\n")
@@ -77,11 +78,24 @@ class StoryTest < Minitest::Test
       assert_equal [[30, 'Meet the owl']], story[:goals]
       assert_equal [30, 'model', nil, 'choose_skill', 'explore', 'go north to the owl', 0.02, 'C16'], story[:decisions].first
       assert_equal(%w[model harness harness], story[:decisions].map { |row| row[1] })
-      assert_equal({ id: [163, 16], grid: false, kind: 'interior', door: 'C16', exits: [], said: "Marine's house" }, story[:places]['163/16'])
-      assert_equal %w[up left], story[:places]['C16'][:exits]
+      assert_equal({ id: [163, 16], grid: false, kind: 'interior', door: 'C16', exits: {}, said: [[65, 'Tool shop']] }, story[:places]['163/16'])
+      assert_equal({ 'up' => 10, 'left' => 10 }, story[:places]['C16'][:exits])
       assert_includes story[:marks], [80, 'stuck', '163/16']
       assert_includes story[:marks], [60, 'stall', 9000]
       assert_equal({ instruments: nil, dungeon_maps: 0 }, story[:progress])
+    end
+  end
+  def test_on_a_fork_a_screen_seen_in_the_prefix_is_not_new_and_its_stall_counts_as_measure_does
+    Dir.mktmpdir do |root|
+      dir = File.join(root, '20261204-000000-fork')
+      FileUtils.mkdir_p(dir)
+      File.write(File.join(dir, 'manifest.json'), JSON.generate(flow_version: 'flow-1', parent: { id: '20261203-000000-base', frame: 100 }))
+      seen = ->(frame, room) { { type: 'perception', frame:, state: { room_id: room, map_id: 0, game_mode: 11, game_submode: 7, hp: 24, max_hp: 24 } } }
+      events = [seen.(10, 242), seen.(50, 241), seen.(120, 242), seen.(150, 241), seen.(200, 226), seen.(9000, 226)]
+      File.write(File.join(dir, 'trace.jsonl'), events.map { |event| JSON.generate(event) }.join("\n") << "\n")
+      story = Koholint::Viewer::Story.build(dir)
+      assert_equal [[200, 'place', 'C15']], story[:marks].select { |mark| mark[1] == 'place' }
+      assert_equal [[200, 'stall', 9000]], story[:marks].select { |mark| mark[1] == 'stall' }
     end
   end
 end

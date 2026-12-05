@@ -155,6 +155,8 @@ module Koholint
         when '/direct.json' then json(live: !@run_dir.nil? && Archive.locked?(@run_dir), run: @run_dir && File.basename(@run_dir), latest: @explorer&.latest)
         when '/machines.json' then json(machines)
         when '/story.json' then json(Story.for(dir_of(only(params, %w[run])['run'])))
+        when '/census.json' then json(explorer.census(dir_of(only(params, %w[run])['run'])))
+        when '/laps.json' then json(explorer.laps)
         when '/frame.png' then ['200 OK', 'image/png', params['run'] ? explorer.frame_png(params['run']) : @follower.frame_png, NO_STORE]
         when '/state.json' then json(params['run'] ? explorer.state(params['run']) : @feed.call)
         when '/runs' then html(@pages[:runs])

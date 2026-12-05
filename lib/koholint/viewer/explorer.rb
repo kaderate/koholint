@@ -8,6 +8,7 @@ require 'koholint/perception'
 require 'koholint/run_compare'
 require 'koholint/summary'
 require 'koholint/trace'
+require 'koholint/viewer/census'
 require 'koholint/viewer/digest_cache'
 require 'koholint/viewer/insights'
 require 'koholint/viewer/island'
@@ -42,6 +43,7 @@ module Koholint
         @registry = registry
         @cache = cache || File.join(File.expand_path(@roots.first).sub(%r{/[^/]*#{GLOB}.*\z}, ''), CACHE)
         @atlas = DigestCache.new(File.join(@cache, 'digests'))
+        @census = Census.new(File.join(@cache, 'census'))
         @atlas_lock = Mutex.new
         @island_lock = Mutex.new
         @progress = [0, 0]
@@ -124,6 +126,16 @@ module Koholint
       end
 
       def atlas = @atlas_lock.synchronize { Atlas.build(roots, cache: @atlas) }
+
+      def census(dir) = @census.for(dir, run_dirs)
+
+      def laps = @census.laps(roots, method(:found))
+
+      def found(id)
+        resolve(id)
+      rescue NotFound
+        nil
+      end
 
       def roots = @roots.flat_map { |root| Dir.glob(File.expand_path(root)).select { |dir| File.directory?(dir) }.sort }.uniq
 
