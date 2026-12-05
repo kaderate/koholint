@@ -34,7 +34,8 @@ observability.
 **Perception** — `perception.rb`, `addresses.rb`, `game_state.rb` and `data/addresses.json` read a typed `GameState` from RAM
 (position, place, hp and pending damage, rupees, phase, items, readiness signals). Every address carries provenance and a
 `verified_count`. `entities.rb` reads the 16 entity slots and the room object table and gives each a kind from
-`data/entities.json` (`npc`, `enemy`, `creature`, `object`, `unknown`; objects: `sign`, `door`, `chest`, `stone`, …). A verified
+`data/entities.json` (`npc`, `enemy`, `creature`, `object`, `unknown`; objects: `sign`, `door`, `chest`, `stone`, …); an object id not listed there reads as an unknown cell,
+so a door missing from it is only a frontier for explore and never a menu entry (object 227, the C7 cave entrance, until flow-133). A verified
 `push` fact on an object (a stone's hold) or on a type (frames per cell for a creature that gives way to a walk with the shield raised)
 makes its cell passable to goto and explore, and makes the moving skills keep pressing that long before they read blocked; the creatures
 Link presses against (the cell ahead, or by pixels within a cell on his heading side) add their holds, since side by side they share one push.

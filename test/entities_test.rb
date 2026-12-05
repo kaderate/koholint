@@ -94,6 +94,10 @@ class EntitiesTest < Minitest::Test
     assert_equal({ kind: :chest, verified: true, faces: [:up], open: true }, catalogue[161])
   end
 
+  def test_cave_entrance_object_is_a_door
+    assert_equal({ kind: :door, verified: true, faces: [:up] }, Koholint::Entities.object_catalogue[227])
+  end
+
   def test_floor_that_gives_way_carries_its_timer_value_as_a_fact
     assert_equal({ kind: :crumbling, verified: false, give_way: 40 }, Koholint::Entities.object_catalogue[223])
     Dir.mktmpdir do |dir|
