@@ -1626,6 +1626,42 @@
       }
     ],
     "verdict": null,
-    "evidence": "KOHO-255: conf-u (9bb3, flow-132) reached C7 at 45,970 and never entered 189/10. C7's grid shows (3,7) as '?', the survey lists no door, and the menu at 46,418 offered only exit-up, exit-down, exit-left and places; the model took exit-up. On the second visit (58,640, from the top) autopilot explore took the fresh down exit (7,2) before the frontier; Link died in D7 (99/0) at 61,335, respawned in B11 (161/0) and never came back. long-b (e329) entered only on its third visit (75,675), when all three sides of C7 were crossed and the frontier at (3,7) was the last work; del-a (7d93) goto (3,7) at 50,937 stopped 4 px below the warp. Trials (KOHO-255): KOHO-255, criterion ~/.capy/work/KOHO-l38/criterion.txt sha256 99046128 written before the replay and the forks. Offline replay of 9bb3: with the entry a door at (3,7) at 46,322 and 58,700, none at main. Forks from 9bb3 45,970 (C7 arrival), Claude, 6,000 frames or 0.9 USD: the candidate entered 189/10 in 2 of 2 (46,467 and 46,579, about 500 frames after arrival) and 2195 reached 172/10 at 47,434; main 0 of 2. No deaths. Calls per new place 81/9 = 9.0 against 32/11 = 2.9, over the 1.43 limit: once inside, both candidate forks spent the rest of their budget on the chest at (3,4) of 189/10 behind the stone at (4,4) (ac7e 46,467 to 49,740; 2195 47,475 to the cap), the fixation KOHO-247 recorded, so the door moves the bottleneck from the cave door to the chest. n = 2 per arm, one lineage, one point. The Captain amended the criterion after seeing these forks: the door is judged on reach (189/10 entered 2 of 2 against 0 of 2, 172/10 once), not on calls per new place (9.0 against 2.9, over the 1.43 limit), because those calls went to the chest of 189/10 behind its stone, not to the door."
+    "evidence": "Status so far: (b) failed; shipped on amended reach criterion, n=2, one lineage (a testing entry carries no verdict, tools/scoreboard/improvements.rb). KOHO-255: conf-u (9bb3, flow-132) reached C7 at 45,970 and never entered 189/10. C7's grid shows (3,7) as '?', the survey lists no door, and the menu at 46,418 offered only exit-up, exit-down, exit-left and places; the model took exit-up. On the second visit (58,640, from the top) autopilot explore took the fresh down exit (7,2) before the frontier; Link died in D7 (99/0) at 61,335, respawned in B11 (161/0) and never came back. long-b (e329) entered only on its third visit (75,675), when all three sides of C7 were crossed and the frontier at (3,7) was the last work; del-a (7d93) goto (3,7) at 50,937 stopped 4 px below the warp. Trials (KOHO-255): KOHO-255, criterion ~/.capy/work/KOHO-l38/criterion.txt sha256 99046128 written before the replay and the forks. Offline replay of 9bb3: with the entry a door at (3,7) at 46,322 and 58,700, none at main. Forks from 9bb3 45,970 (C7 arrival), Claude, 6,000 frames or 0.9 USD: the candidate entered 189/10 in 2 of 2 (46,467 and 46,579, about 500 frames after arrival) and 2195 reached 172/10 at 47,434; main 0 of 2. No deaths. Calls per new place 81/9 = 9.0 against 32/11 = 2.9, over the 1.43 limit: once inside, both candidate forks spent the rest of their budget on the chest at (3,4) of 189/10 behind the stone at (4,4) (ac7e 46,467 to 49,740; 2195 47,475 to the cap), the fixation KOHO-247 recorded, so the door moves the bottleneck from the cave door to the chest. n = 2 per arm, one lineage, one point. The Captain amended the criterion after seeing these forks: the door is judged on reach (189/10 entered 2 of 2 against 0 of 2, 172/10 once), not on calls per new place (9.0 against 2.9, over the 1.43 limit), because those calls went to the chest of 189/10 behind its stone, not to the door."
+  },
+  {
+    "id": "chest-behind-object-not-offered",
+    "kind": "rule",
+    "stall": {
+      "run": "20261204-220351-ac7e",
+      "from": 46467,
+      "to": 49740,
+      "class": "model"
+    },
+    "status": "failed",
+    "change": "A closed chest whose cell below (where it opens) another room object fills is no reachable work (Delegated#objects_for), and chests of other places leave the menu (Candidates#chests_away deleted). Would have been flow-134; not shipped.",
+    "trials": [
+      {
+        "run": "20261204-224949-3d30",
+        "arm": "baseline",
+        "from": 45970,
+        "frames": 6000,
+        "usd": 0.6,
+        "calls": 28,
+        "new_places": 6,
+        "longest_stall": 0
+      },
+      {
+        "run": "20261204-224154-9822",
+        "arm": "candidate",
+        "from": 45970,
+        "frames": 2991,
+        "usd": 0.91,
+        "calls": 40,
+        "new_places": 3,
+        "longest_stall": 0
+      }
+    ],
+    "verdict": "Failed (KOHO-255, criterion ~/.capy/work/KOHO-l38/criterion-chest.txt sha256 280a7a01 written before the pair). One pair from 9bb3 45,970 at flow-133 (main) and the candidate, Claude, 6,000 frames or 0.9 USD: model calls in 189/10 32 against 11 (limit: half), new places 3 against 6, no deaths. With the chest offer gone the model wrote its own objective on arrival ('Push the stones and open the chest at (3,4)', 46,467) from the screen's list of things: the fixation is the model's reading of the chest and its stones, not a harness offer. n = 1 pair, one lineage.",
+    "evidence": "KOHO-255: flow-133 forks ac7e and 2195 entered 189/10 and spent the rest of their 0.9 USD on the chest at (3,4) behind the stone at (4,4): ac7e picked chest-3-4, offered as reachable though the stone fills (4,4), at 46,467; 2195 picked the remote chest-189-10-3-4 from 172/10 at 47,434 and went back."
   }
 ]

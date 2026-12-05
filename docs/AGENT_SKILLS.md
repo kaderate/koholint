@@ -152,7 +152,7 @@ The skills, protocols and harness behaviours the agent works with. Versioned wit
   session-only one-strike probe of flow-110 (`note_contact`, `probe_choice`, the attack's strike cap from the context) and the
   "no tries in a place that has hurt Link" of flow-107; a type that never hurt Link is tried there again.
 - flow-133: room object 227, the dark cave entrance at (3,7) of C7 (98/0), is a door in `data/entities.json` (door census: walking up
-  from the cell below enters 189/10). Before, the grid read it as unknown: no door on the place card, no `door-3-7` in the menu, and
+  from the cell below enters 189/10; the same object at (3,3) of C5 (66/0) enters 179/17). Before, the grid read it as unknown: no door on the place card, no `door-3-7` in the menu, and
   explore reached it only as a frontier ranked after every fresh exit, so from-zero runs entered 189/10 only once all sides of C7 were
   crossed. Two model forks from conf-u 9bb3 45,970 (KOHO-255) entered 189/10 in 2 of 2 (main 0 of 2), one reached 172/10; their
   calls per new place were 3.1 x main's, spent on the chest of 189/10 behind its stone, which the criterion as amended (reach) does not judge.
