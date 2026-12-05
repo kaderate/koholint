@@ -113,7 +113,7 @@ module Koholint
         played = Funnel::DECIDERS.sum { |key| decisions[key].to_i }
         { run: arm['run'], role: arm['role'], ref: arm['ref'], found: true, flow: result[:flow], parent: result[:parent],
           frames: [result[:frames] - result[:start], 0].max, usd: result[:usd], new_places: result[:new_places], deaths: result[:deaths],
-          stage: reached && { label: reached['label'], frame: result[:stages][reached['id']] },
+          stage: reached && { label: reached['label'], frame: result[:stages][reached['id']], inherited: result[:stages][reached['id']] <= result[:start] && result[:start].positive? },
           model_share: played.positive? ? (100.0 * decisions[:model].to_i / played).round : nil }
       end
     end

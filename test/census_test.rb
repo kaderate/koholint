@@ -65,6 +65,7 @@ class CensusTest < Minitest::Test
       assert_equal [true, true, "C16 in 2 of 3 forks\n"], got[:criterion].values_at(:found, :matches, :text)
       assert_equal [350, 0.5, 1, 0, 'C16', 900, 100], got[:arms][0].values_at(:frames, :usd, :new_places, :deaths).push(got[:arms][0][:stage][:label], got[:arms][0][:stage][:frame], got[:arms][0][:model_share])
       assert_equal [1, 1], got[:arms][1].values_at(:deaths, :new_places)
+      refute got[:arms][0][:stage][:inherited], 'C16 reached after the fork'
       assert_equal({ run: 'gone', role: 'candidate', ref: nil, found: false }, got[:arms][2])
 
       File.write(File.join(folder, 'criterion.md'), "C16 in 1 of 3 forks\n")
