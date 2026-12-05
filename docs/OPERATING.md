@@ -142,7 +142,7 @@ paid call when older (a click jumps to the next decision), a progress row (instr
 places, deaths, stuck events, stalls of 4000 frames without a new place, the model and harness shares of play frames, and the stages of
 `tools/scoreboard/funnel.json` reached by then with their gap to the census median, `≤F` for an item only seen held), three lanes under the video
 (who set the objective, who chose the playing skill, mechanics; a click on a segment seeks there), a stall lane and a census lane (the median of each stage over
-the from-boot runs of the run's flow, or of the latest flow with 2 of them, min-max as a pale band; labels closer than 6 % of the strip share one) (when no run is being written in the watched folder, that is when its
+the from-boot runs of the run's flow, or of the latest flow with 2 of them, min-max as a pale band, a stage fewer than 3 reference runs reached dotted and labelled `n=`; labels closer than 6 % of the strip share one; a live run reloads it each time its story grows) (when no run is being written in the watched folder, that is when its
 `run.lock` is free, it says "Aucune partie en direct" and offers the latest replayable run of the runs root and the Runs drawer), hearts, held items, the minimap with the trail, the approximate frontier (dashed exit sides of a seen screen toward a screen the run never saw, side exits only
 as said on screen: doors, caves and stairs not counted; blocked exits ignored; only the exits and the model's place names seen by the shown frame) and the objective's target ringed, a
 scrubber with place, item, death and stuck marks (dragging it freezes the screen on that place's capture; a replay seeks), and
@@ -189,7 +189,7 @@ notes box. The map, timeline and stats are derived from the trace and cached by 
 
 A thread that runs a lap writes `lap.json` in its runs folder (`~/.capy/work/runs/<code>/lap.json`, beside its runs); the Tours drawer reads it from every runs
 root and the viewer computes each arm's numbers from the arm's trace (frames since the fork, dollars, new places, deaths, last funnel stage, model share of play
-decisions), never from the file. Fields: `pr` (`owner/repo#N`, or null before the PR exists), `criterion` (`file`, a path inside that folder, and `sha256`,
+decisions; `≤` marks a stage the fork inherited from its parent), never from the file. Fields: `pr` (`owner/repo#N`, or null before the PR exists), `criterion` (`file`, a path inside that folder, and `sha256`,
 its hash when the lap was set: the drawer says whether the file still matches), `arms` (a list of `run`, a run id, and `role`, such as `baseline` or
 `candidate`; optional `ref`), `verdict` (`open`, `adopted`, `rejected`, `inconclusive`, or another word); optional `lap`, `thread`, `hypothesis`, `report`.
 A file missing a field is listed with every error named.

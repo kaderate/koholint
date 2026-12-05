@@ -72,10 +72,10 @@ module Koholint
             respawn = false
             current = label
             story[:trail] << [frame, label]
-            next if seen[label] || frame < fork
+            next if seen[label]
 
             seen[label] = true
-            story[:marks] << [frame, 'place', label]
+            story[:marks] << [frame, 'place', label] unless frame < fork
           when 'place_card'
             next unless event['place'].is_a?(Array) && event['exits'].is_a?(Hash)
 
@@ -109,7 +109,7 @@ module Koholint
           end
         end
         names(places, Summary.read_json(File.join(run_dir, 'world.json'))['places'])
-        stalls(story, seen_before: story[:trail].count { |row| row[0] < fork })
+        stalls(story, seen_before: story[:trail].select { |row| row[0] < fork }.map(&:last).uniq.size)
         story.merge(places: places.transform_values { |info| info.except(:label) }, lanes: lanes(story, moves), progress: progress,
                     dialogues: merged(Dialogues.from_events(events)))
       end

@@ -89,4 +89,17 @@ class StoryTest < Minitest::Test
       assert_equal({ instruments: nil, dungeon_maps: 0 }, story[:progress])
     end
   end
+  def test_on_a_fork_a_screen_seen_in_the_prefix_is_not_new_and_its_stall_counts_as_measure_does
+    Dir.mktmpdir do |root|
+      dir = File.join(root, '20261204-000000-fork')
+      FileUtils.mkdir_p(dir)
+      File.write(File.join(dir, 'manifest.json'), JSON.generate(flow_version: 'flow-1', parent: { id: '20261203-000000-base', frame: 100 }))
+      seen = ->(frame, room) { { type: 'perception', frame:, state: { room_id: room, map_id: 0, game_mode: 11, game_submode: 7, hp: 24, max_hp: 24 } } }
+      events = [seen.(10, 242), seen.(50, 241), seen.(120, 242), seen.(150, 241), seen.(200, 226), seen.(9000, 226)]
+      File.write(File.join(dir, 'trace.jsonl'), events.map { |event| JSON.generate(event) }.join("\n") << "\n")
+      story = Koholint::Viewer::Story.build(dir)
+      assert_equal [[200, 'place', 'C15']], story[:marks].select { |mark| mark[1] == 'place' }
+      assert_equal [[200, 'stall', 9000]], story[:marks].select { |mark| mark[1] == 'stall' }
+    end
+  end
 end

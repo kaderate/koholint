@@ -133,7 +133,7 @@
   .lane i.stall { background: color-mix(in oklab, var(--bad) 35%, transparent); }
   .lane i[data-seek] { cursor: pointer; }
   .lane.census { overflow: visible; background: transparent; border-bottom: 1px dashed var(--line); border-radius: 0; }
-  .lane.census i.ghost { width: 2px; background: color-mix(in oklab, var(--mut) 60%, transparent); }
+  .lane.census i.ghost { width: 2px; background: color-mix(in oklab, var(--mut) 60%, transparent); } .lane.census i.ghost.few { background: repeating-linear-gradient(var(--mut) 0 2px, transparent 2px 4px); opacity: .6; }
   .lane.census i.span { height: 4px; top: 3px; background: color-mix(in oklab, var(--mut) 18%, transparent); }
   .lane.census b { position: absolute; top: -1px; transform: translateX(3px); font-size: 9.5px; font-weight: 600; color: var(--mut); white-space: nowrap; }
   .stage-ok { color: var(--acc); } .stage-late { color: var(--bad); }
@@ -334,10 +334,11 @@
   }
   function ghostLabels(stages, f0, f1) {
     const out = [];
-    stages.slice().sort(function (a, b) { return a.median - b.median; }).forEach(function (c) { const last = out[out.length - 1]; if (last && (c.median - last[2]) / (f1 - f0) < 0.06) { last[1] += ' · ' + c.label; last[2] = c.median; } else out.push([c.median, c.label, c.median]); });
+    stages.slice().sort(function (a, b) { return a.median - b.median; }).forEach(function (c) { const name = c.label + (c.reached != null && c.reached < 3 ? ' (n=' + c.reached + ')' : ''), last = out[out.length - 1]; if (last && (c.median - last[2]) / (f1 - f0) < 0.06) { last[1] += ' · ' + name; last[2] = c.median; } else out.push([c.median, name, c.median]); });
     return out.map(function (g) { return [g[0], g[1]]; });
   }
   function menuLine(m) { const things = m.n - m.skills; return 'menu : ' + (m.skills ? m.skills + ' compétences' + (things ? ' · ' + things + ' choses à l\'écran' : '') : m.n + ' candidats') + (m.picked ? ' · choisi : ' + m.picked : ''); }
+  function censusDue(old, now, census) { return !census || !old || old.run !== now.run || now.end > old.end; }
   function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '±') + (Math.abs(n) >= 1000 ? (Math.abs(n) / 1000).toFixed(1).replace('.', ',') + ' k' : Math.abs(n)) + ' f'; }
   // pure:end
 
@@ -568,7 +569,7 @@
       const ghosts = census && census.flow ? census.stages.filter(function (c) { return !c.na && inside(c.median); }).map(function (c) {
         const tip = c.label + ' : médiane ' + c.median + ' (' + c.reached + '/' + census.runs + ' runs, ' + c.min + '–' + c.max + ') · ' + census.flow;
         return [c.min != null && c.max > c.min && h('i', { class: 'span', style: 'left:' + pos(Math.max(f0, c.min)) + ';width:' + ((Math.min(f1, c.max) - Math.max(f0, c.min)) / (f1 - f0) * 100).toFixed(3) + '%', title: tip }),
-          h('i', { class: 'ghost', style: 'left:' + pos(c.median), title: tip })];
+          h('i', { class: 'ghost' + (c.reached < 3 ? ' few' : ''), style: 'left:' + pos(c.median), title: tip })];
       }) : [];
       if (census && census.flow) ghostLabels(census.stages.filter(function (c) { return !c.na && inside(c.median); }), f0, f1).forEach(function (g) { ghosts.push(h('b', { style: 'left:' + pos(g[0]), text: g[1] })); });
       if (census && census.flow && !ghosts.length) ghosts.push(h('b', { style: 'left:0', text: 'aucune médiane entre ' + kf(f0) + ' et ' + kf(f1) + (st.parent ? ' : celles de ' + census.flow + ' tombent avant le fork' : '') }));
@@ -677,15 +678,14 @@
       })))]);
   }
   function loadStory() {
-    return json('/story.json' + (state.run ? '?run=' + encodeURIComponent(state.run) : '')).then(function (data) { const fresh = !story || story.run !== data.run; story = data; if (fresh || !census) loadCensus(); if (state.view === 'direct') direct(); })
+    return json('/story.json' + (state.run ? '?run=' + encodeURIComponent(state.run) : '')).then(function (data) { const reload = censusDue(story, data, census); story = data; if (reload) loadCensus(); if (state.view === 'direct') direct(); })
       .catch(function () { built = null; fill('direct', empty('Pas de run à suivre', 'Lancez watch sur une run, ou ouvrez-en une depuis l\'historique')); });
   }
   function loadCensus() {
     const run = story && story.run;
-    if (fresh(census, run)) census = null;
+    if (census && census.run !== run) census = null;
     return json('/census.json' + (state.run ? '?run=' + encodeURIComponent(state.run) : '')).then(function (data) { if (!story || story.run !== run) return; census = data; census.run = run; if (state.view === 'direct') direct(); if (state.drawer === 'stalls') drawer(); }).catch(function () { });
   }
-  function fresh(c, run) { return c && c.run !== run; }
   function loadLaps() { return json('/laps.json').then(function (rows) { laps = rows; lapsGen++; drawer(); }).catch(function (e) { laps = { error: String(e.message) }; lapsGen++; drawer(); }); }
   let polling = false;
   function poll() {
@@ -856,7 +856,7 @@
               if (!a.found) return h('tr', null, h('td', { text: a.role + ' ' + short(a.run) }), h('td', { colspan: 6, class: 'mut', text: 'run introuvable sous les dossiers de runs' }));
               return h('tr', { 'data-direct': a.run, style: 'cursor:pointer', title: a.run + (a.ref ? ' · ' + a.ref : '') + (a.parent ? ' · fork de ' + short(a.parent.id) + '@' + a.parent.frame : '') },
                 h('td', null, a.role, h('div', { class: 'mut', text: short(a.run) })), h('td', { text: kf(a.frames) }), h('td', { text: a.usd.toFixed(2) }), h('td', { text: a.new_places }), h('td', { text: a.deaths }),
-                h('td', { text: a.stage ? a.stage.label + ' ' + kf(a.stage.frame) : '—' }), h('td', { text: a.model_share == null ? '—' : a.model_share + ' %' }));
+                h('td', { title: a.stage && a.stage.inherited ? 'atteinte avant le fork, héritée du parent' : null, text: a.stage ? (a.stage.inherited ? '≤' : '') + a.stage.label + ' ' + kf(a.stage.frame) : '—' }), h('td', { text: a.model_share == null ? '—' : a.model_share + ' %' }));
             }))),
           l.report && h('span', { class: 'mut', text: 'rapport : ' + l.report }));
       }) : h('p', { class: 'mut', style: 'padding:12px', text: 'Aucun lap.json : un thread qui lance un tour l\'écrit dans son dossier de runs' }))]);
