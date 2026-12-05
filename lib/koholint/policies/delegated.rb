@@ -199,7 +199,7 @@ module Koholint
       end
 
       def decide_with(decision_point, state, context)
-        @prompt = @image = @images = @reading = nil
+        @prompt = @image = @images = @reading = @asked_skill = nil
         @revisit_acting = false
         @autopilot_acting = false
         @flushing = false
@@ -247,7 +247,7 @@ module Koholint
           return ruled(capped, 'zero_cap') if capped
 
           autopilot = autopilot_choice(decision_point, state, context)
-          return ruled(autopilot, 'autopilot') if autopilot
+          return ruled(autopilot, 'autopilot_explore') if autopilot
 
           dropped = dropped_objective(decision_point, state, context)
           return ruled(dropped, 'dropped_objective') if dropped
@@ -264,6 +264,7 @@ module Koholint
 
         output = decision_point.name == :choose_objective ? resolve_candidate(reply.output) : reply.output
         choice = decision_point.validate(output).slice(*decision_point.output_schema)
+        @asked_skill = choice[:skill].to_s if decision_point.name == :choose_skill
         aim_explore(choice, state, context) if decision_point.name == :choose_skill
         start_objective(choice, state, context, reply.output['because']) if decision_point.name == :choose_objective
         plan = remember_plan(reply.output)
@@ -280,7 +281,7 @@ module Koholint
                elsif kept then 'pickup_follow'
                elsif !revisited.equal?(result) then 'revisit_override'
                end
-        rule ? ruled(final, rule) : final
+        rule ? final.merge(rule:) : final
       rescue NameError, TypeError
         raise
       rescue StandardError => e
@@ -343,11 +344,12 @@ module Koholint
 
       def offered_candidates = Candidates.offered(@candidates, @candidate)
 
-      # The skills and the things on screen the last choose_skill prompt offered the model, for the trace; nothing when no prompt was sent.
-      def offered_skills(choice)
+      # The skills and the things on screen the last choose_skill prompt offered the model, the model's own pick marked even when the harness
+      # replaced it; nothing when no prompt was sent.
+      def offered_skills(_choice)
         return [] unless @asked && @prompt
 
-        skill = choice.is_a?(Hash) ? choice[:skill].to_s : nil
+        skill = @asked_skill
         things = @prompt[/^Things on screen you can interact with:\n((?:.+\n?)*)/, 1].to_s.lines.map(&:strip).reject(&:empty?).first(MENU_THINGS)
         @skill_point.registry.names.map { |name| { id: "skill-#{name}", label: name.to_s, picked: name.to_s == skill } } +
           things.each_with_index.map { |line, index| { id: "thing-#{index}", label: line.delete_prefix('- ')[0, MENU_LABEL] } }
@@ -635,7 +637,7 @@ module Koholint
 
       def cost_of(reply) = reply.respond_to?(:cost_usd) ? reply.cost_usd.to_f : 0.0
 
-      def ruled(result, rule) = result.merge(rule:)
+      def ruled(result, rule) = result[:rule] ? result : result.merge(rule:)
 
     end
   end

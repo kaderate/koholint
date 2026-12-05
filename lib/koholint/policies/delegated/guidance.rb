@@ -152,22 +152,22 @@ module Koholint
           return unless @autopilot && decision_point.name == :choose_skill && !@sequence && !@reading && !hemmed?(state)
 
           heart = @autopilot.heart_choice(state:, entities: entities_now, grid: context[:grid])
-          return heart.merge(decision_point: @touch_point).tap { @autopilot_acting = true } if heart
+          return heart.merge(decision_point: @touch_point, rule: 'autopilot_heart').tap { @autopilot_acting = true } if heart
 
           # No strike on a thing not identified at or below the measured hit.
           safe = !(@healers.hit && state.health <= @healers.hit)
           fight = @autopilot.fight_choice(state:, entities: entities_now, objects: objects_now, safe:)
-          return fight.tap { @autopilot_acting = true } if fight
+          return fight.merge(rule: 'autopilot_fight').tap { @autopilot_acting = true } if fight
 
           door = @autopilot.door_choice(state:, doors: objects_now.select { |object| object[:kind].to_s == 'door' }.map { |object| object[:cell] })
-          return door.tap { @autopilot_acting = true } if door
+          return door.merge(rule: 'autopilot_door').tap { @autopilot_acting = true } if door
 
           touch = @autopilot.touch_choice(state:, objective: @objectives.current, entities: entities_now, safe:)
-          return touch.merge(decision_point: @touch_point).tap { @autopilot_acting = true } if touch
+          return touch.merge(decision_point: @touch_point, rule: 'autopilot_touch').tap { @autopilot_acting = true } if touch
 
           place = state.place
           trial = @autopilot.try_choice(state:, objective: @objectives.current, entities: entities_now, tried: ->(type) { @explore_log.met?(place, type) }, safe:)
-          return trial.tap { @autopilot_acting = true } if trial
+          return trial.merge(rule: 'autopilot_try').tap { @autopilot_acting = true } if trial
 
           follow = follow_choice(state)
           result = @autopilot.next_choice(state:, objective: @objectives.current, follow: follow&.dig(:choice))

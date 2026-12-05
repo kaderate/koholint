@@ -125,6 +125,7 @@ class RevisitPolicyTest < Minitest::Test
 
       assert_equal [true, 'claude', 'touch'], [result[:autopilot], result[:agent], result[:decision_point].registry.names.join]
       assert_includes result[:justification], "replaces the model's choice explore"
+      assert_equal 'pickup_follow', result[:rule]
       assert_includes @client.calls.last[:prompt], 'your skill choice is replaced by walking up to it'
       assert_equal({ choice: { skill: 'touch', params: { row: 5, col: 5, type: 49 } } }, p.send(:follow_choice, state(frame: 400)), 'an item target is followed with touch, not talk_to')
     end
@@ -187,6 +188,7 @@ class RevisitPolicyTest < Minitest::Test
     assert_equal 1, @client.calls.last[:images].size
     assert_equal [{ skill: 'talk_to', params: { row: 4, col: 7 } }, 'claude'], read.values_at(:choice, :agent)
     assert_includes read[:justification], "replaces the model's choice explore"
+    assert_equal 'revisit_override', read[:rule]
     assert_equal ['Tarkin'], read[:transcription].map { |entry| entry[:speaker] }
     assert_match(/\A\h{16}\z/, read[:transcription].first[:conversation])
     assert_equal [{ npc: { place: [163, 16], type: 63, cell: [4, 7] }, round: 1, outcome: 'new' }], read[:notables].map { |note| note[:detail] }

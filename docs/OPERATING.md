@@ -32,7 +32,7 @@ in-flight agent call. A run that hits the Claude subscription session limit stop
 
 **Agent.** `--agent` uses `claude -p` (`--model`, default `sonnet`; `--claude-command PATH`, else `CLAUDE_COMMAND` from the environment or `.env`, else `claude` on `PATH`). The engine writes what the
 agent saw to `runs/<id>/prompts/<frame>-<decision_point>.txt` (and `.png` when an image was sent; gitignored, not part
-of replay); the `decision` trace event carries its `prompt_sha`, its menu in `options` (a `choose_objective`: the candidates `id`, `label`, `leaves_unexhausted`, `picked`; a model `choose_skill`: `skill-<name>` with `picked`, then `thing-N` for each line of the prompt's "Things on screen", at most 12, 100 characters each) and, on a harness answer, `rule` (a snake_case id of the branch that answered); a `place_card` carries `frontier` (at most 10 of `at` [room, map], `sides` not crossed, `hops` from the place, nearest first). `--tag NAME` labels a run.
+of replay); the `decision` trace event carries its `prompt_sha`, its menu in `options` (a `choose_objective`: the candidates `id`, `label`, `leaves_unexhausted`, `picked`; a model `choose_skill`: `skill-<name>` with `picked` on the model's own pick, even when the harness replaced it, then `thing-N` for each line of the prompt's "Things on screen", at most 12, 100 characters each) and, on a harness answer, `rule` (a snake_case id of the branch that answered); a `place_card` carries `frontier` (at most 10 of `at` [room, map], `sides` not crossed, `hops` from the place, nearest first). `--tag NAME` labels a run.
 
 **Autopilot.** `--autopilot on|off` (default `on`, agent runs only) is recorded in the manifest (`autopilot`); `resume`
 keeps the recorded value and refuses a different one. With it on, an `explore` that stops at a new place, a known place, at its frame
@@ -137,7 +137,7 @@ opens the runs that last passed there; the play button replays the discovery day
 the screens. **Direct** (`#direct`, or `#direct/<id>` for a replay) shows the live frame,
 at the shown frame the place as its battleship label and room id (`C16 (242/0)`; a house as `maison 163/16 · porte en C16 (242/0)`,
 `entrée inconnue` when no door is known, the model's own name in grey), the open objective with who set it (Harnais, Modèle · menu, Modèle), its lead and
-the model's long-term goal, the last play decision with who made it, the harness rule (the `rule` id the harness wrote, or as `Koholint::Deciders` names it in an older trace), its choice and cost, the menu a model call was offered (candidates, or skills and things on screen, the pick named; hover lists them), and the last
+the model's long-term goal, the last play decision with who made it, the harness rule (as `Koholint::Deciders` names it, with the `rule` id the harness wrote in its tooltip, or the id alone where no family names it), its choice and cost, the menu a model call was offered (candidates, or skills and things on screen, the pick named; hover lists them), and the last
 paid call when older (a click jumps to the next decision), a progress row (instruments and dungeons shown as not measured, items with their gain frame,
 places, deaths, stuck events, stalls of 4000 frames without a new place, the model and harness shares of play frames, and the stages of
 `tools/scoreboard/funnel.json` reached by then with their gap to the census median, `≤F` for an item only seen held), three lanes under the video

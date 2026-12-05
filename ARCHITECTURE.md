@@ -112,8 +112,10 @@ Every policy inherits the no-op hooks of `policies/base.rb` (`observe`, `prepare
 `note_card`, `offered_candidates`, `offered_skills`, `frontier_at`, `cancel`), so the engine calls them without probing. A `decision` carries
 the menu offered: the candidates of a `choose_objective`, and for a model `choose_skill` the skills (`skill-<name>`, `picked`) and the lines of
 "Things on screen" of its prompt (`thing-N`, at most 12). Every harness answer of `Delegated#decide_with` (and the boot script) carries a
-`rule` id named at the branch that gave it (`zero_cap`, `loop_break`, `autopilot`, `revisit`, `pickup_follow`...); the viewer shows it and
-keeps `Koholint::Deciders`' families for traces written before.
+`rule` id named at the branch that gave it (26 ids: `zero_cap`, `loop_break`, `autopilot_fight`, `autopilot_explore`, `revisit`, `pickup_follow`...);
+the viewer labels a decision with the `Koholint::Deciders` family, the id in its tooltip, and the id alone where no family names it. A
+model `choose_skill` menu marks the model's own pick even when the harness replaced it. The place card's frontier is read before `decide`
+sets that step's exit context and bench, so at a context change its `hops` use the previous step's: a trace field only, play never reads it.
 - `policies/delegated.rb` is the agent policy. Its memory is rebuilt from the trace in one object,
   `Policies::Memory.from_events` (ledger, triggers, talk log, explore log, leads, place cards, loop and zero watches, and each gained item's name words
   read from its pickup text, `Items.pickup_names`, the candidates whose objective stalled and the `hurt` notables). Its
