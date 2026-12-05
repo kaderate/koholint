@@ -65,6 +65,7 @@ class StoryTest < Minitest::Test
                 { type: 'objective', frame: 70, id: 'obj-1', status: 'achieved' },
                 { type: 'objective', frame: 70, id: 'obj-2', status: 'started', title: 'Explore the nearest untried exits', autopilot: true },
                 decide.(70, 'delegated', 'autopilot: explore again (1/6)', autopilot: true),
+                { type: 'place_name', frame: 65, place: [163, 16], name: 'Tool shop' },
                 { type: 'notable', frame: 80, kind: 'stuck', detail: '6 results' },
                 { type: 'notable', frame: 9000, kind: 'not_ready_wait' }]
       File.write(File.join(dir, 'trace.jsonl'), events.map { |event| JSON.generate(event) }.join("\n") << "\n")
@@ -77,8 +78,8 @@ class StoryTest < Minitest::Test
       assert_equal [[30, 'Meet the owl']], story[:goals]
       assert_equal [30, 'model', nil, 'choose_skill', 'explore', 'go north to the owl', 0.02, 'C16'], story[:decisions].first
       assert_equal(%w[model harness harness], story[:decisions].map { |row| row[1] })
-      assert_equal({ id: [163, 16], grid: false, kind: 'interior', door: 'C16', exits: [], said: "Marine's house" }, story[:places]['163/16'])
-      assert_equal %w[up left], story[:places]['C16'][:exits]
+      assert_equal({ id: [163, 16], grid: false, kind: 'interior', door: 'C16', exits: {}, said: [[65, 'Tool shop']] }, story[:places]['163/16'])
+      assert_equal({ 'up' => 10, 'left' => 10 }, story[:places]['C16'][:exits])
       assert_includes story[:marks], [80, 'stuck', '163/16']
       assert_includes story[:marks], [60, 'stall', 9000]
       assert_equal({ instruments: nil, dungeon_maps: 0 }, story[:progress])

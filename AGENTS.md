@@ -29,5 +29,7 @@ High-level architecture: `ARCHITECTURE.md` (update it in the same commit as any 
 - How to play is public knowledge and may be used freely, in code, data and prompts: controls, menus, map, save and game-over screens, dialogue, interactions with people, signs and objects, item use, general mechanics. Where to go and what to do next (routes, solutions, item locations, the order of the game) is a walkthrough and stays out: it is observed or read from in-game texts. Anything measurable is measured; a value taken from general knowledge enters data files as a hypothesis with its source and is verified by a probe.
 - What remains to do lives in `ROADMAP.md` (only what is left, each item with its evidence and the test that closes it; delete items as they land, git is the history).
 - Runs are committed only as the light bundle written by `bin/koholint archive`; prompts, keyframes and saves stay local.
+- A thread that runs a lap (forks compared against a criterion) writes `lap.json` in its runs folder `~/.capy/work/runs/<code>/`: the PR, the criterion
+  file and its sha256, the arms by run id and the verdict (schema in `docs/OPERATING.md`). The viewer's Tours drawer reads it and measures the arms itself.
 - Playing and evolving the flow are separate: a run only emits `suggestions.md`. `learn` and `capability` are offline
   commands; a run never calls them.

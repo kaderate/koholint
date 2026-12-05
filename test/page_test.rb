@@ -61,18 +61,61 @@ class PageTest < Minitest::Test
   end
 
   def test_the_frontier_is_every_exit_side_of_a_seen_screen_toward_a_screen_never_seen
-    places = { 'A1' => { id: [0, 0], grid: true, exits: %w[left right down] }, 'B1' => { id: [1, 0], grid: true, exits: %w[left up] },
-               'P1' => { id: [15, 0], grid: true, exits: %w[right] }, '163/16' => { id: [163, 16], grid: false, exits: %w[down] } }
+    places = { 'A1' => { id: [0, 0], grid: true, exits: { left: 1, right: 1, down: 1 } }, 'B1' => { id: [1, 0], grid: true, exits: { left: 2, up: 2 } },
+               'P1' => { id: [15, 0], grid: true, exits: { right: 3 } }, '163/16' => { id: [163, 16], grid: false, exits: { down: 4 } } }
     assert_equal [%w[A1 down]], evaluate("frontier(new Set(['A1', 'B1', 'P1', '163/16']), #{JSON.generate(places)})", page: APP)
   end
 
+  def test_the_frontier_of_a_replayed_frame_holds_only_the_exits_seen_by_then
+    places = { 'A1' => { id: [0, 0], grid: true, exits: { right: 10, down: 50 } } }
+    assert_equal [%w[A1 right]], evaluate("frontier(new Set(['A1']), #{JSON.generate(places)}, 20)", page: APP)
+    assert_equal [%w[A1 right], %w[A1 down]], evaluate("frontier(new Set(['A1']), #{JSON.generate(places)}, 50)", page: APP)
+  end
+
   def test_the_frontier_reads_the_screens_the_run_entered_from_its_story_not_from_the_island
-    places = { 'A1' => { id: [0, 0], grid: true, exits: %w[right down] }, 'B1' => { id: [1, 0], grid: true, exits: %w[left] },
-               '163/16' => { id: [163, 16], grid: false, exits: [] } }
+    places = { 'A1' => { id: [0, 0], grid: true, exits: { right: 10, down: 10 } }, 'B1' => { id: [1, 0], grid: true, exits: { left: 30 } },
+               '163/16' => { id: [163, 16], grid: false, exits: {} } }
     trail = [[10, 'A1'], [20, '163/16'], [30, 'B1']]
     assert_equal [%w[A1 right], %w[A1 down]], evaluate("(P = {}, frontier(visitedScreens(#{JSON.generate(trail)}, #{JSON.generate(places)}, 25), #{JSON.generate(places)}))", page: APP)
     assert_equal [%w[A1 down]], evaluate("(P = {}, frontier(visitedScreens(#{JSON.generate(trail)}, #{JSON.generate(places)}, 30), #{JSON.generate(places)}))", page: APP)
   end
+
+def test_the_cockpit_counts_cost_frames_and_who_decided_per_place_up_to_the_shown_frame
+  decisions = [[100, 'model', nil, 'choose_skill', 'x', '', 0.5, 'C16'], [150, 'harness', 'zero cap', 'choose_skill', 'x', '', 0, 'C16'], [300, 'model', nil, 'choose_skill', 'x', '', 0.25, 'B16'], [900, 'model', nil, 'choose_skill', 'x', '', 9, 'B16']]
+  trail = [[0, 'A1'], [100, 'C16'], [250, 'B16']]
+  marks = [[200, 'death', 'C16']]
+  rows = evaluate("placeCosts(#{JSON.generate(decisions)}, #{JSON.generate(trail)}, #{JSON.generate(marks)}, 50, 400)", page: APP)
+  assert_equal [{ 'label' => 'C16', 'usd' => 0.5, 'frames' => 150, 'model' => 1, 'harness' => 1, 'deaths' => 1, 'first' => 100 },
+                { 'label' => 'B16', 'usd' => 0.25, 'frames' => 150, 'model' => 1, 'harness' => 0, 'deaths' => 0, 'first' => 250 },
+                { 'label' => 'A1', 'usd' => 0, 'frames' => 50, 'model' => 0, 'harness' => 0, 'deaths' => 0, 'first' => 50 }], rows
+end
+
+def test_the_stall_list_gives_each_stall_its_dollars_rules_and_screens
+  marks = [[100, 'stall', 5000], [6000, 'stall', 10_500], [200, 'death', 'C16']]
+  decisions = [[150, 'model', nil, 'p', 'x', '', 0.5, 'C16'], [160, 'harness', 'zero cap', 'p', 'x', '', 0, 'C16'], [170, 'harness', 'zero cap', 'p', 'x', '', 0, 'C16'], [7000, 'harness', 'loop', 'p', 'x', '', 0, 'B16']]
+  trail = [[0, 'C16'], [3000, 'B16'], [5000, 'A1']]
+  rows = evaluate("stallRows(#{JSON.generate(marks)}, #{JSON.generate(decisions)}, #{JSON.generate(trail)})", page: APP)
+  assert_equal [100, 5000, 4900, 0.5, 1, 2, [['zero cap', 2]], %w[C16 B16]], rows[0].values_at('from', 'to', 'frames', 'usd', 'model', 'harness', 'rules', 'screens')
+  assert_equal [6000, [['loop', 1]], %w[A1]], rows[1].values_at('from', 'rules', 'screens')
+end
+
+def test_the_progress_row_gives_each_funnel_stage_reached_by_then_and_its_gap_to_the_median
+  census = { stages: [{ label: 'C16', na: false, median: 800, frame: 1000, bound: false }, { label: 'sword', na: false, median: 900, frame: 950, bound: true },
+                      { label: 'A10', na: false, median: 2000, frame: 3000, bound: false }, { label: 'dungeon', na: true }] }
+  cells = evaluate("stageCells(#{JSON.generate(census)}, 1200)", page: APP)
+  assert_equal [['C16', true, 200], ['sword', true, nil], ['A10', false, nil]], cells.map { |c| c.values_at('label', 'done', 'delta') }
+  assert_equal ['+1,2 k f', '−300 f'], evaluate('[signed(1200), signed(-300)]', page: APP)
+end
+
+def test_the_place_card_shows_the_name_the_model_had_given_by_the_shown_frame
+  place = { said: [[100, 'Shop'], [500, 'Tool shop']] }
+  assert_equal [nil, 'Shop', 'Tool shop'], evaluate("[saidAt(#{JSON.generate(place)}, 50), saidAt(#{JSON.generate(place)}, 200), saidAt(#{JSON.generate(place)}, 600)]", page: APP)
+end
+
+def test_census_labels_close_on_the_strip_share_one_label
+  stages = [{ label: "sand", median: 26_000 }, { label: "C16", median: 27_000 }, { label: "B16", median: 60_000 }]
+  assert_equal [[26_000, "sand · C16"], [60_000, "B16"]], evaluate("ghostLabels(#{JSON.generate(stages)}, 0, 100000)", page: APP)
+end
 
   def test_decisions_read_as_a_sentence
     event = { frame: 5, type: 'decision', agent: 'start_game', choice: { buttons: %w[a b], frames: 58 }, confidence: 1 }
